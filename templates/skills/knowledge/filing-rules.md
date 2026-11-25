@@ -67,7 +67,7 @@ Every section carries one, with its own date and versions:
 - Worth its cost: the index is read on every lookup, and a file is read whole when it's opened.
   Keep entries short, add to an existing file before creating one, and remove what no longer
   earns its place.
-- One home per fact. Link to it instead of copying it.
+- One home per fact within the knowledge base: link to the note that has it instead of copying it.
 - Split a file when it answers two unrelated questions or passes about 20 KB.
 - Fast-moving subjects such as `ai-agents`: re-check anything older than about three months
   before relying on it.

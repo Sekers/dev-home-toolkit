@@ -77,8 +77,12 @@ Either way, it must pass the general test (Add or update, step 1) and be worth i
 future session is likely to need it, and reading it costs less than working it out again. Never
 offer:
 
-- anything already in a skill, an instructions file, or this knowledge base (offer to fix the
-  existing file instead, if it's wrong or incomplete),
+- anything already in this knowledge base, in the instructions every session loads, such as the
+  user's own rules, or in this skill or one made to work with it, such as one that tells agents
+  to look things up in or add them to this knowledge base (offer to fix that file instead, if
+  it's wrong or incomplete). A copy in any other skill, or in one project's instructions, doesn't
+  stop an offer, since a later session may not have that skill or be in that project; but reading
+  it there doesn't check it (it still has to qualify above),
 - well-known basics: facts an agent starting a fresh session would already apply correctly, such
   as that `git add` stages files. It doesn't matter whether the user knows it, or whether you know
   it now: if an agent got it wrong this session, it isn't a basic (it still has to qualify above),
