@@ -36,7 +36,7 @@ disable_warnings = ["no-data-collected"]
 # internal/shared/ the same lines as this repo's.
 source = ["../templates/shared-skill-scripts/", "*/.generated/shared-skill-scripts/"]
 skills = ["../templates/skills/", "*/.generated/skills/"]
-shared = ["../internal/shared/", "*/tools/internal/shared/"]
+shared = ["../internal/shared/", "*/toolkit/internal/shared/"]
 
 [tool.ruff]
 line-length = 100
