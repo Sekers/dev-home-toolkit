@@ -367,7 +367,7 @@ Everything beyond getting started is in the `docs/` folder:
 | `templates/dev-home/` | The files dev-home-toolkit owns in each dev-home. A new dev-home starts with them, filled in, apart from `AGENTS.md` and `CLAUDE.md`, which every setup run fills in for that PC. |
 | `internal/` | dev-home-toolkit's own machinery, which nobody runs directly. |
 | `internal/shared/` | The code the scripts load, one file per job: `setup.py`, `sync.py`, and `update.py`, and the modules they share, such as `git.py` and `output.py`. The skills' `prepare.py` loads it too. |
-| `internal/development/` | Only for changing dev-home-toolkit: the development tools' settings (`pyproject.toml`, `uv.lock`) and the tests (`tests/`, run with pytest). People who only use dev-home-toolkit never need it. |
+| `development/` | Only for changing dev-home-toolkit: the development tools' settings (`pyproject.toml`, `uv.lock`) and the tests (`tests/`, run with pytest). People who only use dev-home-toolkit never need it. |
 | `docs/` | Everything this README leaves out (see [Documentation](#documentation)). |
 
 [AGENTS.md](AGENTS.md) has the rules for changing this repo, for developers and agents alike, and
@@ -379,14 +379,14 @@ development tools (pytest, ruff, and mypy) the first time you run them. Before c
 these from this folder:
 
 ```powershell
-uv run --directory internal/development pytest
-uv run --directory internal/development ruff check --config pyproject.toml ../..
-uv run --directory internal/development ruff format --check --config pyproject.toml ../..
-uv run --directory internal/development mypy
+uv run --directory development pytest
+uv run --directory development ruff check --config pyproject.toml ..
+uv run --directory development ruff format --check --config pyproject.toml ..
+uv run --directory development mypy
 ```
 
-The development tools run from `internal/development/`, so their environment and caches stay there.
-The tests check the working tree in throwaway copies under `internal/development/.test-sandbox/`,
+The development tools run from `development/`, so their environment and caches stay there. The
+tests check the working tree in throwaway copies under `development/.test-sandbox/`,
 never your real profile or dev-home, and need no network. Never point this folder's scripts at a
 test dev-home: they would rewrite the files your real links depend on.
 

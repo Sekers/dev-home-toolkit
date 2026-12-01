@@ -161,7 +161,7 @@ AGENTS.md points here; its rules apply too.
   That's what makes it safe to pre-approve. The tests read its code, and watch it as it runs (see
   [0050: Testing scripts that only report](decisions/0050-testing-scripts-that-only-report.md)).
   Adding a name to what it may use (`REPORTING_NAMES`, `REPORTING_METHODS`, or
-  `REPORTING_ATTRIBUTES` in `internal/development/tests/helpers.py`) is a safety change: say so
+  `REPORTING_ATTRIBUTES` in `development/tests/helpers.py`) is a safety change: say so
   in the commit. Anything a skill needs done, rather than told, goes
   in a script of its own.
 - `prepare.py` loads `facts.py` into its own process, after a sync that may have brought in a

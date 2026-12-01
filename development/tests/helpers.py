@@ -1,7 +1,7 @@
 """What the tests share: sandboxes, running scripts as agents run them, and reading scripts' code.
 
 A test never runs the scripts in this repo. It builds a sandbox under
-internal/development/.test-sandbox/, which git ignores: a copy of this repo's working tree
+development/.test-sandbox/, which git ignores: a copy of this repo's working tree
 (uncommitted changes included, development tools left out), a scratch profile, a
 dev-home with some content, and local bare repos standing in for GitHub. The copy's
 local-settings.json sets testHomeDir before anything in the copy runs, so every setup run from
@@ -41,9 +41,9 @@ import pytest
 import layouts
 from read_only_launcher import DLL_CALLS, FAILED, GIT_READS, PROGRAMS
 
-# This file is in internal/development/tests/, three folders below the repo's root.
-REPO_ROOT = Path(__file__).resolve().parents[3]
-SANDBOX_ROOT = REPO_ROOT / "internal" / "development" / ".test-sandbox"
+# This file is in development/tests/, two folders below the repo's root.
+REPO_ROOT = Path(__file__).resolve().parents[2]
+SANDBOX_ROOT = REPO_ROOT / "development" / ".test-sandbox"
 # Runs a script that should only report with Python's audit hooks watching it.
 LAUNCHER = Path(__file__).resolve().with_name("read_only_launcher.py")
 
@@ -56,7 +56,7 @@ NOT_COPIED = {
     ".git",
     "internal/.generated",
     "internal/.python",
-    "internal/development",
+    "development",
 }
 SETTINGS_FILES = "local-settings.json"
 

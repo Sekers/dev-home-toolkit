@@ -3,21 +3,23 @@
 **Built:** yes.
 
 **Decision:** a committed `.vscode/settings.json` sets `python.defaultInterpreterPath` to
-`${workspaceFolder}/internal/development/.venv/Scripts/python.exe`, so VS Code uses the
+`${workspaceFolder}/development/.venv/Scripts/python.exe`, so VS Code uses the
 environment the development tools run in, on every PC, with no step by hand. The root gains a
 `.vscode/` folder for it. It holds only that setting; other editor settings, such as the ruff
 extension's or the test panel's, would join it once decided. markdownlint's rules aren't one of
 them: they're in a file of their own in the root
 ([0082: markdownlint's rules](0082-markdownlints-rules.md)). Decided by the developer on
-2026-10-22.
+2026-10-22; the path changed on 2026-12-01, when development moved from `internal/development/`
+to `development/` ([0016: The root](0016-the-root.md)).
 
 **Why:**
 
-- VS Code doesn't find the environment by itself: the Python Environments extension looks for
+- VS Code may not find the environment by itself. The Python Environments extension looks for
   one only in the folder VS Code opens and one folder down (its default search paths, `.venv` and
-  `*/.venv`, read in version 1.40.0), and this one is two folders down. VS Code then uses the
-  global Python, which doesn't have the development tools, so the editor can't resolve the tests'
-  imports.
+  `*/.venv`, read in versions 1.40.0 and 1.44.0), which reaches `development/.venv`, but that
+  extension is off by default (below), and what the Python extension finds by itself wasn't
+  checked. Without the environment, VS Code uses the global Python, which doesn't have the
+  development tools, so the editor can't resolve the tests' imports.
 - A choice made by hand in VS Code is kept per folder and per PC: every developer would repeat it
   on every PC, and it's lost when the folder moves, as it was when this repo's folder was renamed
   on 2026-10-17. Developers work on more than one PC, and there may be more of them later.
@@ -36,7 +38,8 @@ them: they're in a file of their own in the root
 - A folder in the root, read only by VS Code and editors built on it, such as Cursor.
 - The path names `Scripts`, Windows' folder for an environment's programs; macOS and Linux use
   `bin`. Where the path doesn't exist, as there or in a clone without the environment built, the
-  Python Environments extension falls back to its own search, as its code shows.
+  Python Environments extension falls back to its own search, as its code shows, which finds
+  `development/.venv`.
 - A developer who wants other workspace settings edits a tracked file. The Python Environments
   extension can also write its own settings here, such as `python-envs.defaultEnvManager`, when a
   developer picks an environment by hand (seen in its code, not tested), so read this file's diff
@@ -56,7 +59,7 @@ them: they're in a file of their own in the root
   a tracked file, but every clone needs a step by hand, which this decision set out to avoid.
 - The Python Environments extension's `python-envs.workspaceSearchPaths`, which takes a relative
   path and so works on every OS: that extension is off by default.
-- A `.code-workspace` file in `internal/development/`: no root folder, but everyone would have to
+- A `.code-workspace` file in `development/`: no root folder, but everyone would have to
   open that file instead of the repo's folder.
 - The environment back in the root: it goes against decision 0016, "The root", and
   needs either the development tools' settings in the root or a setting on every developer's PC,
@@ -67,5 +70,5 @@ extension reads it itself; and whether a developer's choice made by hand still w
 the next start.
 
 **Look again if:** development moves beyond Windows, which needs a path or a setting that works
-there too; or the Python Environments extension becomes the default, whose search setting would
-then work on every OS.
+there too; or the Python Environments extension becomes the default, whose own search finds
+`development/.venv` on every OS, so the setting could go.

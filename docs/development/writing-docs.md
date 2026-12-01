@@ -16,8 +16,8 @@ apply too.
       the limits, and when to redo it, listed in its [README](research/README.md). Data a page
       cites sits beside it with the same name, such as `pylance-comparison.json`. Research can
       come before any decision, and a decision cites the research it rests on.
-- `docs/` is for reading, and `internal/` for running: a script that produces research data goes
-  in `internal/development/`, never in `docs/`.
+- `docs/` is for reading, and `development/` for running: a script that produces research data
+  goes in `development/`, never in `docs/`.
 - The README links to a skill's page in `docs/skills/`, never to its `SKILL.md`: the page is
   written for people, and the `SKILL.md` for agents. Each skill's page links to its `SKILL.md`,
   in its opening paragraph. Tests check both.

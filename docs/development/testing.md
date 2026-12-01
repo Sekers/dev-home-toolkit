@@ -3,13 +3,13 @@
 How the tests work, and the rules for writing them. AGENTS.md has the four checks to run before
 proposing a commit, and points here; its rules apply too.
 
-- uv installs the development tools pinned in `internal/development/pyproject.toml` and
+- uv installs the development tools pinned in `development/pyproject.toml` and
   `uv.lock`, for development only: people who use dev-home-toolkit never need them. They run from
-  that folder, so their settings, `.venv`, and caches stay out of the root. Ruff looks for settings
+  that folder, so their settings, `.venv`, and caches stay in it. Ruff looks for settings
   only in each file's own folder and the ones above it, so the ruff commands name them, and
   check the whole repo from its root, skipping what git ignores. The tests check the working
   tree, uncommitted changes included, and need no network or GitHub.
-- pytest is the one entry point. It runs the tests in `internal/development/tests/`, which
+- pytest is the one entry point. It runs the tests in `development/tests/`, which
   share `helpers.py`. `conftest.py` gives every test process the environment the scripts get
   in the sandbox, for the tests that run the scripts' code in that process, and checks after
   each worker's tests that nothing in the real profile points into a sandbox.
@@ -18,7 +18,7 @@ proposing a commit, and points here; its rules apply too.
   seconds instead of minutes. Keep it that way: put any new test that reads them in
   `test_docs.py`.
 - The tests never run the scripts in this folder. They copy the repo into
-  `internal/development/.test-sandbox/` (git ignores it), leaving out `internal/development/`
+  `development/.test-sandbox/` (git ignores it), leaving out `development/`
   and what's set up for this PC, and run the copy, whose `local-settings.json` sets
   `testHomeDir`, so every setup run from the copy uses a scratch profile instead of the real
   one. A module's sandbox is deleted when its tests pass, and kept for a look when one fails;

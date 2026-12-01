@@ -2,12 +2,13 @@
 
 **Built:** yes.
 
-**Decision:** the root holds only what must be there, and the scripts a person runs by hand.
-This page lists them, below, and AGENTS.md has the rule to ask before adding anything there. The
-rest of what used to be there lives under `internal/`: the generated files in
-`internal/.generated/`, the Python link in `internal/.python/`, and everything for development in
-`internal/development/` (the development tools' settings, the tests, and what they write:
-`.venv`, caches, and the test sandboxes). Changed on 2026-10-21 and 2026-10-22.
+**Decision:** the root holds only what must be there, the scripts end users run by hand, and
+`development/`, everything for working on dev-home-toolkit. This page lists them, below, and
+AGENTS.md has the rule to ask before adding anything there. Machinery nobody runs directly lives
+under `internal/`: the generated files in `internal/.generated/`, the Python link in
+`internal/.python/`, and the scripts' code in `internal/shared/`. `development/` holds the
+development tools' settings, the tests, and what they write: `.venv`, caches, and the test
+sandboxes. Changed on 2026-10-21, 2026-10-22, and 2026-12-01.
 
 **Why each item stays:**
 
@@ -34,7 +35,8 @@ rest of what used to be there lives under `internal/`: the generated files in
   as `python3` on macOS and Linux. An entry point checks the Python version before anything
   else, so an older Python gets a message instead of a syntax error.
 - `templates/`: the repo's main content, what setup fills in and links into the agents.
-- `internal/`: there to keep everything else out of the root.
+- `internal/`: machinery nobody runs directly, kept out of the root.
+- `development/`: everything only developers use, and run (see below).
 - `docs/`: GitHub Pages, without a build workflow, publishes only from the root or `docs/`.
 - `local-settings.json`: setup adds it on each PC, and people edit it by hand to change a setting.
   Beside it goes a dated backup each time `--configure` changes it or setup sets aside a file in
@@ -49,12 +51,23 @@ moved in the same update as phase 1's other changes to it, so each PC goes throu
 transition. On a PC set up before, the old folder is deleted by hand; setup then replaces the
 links into it, as it does any link whose target is gone.
 
-**Why `internal/development/`, with the tests in it:** ruff finds its settings by looking in a
-file's folder and the ones above it, so tests under the settings get them with no flag, in the
-editor too. "development" matches `docs/development/`; `dev/` or `dev-tools/` would read like
-"dev-home" or "dev-home-tools", the product's name then.
+**Why `development/`, in the root, with the tests in it:** from 2026-10-21 to 2026-12-01 it was
+`internal/development/`, the one part of `internal/` that people work in and run the development
+tools from, so `internal/` meant two things: machinery nobody runs directly, and everything else
+kept out of the root. In the root, each audience has its own place: the root's own files for end
+users, `development/` for developers, and `internal/` for machinery (the developer, 2026-12-01).
+VS Code's Python Environments extension, when it's on, looks for an environment one folder down
+(`*/.venv`, [0078: VS Code settings](0078-vs-code-settings.md)), which finds `development/.venv`
+on any OS, but not `internal/development/.venv`. Ruff finds its settings by looking in a file's
+folder and the ones above it, so tests under the settings get them with no flag, in the editor
+too. "development" matches `docs/development/`; `dev/` or `dev-tools/` would read like "dev-home"
+or "dev-home-tools", the product's name then.
 
-**What it costs:** longer development commands (`uv run --directory internal/development ...`).
+**What it costs:** a folder in the root that end users see and never need, and development
+commands that name it (`uv run --directory development ...`). On each PC that had
+`internal/development/`, the folders git ignores there, `.venv`, the caches, and `.test-sandbox`,
+are deleted by hand once, since each test sandbox copies everything in the repo's folder that it
+doesn't leave out by name.
 Ruff has to be given its settings for the skill scripts, which aren't under them, and an editor's
 ruff extension and test panel won't find them for those files without settings of its own. The
 usual fix for the editor is a `.vscode/settings.json`, which holds VS Code's Python setting
@@ -76,6 +89,9 @@ the test panel.
 - The whole of setup's code in the root: setup runs inside the sync's process too, so the same
   `__pycache__` reason applies.
 - The tests staying in `internal/tests/`: ruff wouldn't find its settings for them.
+- Development in `internal/development/`, as from 2026-10-21 to 2026-12-01: one folder fewer in
+  the root, but `internal/` then held what people run, and an environment VS Code's search
+  doesn't reach.
 
 **Look again if:** dev-home-toolkit becomes a Python package, or a `--configure` switch means
 nobody edits `local-settings.json` by hand.

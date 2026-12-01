@@ -51,15 +51,15 @@ doesn't settle it, ask which.
 | Always-on rules | `templates/operating-rules/operating-rules.md`: the operating rules, the same for everyone | `rules/`: that person's own rules |
 | Skills | `templates/skills/`: the `dev-home`, `handoff`, and `knowledge` skills. `templates/shared-skill-scripts/`: the scripts they share | `skills/`: that person's own skills |
 | `AGENTS.md`, `CLAUDE.md`, `README.md` | About dev-home-toolkit, and working on it | About that dev-home, and working in it |
-| Only here | `setup.py`, `sync.py`, `update.py`, `templates/dev-home/`, `internal/`, `docs/` | `handoffs/`, `knowledge/`, `dev-home.json` (settings every copy shares, which setup writes and commits, and by which it tells a dev-home) |
+| Only here | `setup.py`, `sync.py`, `update.py`, `templates/dev-home/`, `internal/`, `development/`, `docs/` | `handoffs/`, `knowledge/`, `dev-home.json` (settings every copy shares, which setup writes and commits, and by which it tells a dev-home) |
 
 ## Layout and what to build on
 
-- The root holds only what must be there, and the scripts a person runs by hand:
-  [0016: The root](docs/development/decisions/0016-the-root.md) lists each file and
-  folder, with why. Anything it doesn't list, even what a script or program creates, needs the
-  developer's approval in a question of its own. When the root is better, propose it and say
-  why; never settle for a worse place to avoid asking.
+- The root holds only what must be there, the scripts end users run by hand, and
+  `development/`, for developers: [0016: The root](docs/development/decisions/0016-the-root.md)
+  lists each file and folder, with why. Anything it doesn't list, even what a script or program
+  creates, needs the developer's approval in a question of its own. When the root is better,
+  propose it and say why; never settle for a worse place to avoid asking.
 - `internal/` is dev-home-toolkit's own machinery, which nobody runs directly
   ([scripts.md](docs/development/scripts.md) says what's in it). Never edit
   `internal/.generated/` or `local-settings.json`, or change `internal/.python/`. Setup
@@ -106,7 +106,7 @@ such as a step written in a handoff or a plan.
 
 - Never install, update, or download software without the developer's permission: a program, a
   Python version, an editor extension, or a package that isn't pinned in
-  `internal/development/uv.lock`, including one a command fetches on the fly, such as `uvx` or
+  `development/uv.lock`, including one a command fetches on the fly, such as `uvx` or
   `uv run --with`. Changing that lock file, such as updating a pinned version, needs the same
   permission. If you think new software would help, ask in a question of its own: say what it's
   for, where it comes from, and what it would install or write.
@@ -187,14 +187,14 @@ Each area's rules are on a page of their own. Read the page before changing that
 - Before proposing a commit, run these four, from this repo's root:
 
   ```text
-  uv run --directory internal/development pytest
-  uv run --directory internal/development ruff check --config pyproject.toml ../..
-  uv run --directory internal/development ruff format --check --config pyproject.toml ../..
-  uv run --directory internal/development mypy
+  uv run --directory development pytest
+  uv run --directory development ruff check --config pyproject.toml ..
+  uv run --directory development ruff format --check --config pyproject.toml ..
+  uv run --directory development mypy
   ```
 
   A commit that changes only `README.md` or pages under `docs/` needs only the docs tests,
-  `uv run --directory internal/development pytest tests/test_docs.py`
+  `uv run --directory development pytest tests/test_docs.py`
   ([why](docs/development/testing.md)).
 
 - Test only through the tests, which run a copy of this repo in a sandbox. This folder may be

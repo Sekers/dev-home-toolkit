@@ -34,14 +34,14 @@ disable_warnings = ["no-data-collected"]
 [tool.coverage.paths]
 # Each sandbox's generated copy has the same lines as its template, and its copy of
 # internal/shared/ the same lines as this repo's.
-source = ["../../templates/shared-skill-scripts/", "*/.generated/shared-skill-scripts/"]
-skills = ["../../templates/skills/", "*/.generated/skills/"]
-shared = ["../../internal/shared/", "*/tools/internal/shared/"]
+source = ["../templates/shared-skill-scripts/", "*/.generated/shared-skill-scripts/"]
+skills = ["../templates/skills/", "*/.generated/skills/"]
+shared = ["../internal/shared/", "*/tools/internal/shared/"]
 
 [tool.ruff]
 line-length = 100
 target-version = "py312"
-src = ["tests", "../../templates/shared-skill-scripts"]
+src = ["tests", "../templates/shared-skill-scripts"]
 # The tests' sandboxes hold copies of this repo.
 extend-exclude = [".test-sandbox"]
 
@@ -55,12 +55,12 @@ strict = true
 python_version = "3.12"
 files = [
     "tests",
-    "../../templates/shared-skill-scripts",
-    "../../templates/skills",
-    "../../internal/shared",
-    "../../setup.py",
-    "../../sync.py",
-    "../../update.py",
+    "../templates/shared-skill-scripts",
+    "../templates/skills",
+    "../internal/shared",
+    "../setup.py",
+    "../sync.py",
+    "../update.py",
 ]
 mypy_path = "tests"
 explicit_package_bases = true

@@ -28,7 +28,7 @@ by the developer on 2026-10-12 (a file per decision, and the research folder), a
 **Options set aside:**
 
 - One file, `decisions.md`, or splitting it later; a research page with no folder of its own; and
-  research data in `internal/development/`, since a link out of `docs/` breaks on a website.
+  research data in `development/`, since a link out of `docs/` breaks on a website.
 - Files named for the answer, unnumbered, listed in order by an `index.md`, as until 2026-10-22.
 - A Status line with MADR's statuses (proposed, accepted, superseded): the glossary keeps "status"
   for the scripts' status words, a proposal isn't written up as a decision until it's decided, and

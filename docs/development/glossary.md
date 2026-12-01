@@ -7,7 +7,7 @@ two words compete for an idea it doesn't list yet, propose an entry to the devel
 
 The words for people, the developer and the end user, are in AGENTS.md's "Who's who" section, and
 the names of the two repos, dev-home and dev-home-toolkit, in its "The two repos". A test in
-`internal/development/tests/test_docs.py` catches the mix-ups that wording alone gives away, such
+`development/tests/test_docs.py` catches the mix-ups that wording alone gives away, such
 as "both tools" for Claude Code and Codex.
 
 ## Agents and programs
@@ -27,7 +27,7 @@ as "both tools" for Claude Code and Codex.
   a package, as in AGENTS.md's "Installing software".\
   _Avoid_: tool.
 - **Development tools**: the programs used to work on dev-home-toolkit itself: pytest, ruff, and
-  mypy, pinned in `internal/development/`, and uv, which installs and runs them. Always written
+  mypy, pinned in `development/`, and uv, which installs and runs them. Always written
   out in full.\
   _Avoid_: the tools, dev tools, test tools.
 - **Tool**: not a word of its own here: write agent, program, or development tools. "Tool" stays

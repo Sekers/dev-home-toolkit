@@ -6,7 +6,7 @@
 the network only as allowed: `issue_status.py` through `gh api graphql`, with queries that only
 read. The tests check both scripts in two layers.
 
-1. Reading the code (`find_changes_or_network_use` in `internal/development/tests/helpers.py`).
+1. Reading the code (`find_changes_or_network_use` in `development/tests/helpers.py`).
    Each module the scripts may import has a list of the names they may use from it
    (`REPORTING_NAMES`), such as `json` only as `json.loads` and `json.dumps`. Any other name
    fails, and so does any other use of the module, such as passing it to a function or giving it
@@ -25,7 +25,7 @@ read. The tests check both scripts in two layers.
    `gh api graphql -f query=<the query>`, so the query is in the command, never in a file.
    Adding a name to a list is a safety change, and its commit says so.
 2. Watching the runs. Every run of either script as a process of its own, through the tests'
-   `run_command`, goes through `internal/development/tests/read_only_launcher.py`, which turns on
+   `run_command`, goes through `development/tests/read_only_launcher.py`, which turns on
    Python's audit hooks. Every kind of audit event is sorted into one of three groups:
    - harmless, such as `import` or `os.listdir`
    - checked by its arguments, such as `open`, which may read but not write;

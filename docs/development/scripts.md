@@ -12,9 +12,11 @@ points here; its rules apply too.
   here, and `prepare.py` loads the sync's from here too.
 - `internal/.generated/` and `internal/.python/`: what setup makes on each PC (see
   [skills.md](skills.md)). Git ignores both.
-- `internal/development/`: everything only people changing dev-home-toolkit use: the development
-  tools' settings (`pyproject.toml`, `uv.lock`), the tests, and what they write there, such
-  as `.venv/`, their caches, and the tests' `.test-sandbox/`.
+
+Everything only people changing dev-home-toolkit use is in `development/`, in the root: the
+development tools' settings (`pyproject.toml`, `uv.lock`), the tests, and what they write there,
+such as `.venv/`, their caches, and the tests' `.test-sandbox/`
+([0016: The root](decisions/0016-the-root.md)).
 
 ## Rules for the scripts
 

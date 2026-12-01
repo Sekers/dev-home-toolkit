@@ -157,7 +157,7 @@ The skills run their scripts with Python 3.12 or later, as internal/.python/pyth
 dev-home-toolkit's folder: a junction setup makes to the folder of a Python it finds, so the
 skills' commands name the same short path on every PC.
 
-For testing, the tests in internal/development/tests/ run a throwaway copy of this repo whose
+For testing, the tests in development/tests/ run a throwaway copy of this repo whose
 local-settings.json sets testHomeDir. Setup then uses that folder instead of your profile, and
 says so on every run. It ignores a CLAUDE_CONFIG_DIR outside that folder. Setup never writes
 testHomeDir itself.

@@ -21,7 +21,7 @@ Decided by the developer on 2026-10-22.
   that runs markdownlint: VS Code's extension and editors built on VS Code, other editors'
   integrations, most of which run markdownlint-cli2, and a pre-commit hook or a check on GitHub,
   if one is added. It's where developers look for it, and one file does it all. The development
-  tools' `pyproject.toml` stays in `internal/development/`
+  tools' `pyproject.toml` stays in `development/`
   ([0016: The root](0016-the-root.md)) because the development commands name it and its
   environment and caches would come with it; no command could name this file, and nothing comes
   with it.
@@ -33,7 +33,7 @@ tools: a developer without it gets nothing from the file, and needs nothing from
 
 **Options set aside:**
 
-- The file in `internal/development/`, named by `markdownlint.configFile` in
+- The file in `development/`, named by `markdownlint.configFile` in
   `.vscode/settings.json`: only VS Code and editors built on it would find it, and it takes a file
   and a setting.
 - `markdownlint.config` in `.vscode/settings.json`: the extension's documentation (version 0.62.1,

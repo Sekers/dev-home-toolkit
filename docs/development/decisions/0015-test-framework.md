@@ -2,11 +2,11 @@
 
 **Built:** yes.
 
-**Decision:** pytest is the one entry point for the tests. `internal/development/pyproject.toml`
+**Decision:** pytest is the one entry point for the tests. `development/pyproject.toml`
 holds the 3.12 floor, a development group (`pytest`, `pytest-xdist`, `pytest-cov`, `ruff`, `mypy`),
 and each development tool's settings, and `uv.lock` beside it pins them (see decision 0016, "The
 root", for why there). `mypy` runs in strict mode and `ruff` checks and formats from the first
-Python file. The tests in `internal/development/tests/` share `helpers.py`, and `conftest.py`,
+Python file. The tests in `development/tests/` share `helpers.py`, and `conftest.py`,
 which gives a test that runs a script's code in its own process the script's environment, and
 checks the real profile once a worker's tests are done. Fakes only stand in for what needs a
 person or an outside service; git and the file system stay real. A test that needs a fake runs

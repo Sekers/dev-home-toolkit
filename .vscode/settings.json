@@ -1,5 +1,4 @@
 {
-  // The development tools' environment. VS Code looks for one only in the root and one folder
-  // down, so it wouldn't find this one by itself.
-  "python.defaultInterpreterPath": "${workspaceFolder}/internal/development/.venv/Scripts/python.exe"
+  // The development tools' environment, named so VS Code uses it on every PC (decision 0078).
+  "python.defaultInterpreterPath": "${workspaceFolder}/development/.venv/Scripts/python.exe"
 }

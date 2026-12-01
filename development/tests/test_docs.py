@@ -352,7 +352,7 @@ def tool_mix_ups(text: str, *, markdown: bool) -> list[str]:
 
 def test_no_file_uses_tool_for_an_agent_or_a_program() -> None:
     # The glossary and this file name the words they rule out.
-    naming = {"docs/development/glossary.md", "internal/development/tests/test_docs.py"}
+    naming = {"docs/development/glossary.md", "development/tests/test_docs.py"}
     found = [
         f"{name(path)}:{place}"
         for path in written_files()
