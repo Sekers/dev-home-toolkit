@@ -2,8 +2,10 @@
 
 **Built:** not yet.
 
-**Decision:** any agent dev-home-toolkit adds support for later, such as Gemini CLI, works the way
-Claude Code and Codex do. No other agent is planned. Decided by the developer on 2026-10-18.
+**Decision:** dev-home-toolkit will support more agents later, such as Gemini CLI, and each works
+the way Claude Code and Codex do. Design for them now, whether or not one is scheduled, so adding
+one doesn't mean reworking what's built. Decided by the developer on 2026-10-18, and changed on
+2026-12-03.
 
 - Setup asks before setting up its folders, and saves the answers per PC.
 - Skills are linked into the folders it reads skills from.
@@ -27,7 +29,8 @@ Claude Code and Codex do. No other agent is planned. Decided by the developer on
 
 **Why:** every agent works the same way, so end users learn it once, and adding one is mostly
 following steps. Since setup asks before setting up a new agent's folders, nothing reaches it
-without the end user's yes.
+without the end user's yes. A design that leaves added agents out has to be reworked when one
+comes, which costs more than designing for them from the start.
 
 **Options set aside:** designing each agent's setup when it's added: each would fit its agent
 exactly, but agents would end up working differently, and every addition would need its own round
