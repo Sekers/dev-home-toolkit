@@ -9,7 +9,7 @@ where 0 means every time:
 
 - `devHome.checkEveryHours`, 12 by default: how long a sync goes without fetching dev-home in
   single-PC mode. In multi-PC mode every sync fetches, and setup's menu shows this setting as
-  `every time (fixed in multi-PC mode)`. Plain `/knowledge` syncs as adding a note does
+  `every time (required in multi-PC mode)`. Plain `/knowledge` syncs as adding a note does
   ([0029: The dev-home skill](0029-the-dev-home-skill.md)).
 - `updates.checkEveryHours`, 24 by default: how long the update check goes without fetching
   dev-home-toolkit. Between checks, it still reports, or installs when

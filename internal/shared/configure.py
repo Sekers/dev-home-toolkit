@@ -509,7 +509,7 @@ def content_hours_text(settings: LocalSettings, several: bool | None, found: str
         saved = get(settings.data, setting.path, MISSING)
         return value_shown(setting, saved, "the default in single-PC mode")
     if several:
-        return "every time (fixed in multi-PC mode)"
+        return "every time (required in multi-PC mode)"
     if found in LAYOUT_NOTES:
         return f"every time, while {DEV_HOME_SETTINGS} can't be used"
     return "every time (until you choose a mode)"

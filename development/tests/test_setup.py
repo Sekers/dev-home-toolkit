@@ -3105,7 +3105,7 @@ def test_configure_alone_shows_the_settings_and_how_to_change_them(
         ),
         (
             '{"schemaVersion": 1, "multiMachine": true}',
-            r"every time \(fixed in multi-PC mode\)",
+            r"every time \(required in multi-PC mode\)",
             r"several \(multi-PC mode\)",
         ),
         (
