@@ -1357,6 +1357,25 @@ def test_a_no_to_saving_the_copies_answer_leaves_dev_home_as_it_is(
     assert git("-C", str(remote), "log", "-1", "--format=%s") == ["test: dev-home"]
 
 
+def test_a_typo_at_saving_the_copies_answer_asks_again(
+    box: Sandbox, person: Person, capsys: pytest.CaptureFixture[str]
+) -> None:
+    # A typo isn't taken as a no, which would leave the file as it is until setup runs again.
+    home, remote = own_dev_home(box, "copies-typo", None)
+    person.answers.update({ELSEWHERE: "n", SAVE_COPIES: ["yy", "y"]})
+    returned = check_copies(box, home)
+    out = capsys.readouterr().out
+    assert returned == 0, out
+    assert sum(1 for asked in person.asked if re.search(SAVE_COPIES, asked)) == 2, person.asked
+    assert "Type 'y' or 'n'." in out, out
+    assert json.loads((home / "dev-home.json").read_text(encoding="utf-8")) == {
+        "schemaVersion": 1,
+        "multiMachine": False,
+    }
+    subjects = git("-C", str(remote), "log", "-1", "--format=%s")
+    assert subjects == [on_this_pc(box, "dev-home: one active copy")], subjects
+
+
 @pytest.mark.parametrize(
     ("answer", "several"), [("y", True), ("n", False), ("", False)], ids=["y", "n", "Enter"]
 )

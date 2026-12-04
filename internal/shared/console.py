@@ -148,15 +148,6 @@ def ask(question: str, default: str = "") -> str | None:
     return answer.strip() or default
 
 
-def confirm(question: str) -> bool:
-    """True only for yes. Input that ends without an answer counts as no."""
-    try:
-        answer = input(f"{question} [y/N]: ")
-    except EOFError:
-        return False
-    return re.fullmatch(r"\s*(y|yes)\s*", answer, re.IGNORECASE) is not None
-
-
 # The answer that follows a setting's default, whatever it becomes, rather than choosing a value.
 DEFAULT = "default"
 

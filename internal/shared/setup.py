@@ -804,9 +804,6 @@ class Setup:
     def ask(self, question: str, default: str = "") -> str | None:
         return console.ask(question, default) if self.can_ask else None
 
-    def confirm(self, question: str) -> bool:
-        return console.confirm(question) if self.can_ask else False
-
     def choose(self, question: str, default: bool | None = None) -> bool | None:
         return console.choose(question, default) if self.can_ask else None
 
@@ -2090,8 +2087,10 @@ class Setup:
         self.print_diff(found.text, new_text)
         if not self.should(path, "Write this, then commit and push it"):
             return
-        if not self.assigned and not self.confirm(
-            "          Save it, commit it, and push it to GitHub?"
+        # No is the default: this commits and pushes a setting every copy shares, so it takes a
+        # deliberate yes.
+        if not self.assigned and not self.choose(
+            "          Save it, commit it, and push it to GitHub?", False
         ):
             self.status(
                 "PROBLEM", f"{path} was left as it is. Run setup.py again to answer the question."
