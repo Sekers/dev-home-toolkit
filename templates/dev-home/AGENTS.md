@@ -35,8 +35,11 @@ setup.py, and sync.py) lives in my clone of dev-home-toolkit, at `{{TOOLKIT_DIR}
 
 ## Personal skills (skills/)
 
-- Frontmatter uses only standard fields: `name`, `description`, and `allowed-tools`. The name
-  matches the folder name.
+- Frontmatter uses the standard fields, `name`, `description`, and `allowed-tools`, plus a field
+  an agent documents for its own use where a skill needs it and no other agent reads that field
+  differently. For a skill I only start myself, do as
+  `{{TOOLKIT_DIR}}/templates/skills/think-it-through` does, for both agents. The name matches the
+  folder name.
 - After adding, renaming, or removing one, run
   `{{PYTHON}} -I {{TOOLKIT_DIR}}/setup.py --quiet`.
 

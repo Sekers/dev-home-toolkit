@@ -63,7 +63,12 @@ AGENTS.md points here; its rules apply too.
 
 ## Skills (templates/skills/)
 
-- Frontmatter uses only standard fields: `name`, `description`, and `allowed-tools`. The name
+- Frontmatter uses the standard fields, `name`, `description`, and `allowed-tools`, plus a field
+  an agent documents for its own use where a skill needs it and no other agent reads that field
+  differently, such as Claude Code's `disable-model-invocation`, which OpenCode and Cursor also
+  document, and `argument-hint`. Codex ignores both
+  ([0095: think-it-through](decisions/0095-think-it-through.md)). A skill only ever typed also
+  needs an `agents/openai.yaml` that turns off Codex's own use of it (a test checks). The name
   matches the folder name, and follows the rule for names in
   [0072: Fields in skill and rule files](decisions/0072-fields-in-skill-and-rule-files.md)
   (a test checks).

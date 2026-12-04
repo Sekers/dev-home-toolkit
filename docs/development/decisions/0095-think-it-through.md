@@ -1,0 +1,104 @@
+# 0095: think-it-through
+
+**Built:** yes.
+
+**Decision:** dev-home-toolkit ships a recommended skill, `think-it-through`, that an end user
+types to have the agent think a decision through before recommending, and, with `fresh`, to have
+agents with none of the conversation test a recommendation or a draft that agents will follow.
+Decided by the developer on 2026-12-03.
+
+- **Only when typed:** `disable-model-invocation: true` for Claude Code, and an
+  `agents/openai.yaml` with `allow_implicit_invocation: false` for Codex, so neither agent starts
+  it on its own, and its description loads in no session. `argument-hint` shows `fresh` in Claude
+  Code's `/` menu.
+- **The plain command** sets aside any earlier recommendation, works through the decision step by
+  step and shows a line for each step, checks its reply against a table of thoughts that skip a
+  step, and ends with each option's gains and costs, a recommendation, the Causes, Checked, Still
+  unknown, and Worth revisiting lines, and one question.
+- **`fresh`** is the first word after the command. Before starting any agent, the skill writes
+  down what would count as passing, or what would change its pick, and tells the end user how
+  many agents, about how long, and their tokens, then starts them without asking: typing `fresh`
+  is the go-ahead. When the words after `fresh` could start a subject, such as "fresh install",
+  it asks which was meant.
+- **Skills' frontmatter** may hold a field an agent documents for its own use, where a skill
+  needs it and no other agent reads that field differently, beside `name`, `description`, and
+  `allowed-tools`: in [skills.md](../skills.md) for dev-home-toolkit's skills, and in
+  `templates/dev-home/AGENTS.md` for an end user's own.
+
+**Why:**
+
+- Agents skip steps of a careful decision in the same ways again and again: counting a fix's
+  size, keeping a decision only because it was made, designing for today alone, listing a cost
+  every option shares, and defending an earlier answer. A command that redoes the decision in
+  view, with those thoughts named, makes the steps hard to skip. Well-known published skills
+  work the same way: a table of the excuses agents give with the answer to each, and a required
+  opening line (obra/superpowers); facts as the agent's job, never the user's (Matt Pocock's
+  `grilling`); and the conditions for revisiting a decision (a `decision-making` skill), each
+  read on 2026-12-03.
+- An agent can't see its own blind spots, and agents without its conversation can. The fresh
+  agents never get its options or its pick, so they find their own, and the bar is written down
+  first, so results can't move it.
+- **Only when typed:** a skill that's only ever typed gains nothing from loading its description
+  in every session, and a `fresh` run costs too much to start by an agent's own choice. Codex
+  drops a skill with `allow_implicit_invocation: false` from the model's list.
+- **`fresh` as the word:** it says what happens, it matches the docs' "a fresh agent", and it's
+  short, with no hyphen: Claude Code completes a skill's name, not what follows it. Typed-only, a
+  chat that says "think it through fresh" can't start the costly run, and where an agent starts
+  skills from words, the skill starts fresh agents only when other agents are asked for.
+- **No go-ahead before `fresh`:** once typed, the word can only mean the fresh run, and the
+  notice before starting says what it costs. A question would cost a turn on every run.
+- **The frontmatter rule:** it said "only standard fields" because Claude Code's own features do
+  nothing in Codex or reach it as plain text. That holds for features in a skill's body, but
+  Codex reads only `name`, `description`, and `metadata.short-description` from the frontmatter
+  ([0094](0094-pre-approved-commands.md)), and OpenCode and Cursor document
+  `disable-model-invocation` too (their skills documentation, read 2026-12-03). The condition
+  that no other agent reads the field differently guards agents added later
+  ([0073](0073-agents-added-later.md)): GitHub Copilot already reads `allowed-tools` as tool
+  names, not as Claude Code's commands.
+- Tested with fresh agents on 2026-12-03, with the text revised once and the changed cases rerun:
+  [think-it-through tests](../research/think-it-through-tests.md).
+
+**Costs:**
+
+- About 1,850 words, read on each command, and only then.
+- A `fresh` run starts 2 or 3 agents for a recommendation, and about 8 to 10 for a draft, plus
+  reruns, roughly 75,000 tokens each, on top of the session's.
+- `disable-model-invocation` and `argument-hint` are Claude Code's fields: each agent added later
+  needs checking for what it does with them, as 0073 says for every skill.
+- claude.ai's upload, the way to use a skill in Cowork and cloud sessions, rejects
+  `disable-model-invocation` and `argument-hint`, so an end user who wants the skill there
+  uploads a copy without those two lines (Claude Code's skills documentation, read 2026-12-03).
+
+**Options set aside:**
+
+- **Other mode words:**
+  - `test`: often the start of a subject in a coding project, and it doesn't say that fresh
+    agents do the work.
+  - `stress-test`: in published agent skills it means the same agent questioning the user, and
+    it's long to type with a hyphen.
+  - `fresh-test`: says both, but it's made up and hyphenated, and outside Claude Code no hint
+    shows it as it's typed.
+  - `audit`: `/handoff audit`'s word for an update and one fresh read, and it doesn't say fresh
+    agents do the work.
+  - `cold`, `clean`, `panel`, `peers`, `vet`, `challenge`: words people wouldn't reach for, or
+    that read as "start over".
+- **A separate `/stress-test` skill:** the developer chose one skill.
+- **A go-ahead before each `fresh` run:** only needed while a chat's "think it through fresh"
+  could start it, which typed-only rules out.
+- **Other names:** `decision-time` doesn't say what the agent does, `pros-and-cons` undersells it,
+  and `rethink` suggests the agent already got it wrong.
+- **Typed-only through Claude Code's `skillOverrides` setting** (`"user-invocable-only"`), with
+  only standard fields in the skill, so it uploads to claude.ai unchanged: setup would add an
+  entry for each such skill to every Claude Code folder's `settings.json`, splitting the skill's
+  behavior across two places, and the `/` menu would show no hint.
+- **Keeping the frontmatter rule:** the description would load in every Claude Code session,
+  Claude could start a `fresh` run on its own, and the menu would show no hint.
+- **Changing the rule only for dev-home-toolkit's skills:** end users' agents would still refuse
+  a typed-only setting for their own skills, for a reason that doesn't hold.
+
+**Look again if:**
+
+- the agent often asks which was meant after `fresh`, or end users start `fresh` by mistake,
+  which would point to `fresh-test`
+- Claude Code starts completing what follows a skill's name
+- an agent added later reads `disable-model-invocation` or `argument-hint` differently

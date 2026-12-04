@@ -52,6 +52,20 @@ def skills() -> list[Path]:
     return sorted(folder for folder in SKILLS.iterdir() if (folder / "SKILL.md").is_file())
 
 
+def skills_that_sync() -> list[Path]:
+    """Each skill that works in dev-home, so starts with prepare.py's sync."""
+    return [s for s in skills() if "prepare.py" in (s / "SKILL.md").read_text(encoding="utf-8")]
+
+
+def frontmatter(skill: Path) -> dict[str, str]:
+    """A skill's frontmatter, field by field, each value as written."""
+    text = (skill / "SKILL.md").read_text(encoding="utf-8")
+    block = re.match(r"---\n(.*?)\n---\n", text, re.DOTALL)
+    assert block, f"{skill.name} has no frontmatter"
+    fields = [line.split(":", 1) for line in block.group(1).splitlines()]
+    return {name.strip(): value.strip() for name, value in fields}
+
+
 def parse(path: Path) -> ast.Module:
     return ast.parse(path.read_text(encoding="utf-8"), filename=str(path))
 
@@ -80,11 +94,11 @@ def test_each_script_lists_exactly_the_skills_that_run_it(script: Path) -> None:
 @pytest.mark.parametrize("skill", skills(), ids=lambda p: p.name)
 def test_each_shared_script_command_is_stamped(skill: Path) -> None:
     # Each carries the skill's own name and stamp, which the scripts check against the skill on
-    # disk.
+    # disk. A skill that runs no shared script, such as think-it-through, has none to stamp.
     text = (skill / "SKILL.md").read_text(encoding="utf-8")
     prefix = "{{PYTHON}} -I {{SHARED_SKILL_SCRIPTS_DIR}}/"
     commands = set(re.findall(rf"`({re.escape(prefix)}[^`]*)`", text))
-    assert commands, f"{skill.name} runs no shared script"
+    assert commands or skill not in skills_that_sync(), f"{skill.name} runs no shared script"
     for command in commands:
         script = command[len(prefix) :].split(" ")[0]
         assert (SCRIPTS / script).is_file(), f"{skill.name} runs {script}, which doesn't exist"
@@ -308,13 +322,12 @@ def test_each_entry_point_runs_the_module_of_its_own_name(entry: Path) -> None:
 def test_each_skill_pre_approves_each_script_it_runs_by_name_for_both_tools(skill: Path) -> None:
     # By the script's path, alone and with any arguments, so a change to a script's options
     # changes no pre-approval (decision 0094). And nothing else: no command's whole text, and no
-    # script the skill doesn't run.
+    # script the skill doesn't run, so a skill that runs none pre-approves none.
     text = (skill / "SKILL.md").read_text(encoding="utf-8")
     allowed = re.search(r'^allowed-tools:\s*"(.*)"\s*$', text, re.MULTILINE)
     approvals = re.findall(r"(Bash|PowerShell)\(([^)]*)\)", allowed.group(1) if allowed else "")
     commands = re.findall(r"`(\{\{PYTHON\}\}\s+-I\s[^`]*)`", text)
     scripts = {" ".join(command.split()[:3]) for command in commands}
-    assert scripts, f"{skill.name} gives no Python command"
     expected = {
         (tool, script + ending)
         for script in scripts
@@ -325,8 +338,50 @@ def test_each_skill_pre_approves_each_script_it_runs_by_name_for_both_tools(skil
     assert sorted(python) == sorted(expected)
 
 
+def test_finds_the_skills_that_sync() -> None:
+    # So the tests that check only those can't pass by finding none.
+    assert {"dev-home", "handoff", "knowledge"} <= {s.name for s in skills_that_sync()}
+
+
+# The standard fields, and each agent's own field a skill here uses, which no other agent reads
+# differently (skills.md, and decision 0095). Add one only after checking that.
+FRONTMATTER_FIELDS = {
+    "name",
+    "description",
+    "allowed-tools",
+    "disable-model-invocation",
+    "argument-hint",
+}
+
+
 @pytest.mark.parametrize("skill", skills(), ids=lambda p: p.name)
-def test_each_skill_pre_approves_its_sync_commands_for_both_tools(skill: Path) -> None:
+def test_each_skill_uses_only_frontmatter_fields_checked_for_every_agent(skill: Path) -> None:
+    assert set(frontmatter(skill)) <= FRONTMATTER_FIELDS, frontmatter(skill)
+
+
+@pytest.mark.parametrize("skill", skills(), ids=lambda p: p.name)
+def test_a_skill_only_typed_in_claude_code_is_only_typed_in_codex_too(skill: Path) -> None:
+    # Claude Code reads disable-model-invocation, and Codex its agents/openai.yaml, so a skill
+    # that's only ever typed needs both (decision 0095).
+    typed_only = frontmatter(skill).get("disable-model-invocation") == "true"
+    codex_file = skill / "agents" / "openai.yaml"
+    codex_typed_only = codex_file.is_file() and re.search(
+        r"^policy:\n  allow_implicit_invocation: false$",
+        codex_file.read_text(encoding="utf-8"),
+        re.MULTILINE,
+    )
+    assert typed_only == bool(codex_typed_only), skill.name
+
+
+def test_think_it_through_is_only_typed_and_hints_at_fresh() -> None:
+    # A fresh run starts several agents, so no agent starts the skill on its own (decision 0095).
+    fields = frontmatter(SKILLS / "think-it-through")
+    assert fields["disable-model-invocation"] == "true"
+    assert fields["argument-hint"] == '"[fresh] [what to think through]"'
+
+
+@pytest.mark.parametrize("skill", skills_that_sync(), ids=lambda p: p.name)
+def test_each_skill_that_syncs_pre_approves_its_sync_commands_for_both_tools(skill: Path) -> None:
     # A commit message differs every time, so these end in a wildcard.
     text = (skill / "SKILL.md").read_text(encoding="utf-8")
     allowed = re.search(r'^allowed-tools:\s*"(.*)"\s*$', text, re.MULTILINE)
@@ -449,10 +504,6 @@ def test_codex_can_split_each_command_agents_are_given() -> None:
     assert len(commands) > 10, commands
     refused = [entry for entry in commands if not codex_can_split(entry.split(": ", 1)[1])]
     assert refused == []
-
-
-def skills_that_sync() -> list[Path]:
-    return [s for s in skills() if "prepare.py" in (s / "SKILL.md").read_text(encoding="utf-8")]
 
 
 @pytest.mark.parametrize("skill", skills_that_sync(), ids=lambda p: p.name)

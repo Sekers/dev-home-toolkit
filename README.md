@@ -24,7 +24,8 @@ This repo never holds anyone's own content: that stays in each person's private 
 
 **What's a skill?** It's like a custom command for your agent: a folder of instructions that
 teaches it one task. Type its name to run it, such as `/handoff` in Claude Code or `$handoff` in
-Codex, or just ask in your own words, and the agent uses the matching skill on its own. Both
+Codex. For most skills you can also just ask in your own words, and the agent uses the matching
+skill on its own. Both
 agents support skills in the shared [Agent Skills](https://agentskills.io) format. To learn more,
 see skills in the [Claude Code docs](https://code.claude.com/docs/en/skills) and the
 [Codex docs](https://learn.chatgpt.com/docs/build-skills).
@@ -35,6 +36,7 @@ see skills in the [Claude Code docs](https://code.claude.com/docs/en/skills) and
 | --- | --- |
 | [`handoff`](docs/skills/handoff.md) | Keeps one private note per project in your dev-home: what's next, what's in progress, what's waiting on you or on others, and what's left to do. Start a session with `/handoff`, and the agent picks up where the last one stopped, on any of your PCs. |
 | [`knowledge`](docs/skills/knowledge.md) | Keeps your own knowledge base in your dev-home: general things you've learned about languages, programs, extensions, and AI agents, so no session has to work them out twice. Agents check it before researching or testing a general question, even partway through other work. |
+| [`think-it-through`](docs/skills/think-it-through.md) | Makes your agent think a decision through before recommending: its causes, every option, the cases, and the assumptions checked, ending with what each option gains and costs, and one question. With `fresh`, agents that have none of your conversation test the recommendation or a draft. It runs only when you type it. |
 | [`dev-home`](docs/skills/dev-home.md) | Syncs your dev-home with GitHub when you ask, lists each skill and whether it's added to your agents, and shows and changes dev-home-toolkit's settings, such as how often syncs check GitHub. |
 
 Works with Claude Code, Codex, or both. Windows only, for now. To start, see
@@ -288,6 +290,7 @@ Everything beyond getting started is in the `docs/` folder:
 | --- | --- | --- |
 | Skills | [Handoffs](docs/skills/handoff.md) | Every `/handoff` command, with examples: when a change is committed and pushed, how issues are filed, and where handoffs are kept. |
 | Skills | [Knowledge base](docs/skills/knowledge.md) | Every `/knowledge` command, and when agents check the knowledge base or offer to add to it. |
+| Skills | [Think it through](docs/skills/think-it-through.md) | `/think-it-through` and `/think-it-through fresh`: what the agent works through, what you get back, and what `fresh` costs. |
 | Skills | [dev-home](docs/skills/dev-home.md) | `/dev-home sync`, `configure`, and `skills`: syncing when you ask, changing a setting, and listing your skills. |
 | Guide | [Your rules](docs/guide/your-rules.md) | Where each of your rules goes, for every agent or one, on every PC or one, and how your agents get them. |
 | Reference | [The scripts](docs/reference/scripts.md) | `setup.py`, `sync.py`, and `update.py`: when each one runs, what their status words mean, how updates are installed, and where they come from. |

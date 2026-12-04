@@ -2,10 +2,10 @@
 
 **What this repository is:** the public tooling for dev-home, a private repo that each person
 keeps for AI-agent handoffs and a general knowledge base, shared across their PCs through GitHub,
-for Claude Code and Codex. This repo holds the `dev-home`, `handoff`, and `knowledge` skills and
-the scripts they share, the always-on operating rules, `setup.py`, `sync.py`, `update.py`, and
-the files it keeps in each private repo. It never holds anyone's handoffs, knowledge, or own
-rules. README.md and `docs/` describe how people use it.
+for Claude Code and Codex. This repo holds the `dev-home`, `handoff`, `knowledge`, and
+`think-it-through` skills and the scripts they share, the always-on operating rules, `setup.py`,
+`sync.py`, `update.py`, and the files it keeps in each private repo. It never holds anyone's
+handoffs, knowledge, or own rules. README.md and `docs/` describe how people use it.
 
 ## Who's who, and the words for each
 
@@ -49,7 +49,7 @@ doesn't settle it, ask which.
 | What | dev-home-toolkit (this repo, public) | dev-home (each person's, private) |
 | --- | --- | --- |
 | Always-on rules | `templates/operating-rules/operating-rules.md`: the operating rules, the same for everyone | `rules/`: that person's own rules |
-| Skills | `templates/skills/`: the `dev-home`, `handoff`, and `knowledge` skills. `templates/shared-skill-scripts/`: the scripts they share | `skills/`: that person's own skills |
+| Skills | `templates/skills/`: the `dev-home`, `handoff`, `knowledge`, and `think-it-through` skills. `templates/shared-skill-scripts/`: the scripts they share | `skills/`: that person's own skills |
 | `AGENTS.md`, `CLAUDE.md`, `README.md` | About dev-home-toolkit, and working on it | About that dev-home, and working in it |
 | Only here | `setup.py`, `sync.py`, `update.py`, `templates/dev-home/`, `internal/`, `development/`, `docs/` | `handoffs/`, `knowledge/`, `dev-home.json` (settings every copy shares, which setup writes and commits, and by which it tells a dev-home) |
 

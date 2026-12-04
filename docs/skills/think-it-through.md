@@ -1,0 +1,42 @@
+# Think it through
+
+These make your agent think a decision through properly before recommending: how to fix a
+problem, which design to choose, or which way to go. With `fresh`, agents that have none of your
+conversation test the recommendation, or a draft that agents will follow, such as a rule or a
+skill. The exact steps agents follow are in the skill itself:
+[`SKILL.md`](../../templates/skills/think-it-through/SKILL.md).
+
+| Command | What it does |
+| --- | --- |
+| `/think-it-through` | Thinks the decision at hand through from scratch, setting aside any earlier recommendation, and ends with one question for you. |
+| `/think-it-through <what>` | The same, for what you name. |
+| `/think-it-through fresh` | Has fresh agents test the recommendation at hand, or the draft being worked on. |
+| `/think-it-through fresh <what>` | The same, for what you name. |
+
+In Codex, type `$think-it-through` in place of `/think-it-through`.
+
+- **It runs only when you type it.** In Claude Code and Codex, agents never start it on their
+  own, so it costs nothing in sessions that don't use it. It works in any project, and doesn't
+  touch your dev-home.
+- **Cowork and cloud sessions** don't read the skills on your PC. To use this one there, enable it
+  for your claude.ai account from a copy without its `disable-model-invocation` and
+  `argument-hint` lines, since claude.ai's upload rejects them.
+- **What you get back:** a line or two for each step the agent worked through, such as the
+  problem's causes, earlier decisions it rests on, where the project is going, the options, the
+  cases each was walked through, and the assumptions it checked. Then each option's gains and
+  costs, its recommendation and how close the call is, what it checked, what's still unknown,
+  and what would make the decision worth a fresh look. It ends with one question.
+- **What it guards against:** a fix chosen because it's small, a decision kept only because it
+  was made, a design for today alone, a workaround in place of getting a bug fixed, and a
+  recommendation defended rather than corrected. When you ask about its recommendation, the
+  agent answers, and changes it only for something it missed, saying what.
+- **`fresh` costs more.** For a recommendation, 2 or 3 agents each look at it from one angle,
+  without the first agent's options or pick. For a draft, 2 critics read it cold, and 4 to 6
+  agents act on made-up cases, some of them both with and without the draft. Before starting,
+  the agent writes down what would count as passing, or what would change its pick, and tells
+  you how many agents it's starting, about how long they'll take (often 10 to 20 minutes), and
+  how many tokens they'll use on top of your session's: roughly 75,000 each. Then it starts
+  them: typing `fresh` is your go-ahead. In Claude Code you can keep working meanwhile, as long
+  as you don't change the files being tested; in Codex, the chat waits until they're done.
+- **Your own rules still apply.** Where your rules or the project's say more about decisions,
+  the agent follows those too.
