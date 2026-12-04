@@ -11,6 +11,19 @@ only the rule agents break most: "tool" never stands alone. A test in `test_docs
 mix-ups that wording alone gives away, such as "both tools" for Claude Code and Codex. Decided by
 the developer on 2026-10-17, with the words below on 2026-10-17 and 2026-10-19.
 
+From 2026-11-26, the glossary's opening lists its rules: one word per idea, with old text brought
+in line as it's changed; distinctive words, specific enough to mean only their own idea, never
+generic; opinionated choices, with the rest to avoid; tight entries, one or two sentences with the
+glossary's other words in bold; only words that need an entry, a general one only when this
+project gives it a meaning of its own or picks it over others, such as "program" over "tool"; other
+meanings named; and entries fixed in place. An entry only helps when the word itself points to one
+thing: then reading the entry once is enough to know the word wherever it appears, while a generic
+word, such as "the step", could mean many things, and nobody remembers which entry defined it (the
+developer, 2026-11-26). The other rules are the current ones of the `domain-modeling` and `teach`
+skills in mattpocock/skills (read 2026-11-26), with this project's own; the skill's rule against
+general programming words is narrowed that way, since it would leave out "program", "agent", and
+"software", the words this glossary exists for.
+
 - **Agent** is the word for Claude Code, Codex, and products like them, and for the AI working in
   a session. "Agent product" is used only where a sentence must tell the two apart. The
   requirement type `tool` became `agent`, and the code's `Tool` class became `Agent`.

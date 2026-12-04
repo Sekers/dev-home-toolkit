@@ -1,9 +1,28 @@
 # Glossary
 
-The words dev-home-toolkit uses, one for each idea, in every file: the docs, the skills, the
-operating rules, the code and its comments, the tests, and commit messages. Each entry says what
-the word means here, then lists the words to avoid for that idea. Check it when you write. When
-two words compete for an idea it doesn't list yet, propose an entry to the developer.
+The words dev-home-toolkit uses, each a word or a phrase, one for each idea. Each entry says what
+the word means here, then lists the words to avoid for that idea. The rules
+([decision 0075](decisions/0075-glossary.md)):
+
+- **One word per idea,** in every file: the docs, the skills, the operating rules, the code and its
+  comments, the tests, and commit messages. Check the glossary when you write, and bring old text
+  in line when you change it.
+- **Distinctive:** a word is specific enough that it can mean only its own idea, so someone who
+  has read its entry once knows it again wherever it appears, as with "single-PC mode" or
+  "built-in rule". An entry explains a word the reader may not know yet; it can't rescue a generic
+  one, such as "the step" or "the data", which could mean many things and won't bring its entry to
+  mind.
+- **Opinionated:** where several words could name an idea, the entry picks the best and lists the
+  rest to avoid. When two words compete for an idea the glossary doesn't list yet, or a new idea
+  needs a word, propose an entry to the developer rather than picking one.
+- **Tight:** an entry says what the word is in one or two sentences, with the glossary's other
+  words in bold. How something works belongs in the docs.
+- **Only words that need an entry:** a general word belongs when this project gives it a meaning
+  of its own or picks it over others, like "program" over "tool". One that means here what it
+  means everywhere doesn't, however often the project uses it.
+- **Clear about other meanings:** where a word means something else elsewhere, such as in an
+  agent's own docs, the entry says which meaning it has here.
+- **Kept current:** when an entry turns out ambiguous or wrong, fix it in place.
 
 The words for people, the developer and the end user, are in AGENTS.md's "Who's who" section, and
 the names of the two repos, dev-home and dev-home-toolkit, in its "The two repos". A test in
