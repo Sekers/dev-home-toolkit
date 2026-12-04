@@ -66,7 +66,7 @@ Decided by the developer on 2026-12-03.
 
 **Costs:**
 
-- About 1,920 words, read on each command, and only then.
+- About 1,990 words, read on each command, and only then.
 - A `fresh` run starts 2 or 3 agents for a recommendation, and about 8 to 10 for a draft, plus
   reruns, roughly 75,000 tokens each, on top of the session's.
 - `disable-model-invocation` and `argument-hint` are Claude Code's fields: each agent added later

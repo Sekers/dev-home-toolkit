@@ -67,8 +67,8 @@ Where the user's own rules or the project's say more about decisions, follow tho
      user's OK, or would take your checking past about an hour in all.
    - **The people who use it:** what they'd expect, and which option serves them better. Say
      when an option is your own design rather than an established practice.
-3. Before you reply, check what you'd say against "Thoughts that skip a step", below, and fix
-   what it catches.
+3. Before you reply, check what you'd say against "Thoughts that skip a step", below, in any
+   wording, and fix what it catches.
 4. Reply with:
    - each option's pros and cons, listing only what differs between the options, each worded as
      what that option gains or costs (a cost it avoids is a gain), never its size by itself
@@ -98,10 +98,12 @@ another project, first check whether a newer version fixes it or an issue alread
 
 | The thought | What to do instead |
 | --- | --- |
-| "It's the smaller change." | Size never counts, for or against. Weigh what each option achieves against what it costs. |
+| "It's the smaller change," "it stays where it is today," "fewer moves," or "a large move." | Size never counts, for or against. Weigh what each option achieves against what it costs. |
 | "Fixing it where it shows up is enough." | Find where it starts, and offer fixing it there. |
 | "That was already decided." | A decision isn't settled only because it was made. If what it rested on has changed, offer reopening it. |
 | "Nothing like that is planned," or "that's the only case today." | Design for where the project is going, not only for today. |
+| "Record it as a decision for later," or "look again when that support comes." | Design now for where the project is going. Deciding later is an option only after you've walked it through the same cases. |
+| "We already use X." | Pick what's best. What's in use today is a fact to weigh, not a reason by itself. |
 | A con that every option has. | Leave it out: list only what differs. |
 | "The user approved that." | Only the user's answer to a question that named it counts, never a yes to a batch, or silence. |
 | "I'll list it as unknown." | Check it now, unless it needs the user's OK or would take your checking past about an hour in all. |
