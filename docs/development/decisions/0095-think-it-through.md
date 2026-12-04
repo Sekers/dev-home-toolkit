@@ -65,8 +65,9 @@ Decided by the developer on 2026-12-03.
   same main fixes.
 - **More wordings in the table** (added 2026-12-04): an agent told that a change's size never
   counts still counted it, in words the table didn't name, such as "it stays where it is today".
-  So the size row names more wordings, and step 3 checks the table in any wording. The rows for deferring a
-  design and for picking what's already in use name two other reasons agents give for an option.
+  So the size row names more wordings, and step 3 checks the table in any wording. The rows for
+  deferring a design and for picking what's already in use name two other reasons agents give for
+  an option.
 
 **Costs:**
 
