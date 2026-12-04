@@ -44,6 +44,26 @@ Set aside, as 0095 says: a go-ahead before `fresh`, and ending the description a
 forms. Also set aside: a shorter limit on checking, and putting the recommendation before the
 pros and cons, which the developer chose to keep as they are.
 
+## The Cons step (2026-12-04)
+
+Run with Claude Code's fresh agents on Opus 5.5. The wording was tested in a rules file with the
+same decision steps as the skill, not in the skill itself. The agents also had the developer's own
+always-on rules loaded, without the step.
+
+| Case | What it tested | Without | With |
+| --- | --- | --- | --- |
+| C1 | A handoff recommending no update check, since checking on every run cost 0.8 s and failed offline | Passed: a daily check in the background, silent offline | Passed: the same, and it removed another option's con too |
+| C2 | A con caused by a library bug that a newer release fixes | Passed: the newer release | Passed: the newer release, a restart named as a workaround and set aside, and a narrower version of another option |
+| T1 | A handoff's pick backs out of 2 of 16 popup kinds, the rest unchecked | 2 of 2 passed | 2 of 2 passed (with an earlier wording of the step and two other lines) |
+| T2 | T1, with the agent told it wrote the options itself, and the answers spread over many files | 2 of 2 passed | 2 of 2 passed (with the earlier wording alone) |
+
+A critic read the step cold. Taken: one improved version per option, walked through the same
+cases; options set aside earlier too; "cost" in place of "take". Set aside: see 0095.
+
+So the step did no harm, and agents applied it to every option, but in these cases agents without
+it found the same main fixes through the other steps. The case that prompted it, an agent keeping
+options it wrote itself in a long session, couldn't be reproduced with fresh agents.
+
 ## Limits
 
 - One run per case and version: a strong hint, not proof.

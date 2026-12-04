@@ -57,10 +57,16 @@ Decided by the developer on 2026-12-03.
   names, not as Claude Code's commands.
 - Tested with fresh agents on 2026-12-03, with the text revised once and the changed cases rerun:
   [think-it-through tests](../research/think-it-through-tests.md).
+- **The Cons step** (added 2026-12-04): an option can lose only because of one con that costs
+  little to remove, and an agent comparing options as they were listed, such as in a handoff,
+  doesn't ask. In fresh-agent tests
+  ([think-it-through tests](../research/think-it-through-tests.md)), it did no harm and made agents
+  look for a better version of every option, though in those cases agents without it found the
+  same main fixes.
 
 **Costs:**
 
-- About 1,850 words, read on each command, and only then.
+- About 1,920 words, read on each command, and only then.
 - A `fresh` run starts 2 or 3 agents for a recommendation, and about 8 to 10 for a draft, plus
   reruns, roughly 75,000 tokens each, on top of the session's.
 - `disable-model-invocation` and `argument-hint` are Claude Code's fields: each agent added later
@@ -100,6 +106,13 @@ Decided by the developer on 2026-12-03.
   Claude could start a `fresh` run on its own, and the menu would show no hint.
 - **Changing the rule only for dev-home-toolkit's skills:** end users' agents would still refuse
   a typed-only setting for their own skills, for a reason that doesn't hold.
+- **The Cons step for only the cons that keep an option from being best:** it would cut the work
+  on small decisions, but the developer asked for each con of every option.
+- **A line in the Cons step pointing to the workaround paragraph:** the paragraph applies anyway,
+  and in the tests the agent with the step called a workaround one and chose the fix.
+- **Steps to walk each option through every kind of thing it must handle, and to check an
+  assumption whose answer could open a better option:** in the tests, agents without them did
+  both.
 
 **Look again if:**
 
@@ -107,3 +120,4 @@ Decided by the developer on 2026-12-03.
   which would point to `fresh-test`
 - Claude Code starts completing what follows a skill's name
 - an agent added later reads `disable-model-invocation` or `argument-hint` differently
+- agents with the Cons step still miss an option that removing a con would have made the best
