@@ -31,8 +31,9 @@ such as `.venv/`, their caches, and the tests' `.test-sandbox/`
   `dev-home.json`, the settings `setting-definitions.json` beside it declares, what skills declare
   in their `dev-home-skill.json`, the checks of both, and the rule for skills' names);
   `requirements.py` (what a skill needs to run, and whether this PC meets it); `paths.py` (path
-  forms, and how long a path in dev-home may be, by Windows' count);
-  and setup's own parts: `links.py`, `generated.py`, `python_link.py`, `console.py`,
+  forms, and how long a path in dev-home may be, by Windows' count); `console.py` (questions at a
+  console, which setup asks, and `update.py` run by hand);
+  and setup's own parts: `links.py`, `generated.py`, `python_link.py`,
   `settings_files.py`, `claude_settings.py`, `codex_config.py`, `configure.py`
   (`--configure`'s menu and assignments), `recycle_bin.py` (sending dropped text to the Recycle
   Bin), `rules.py` (reading dev-home's `rules/` and joining it into each agent's rules), and

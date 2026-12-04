@@ -34,7 +34,7 @@ and can't stop the rest of the sync: an update is how fixes arrive.
 
 import contextlib
 import json
-from collections.abc import Iterator, Sequence
+from collections.abc import Callable, Iterator, Sequence
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
@@ -90,7 +90,13 @@ def quiet_check() -> tuple[int, bool]:
 
 def ask_and_install() -> int:
     """What a person runs: shows the waiting commits, and installs them after a yes."""
-    return check(quiet=False)[0]
+    # The console module is loaded here, not at the top of this module, which every sync loads:
+    # it would add about 16 ms to each sync (measured). And here, at the start of the run, not at
+    # the question: an update that another session's sync installs while this run fetches can't
+    # then mix newer code into this run.
+    from .console import choose
+
+    return check(quiet=False, ask=choose)[0]
 
 
 def check_is_due() -> bool:
@@ -104,7 +110,12 @@ def check_is_due() -> bool:
     return age is None or age >= hours * 60 * 60
 
 
-def check(*, quiet: bool) -> tuple[int, bool]:
+def check(
+    *, quiet: bool, ask: Callable[[str, bool], bool | None] | None = None
+) -> tuple[int, bool]:
+    """Checks for updates, and installs them: quietly when updates.installAutomatically is on,
+    or, run by hand, after ask, the console's question, gives a yes. Without ask, a run by hand
+    installs nothing, as with no answer."""
     # Git would otherwise use any repo this folder sits in, such as a zip download unpacked inside
     # another project, and offer to update that repo instead.
     if not (TOOLKIT_ROOT / ".git").exists():
@@ -214,26 +225,26 @@ def check(*, quiet: bool) -> tuple[int, bool]:
     print(f"To see every changed line first: git -C {TOOLKIT_ROOT.as_posix()} diff HEAD {commit}")
     print(flush=True)
 
-    try:
-        answer = input("Pull them now? [y/N] ")
-    except EOFError:
-        no_answer = "No answer came, so nothing was pulled. Run it in a terminal to answer."
+    # Yes is the default, as installing is what decision 0051 recommends.
+    answer = ask("Install them now?", True) if ask else None
+    if answer is None:
+        no_answer = "No answer came, so nothing was installed. Run it in a terminal to answer."
         return stop(quiet, no_answer), False
-    if answer.strip().lower() not in ("y", "yes"):
-        print("Nothing was pulled.")
+    if not answer:
+        print("Nothing was installed.")
         return 0, False
 
     with sync_lock() as owned:
         if not owned:
             return stop(
                 quiet,
-                f"Nothing was pulled: a sync, or another update, has been using dev-home for "
+                f"Nothing was installed: a sync, or another update, has been using dev-home for "
                 f"{LOCK_WAIT_SECONDS // 60} minutes. Run {by_hand('update.py')} again shortly.",
             ), False
         before = declared_defaults()
         merge = run_git(TOOLKIT_ROOT, "merge", "--ff-only", "--quiet", commit)
     if merge.code != 0:
-        problem = f"Could not pull them. git: {git_reason(merge.err + merge.out)}"
+        problem = f"Could not install them. git: {git_reason(merge.err + merge.out)}"
         return stop(quiet, problem), False
     notice = changed_defaults_notice(before, declared_defaults(), read_settings())
     print(color(f"Pulled {waiting}.{notice}", CYAN))

@@ -417,8 +417,8 @@ def test_an_update_that_would_overwrite_a_file_names_it(box: Sandbox) -> None:
     assert quiet.code == 0, str(quiet)
     assert quiet.has_line(rf"^UPDATE\s.*not installed\. git: .* {file}$"), str(quiet)
     assert by_hand.code == 1, str(by_hand)
-    # The line goes on from the question, "Pull them now? [y/N] ".
-    assert by_hand.has_line(rf"Could not pull them\. git: .* {file}$"), str(by_hand)
+    # The line goes on from the question, "Install them now? [Y/n]: ".
+    assert by_hand.has_line(rf"Could not install them\. git: .* {file}$"), str(by_hand)
     assert after.has_line(r"^PULLED\s"), str(after)
     assert (box.toolkit / added).read_text(encoding="utf-8") == "From the update.\n"
 
@@ -518,18 +518,28 @@ def test_a_broken_update_is_reported_and_setup_still_runs_after_it(box: Sandbox)
     assert link_target(box.profile / ".claude" / "skills" / "probe") is not None, str(result)
 
 
-def test_update_shows_the_waiting_commit_and_a_no_pulls_nothing(box: Sandbox) -> None:
+def test_update_shows_the_waiting_commit_and_a_no_installs_nothing(box: Sandbox) -> None:
     result = run_python(box, "update.py", answer="n")
     assert result.code == 0, str(result)
     assert result.has_line(r"handoff: Upstream change two\."), str(result)
-    assert result.has_line("Nothing was pulled"), str(result)
+    assert result.has_line(r"Install them now\? \[Y/n\]: Nothing was installed\.$"), str(result)
     assert "Upstream change two." not in generated_skill(box)
 
 
-def test_update_with_no_answer_pulls_nothing(box: Sandbox) -> None:
+def test_update_asks_again_after_an_answer_that_isnt_yes_or_no(box: Sandbox) -> None:
+    # Only y or n, or Enter for the default, answers; anything else asks again. The second line
+    # of input is a no, so the run ends with nothing installed.
+    result = run_python(box, "update.py", answer="yy\nn")
+    assert result.code == 0, str(result)
+    assert result.has_line(r"Type 'y' or 'n'\.$"), str(result)
+    assert result.has_line(r"Nothing was installed\.$"), str(result)
+    assert "Upstream change two." not in generated_skill(box)
+
+
+def test_update_with_no_answer_installs_nothing(box: Sandbox) -> None:
     result = run_python(box, "update.py")
     assert result.code == 1, str(result)
-    assert result.has_line("No answer came, so nothing was pulled"), str(result)
+    assert result.has_line("No answer came, so nothing was installed"), str(result)
     assert "Upstream change two." not in generated_skill(box)
 
 
@@ -539,6 +549,15 @@ def test_update_with_a_yes_pulls_and_sets_it_up(box: Sandbox) -> None:
     assert "Upstream change two." in generated_skill(box)
     # Setup ran as a person runs it, without --quiet, which prints only changes and problems.
     assert result.has_line(r"^OK\s+dev-home git config"), str(result)
+
+
+def test_update_with_enter_alone_installs(box: Sandbox) -> None:
+    # Yes is the default (decision 0051), so Enter installs what the run showed.
+    push_update(box, "Upstream change installed with Enter.")
+    result = run_python(box, "update.py", answer="")
+    assert result.code == 0, str(result)
+    assert result.has_line(r"Install them now\? \[Y/n\]: Pulled \d+ commits?\."), str(result)
+    assert "Upstream change installed with Enter." in generated_skill(box)
 
 
 def test_setup_at_the_console_runs_as_a_person_runs_it(
@@ -1513,7 +1532,7 @@ def test_update_by_hand_pulls_nothing_while_a_sync_holds_the_lock(
     head = git("-C", str(box.toolkit), "rev-parse", "HEAD")
     monkeypatch.setattr(shared_module(box, "sync"), "LOCK_WAIT_SECONDS", 0)
     code = shared_module(box, "update")
-    monkeypatch.setattr(code, "input", lambda _prompt: "y", raising=False)
+    monkeypatch.setattr(shared_module(box, "console"), "input", lambda _prompt: "y", raising=False)
     with (box.content / ".git" / "dev-home-sync.lock").open("a+b") as handle:
         hold(handle)
         try:
@@ -1523,7 +1542,7 @@ def test_update_by_hand_pulls_nothing_while_a_sync_holds_the_lock(
             let_go(handle)
     out = capsys.readouterr().out
     assert returned == 1, out
-    assert "Nothing was pulled: a sync, or another update, has been using dev-home" in out, out
+    assert "Nothing was installed: a sync, or another update, has been using dev-home" in out, out
     assert git("-C", str(box.toolkit), "rev-parse", "HEAD") == head
 
 
@@ -1534,7 +1553,7 @@ def test_update_by_hand_holds_the_lock_for_the_pull_then_runs_setup_at_the_conso
     # Setup comes after, without the lock: it may ask questions, and a sync never waits on one.
     push_update(box, "Upstream change under the lock.")
     code = shared_module(box, "update")
-    monkeypatch.setattr(code, "input", lambda _prompt: "y", raising=False)
+    monkeypatch.setattr(shared_module(box, "console"), "input", lambda _prompt: "y", raising=False)
     merges: list[bool] = []
     setups: list[tuple[bool, dict[str, bool]]] = []
     real_git = code.run_git
