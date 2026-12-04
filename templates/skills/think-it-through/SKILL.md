@@ -30,8 +30,9 @@ Where the user's own rules or the project's say more about decisions, follow tho
 
 ## Steps
 
-1. Say "Thinking this through from scratch:" and the decision in a few words. Set aside any
-   recommendation made earlier in this conversation, and don't defend it.
+1. Say "Thinking this through from scratch:" and the decision in a few words. Treat any
+   recommendation made earlier in this conversation as one option among the others, not the
+   default, and don't defend it.
 2. Work through each of these that applies, and show what you found for each in a line or two,
    so the user can see it was done:
    - **The decision:** what's being decided, and what depends on it. When it's really several

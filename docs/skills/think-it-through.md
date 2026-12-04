@@ -8,7 +8,7 @@ skill. The exact steps agents follow are in the skill itself:
 
 | Command | What it does |
 | --- | --- |
-| `/think-it-through` | Thinks the decision at hand through from scratch, setting aside any earlier recommendation, and ends with one question for you. |
+| `/think-it-through` | Thinks the decision at hand through from scratch, weighing any earlier recommendation as one option among the others, and ends with one question for you. |
 | `/think-it-through <what>` | The same, for what you name. |
 | `/think-it-through fresh` | Has fresh agents test the recommendation at hand, or the draft being worked on. |
 | `/think-it-through fresh <what>` | The same, for what you name. |

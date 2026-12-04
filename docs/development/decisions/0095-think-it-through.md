@@ -11,10 +11,10 @@ Decided by the developer on 2026-12-03.
   `agents/openai.yaml` with `allow_implicit_invocation: false` for Codex, so neither agent starts
   it on its own, and its description loads in no session. `argument-hint` shows `fresh` in Claude
   Code's `/` menu.
-- **The plain command** sets aside any earlier recommendation, works through the decision step by
-  step and shows a line for each step, checks its reply against a table of thoughts that skip a
-  step, and ends with each option's gains and costs, a recommendation, the Causes, Checked, Still
-  unknown, and Worth revisiting lines, and one question.
+- **The plain command** treats any earlier recommendation as one option among the others, works
+  through the decision step by step and shows a line for each step, checks its reply against a
+  table of thoughts that skip a step, and ends with each option's gains and costs, a
+  recommendation, the Causes, Checked, Still unknown, and Worth revisiting lines, and one question.
 - **`fresh`** is the first word after the command. Before starting any agent, the skill writes
   down what would count as passing, or what would change its pick, and tells the end user how
   many agents, about how long, and their tokens, then starts them without asking: typing `fresh`
@@ -68,10 +68,14 @@ Decided by the developer on 2026-12-03.
   So the size row names more wordings, and step 3 checks the table in any wording. The rows for
   deferring a design and for picking what's already in use name two other reasons agents give for
   an option.
+- **An earlier recommendation as one option** (reworded 2026-12-04): step 1 said to set it aside,
+  words the skill and the decisions use elsewhere for a rejected option, so an agent could drop an
+  earlier pick that was right. The tests couldn't show it: in each case with an earlier pick, that
+  pick was wrong.
 
 **Costs:**
 
-- About 1,990 words, read on each command, and only then.
+- About 2,000 words, read on each command, and only then.
 - A `fresh` run starts 2 or 3 agents for a recommendation, and about 8 to 10 for a draft, plus
   reruns, roughly 75,000 tokens each, on top of the session's.
 - `disable-model-invocation` and `argument-hint` are Claude Code's fields: each agent added later
