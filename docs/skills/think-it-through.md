@@ -23,13 +23,15 @@ In Codex, type `$think-it-through` in place of `/think-it-through`.
   `argument-hint` lines, since claude.ai's upload rejects them.
 - **What you get back:** a line or two for each step the agent worked through, such as the
   problem's causes, earlier decisions it rests on, where the project is going, the options, the
-  cases each was walked through, and the assumptions it checked. Then each option's gains and
-  costs, its recommendation and how close the call is, what it checked, what's still unknown,
-  and what would make the decision worth a fresh look. It ends with one question.
-- **What it guards against:** a fix chosen because it's small, a decision kept only because it
-  was made, a design for today alone, a workaround in place of getting a bug fixed, and a
-  recommendation defended rather than corrected. When you ask about its recommendation, the
-  agent answers, and changes it only for something it missed, saying what.
+  cases each was walked through, how each option's cons could be removed or reduced, and the
+  assumptions it checked. Then each option's gains and costs, its recommendation and how close
+  the call is, what it checked, what's still unknown, and what would make the decision worth a
+  fresh look. It ends with one question.
+- **What it guards against:** a fix chosen because it's small, an option ruled out for a con that
+  could have been removed, a decision kept only because it was made, a design for today alone, a
+  workaround in place of getting a bug fixed, and a recommendation defended rather than corrected.
+  When you ask about its recommendation, the agent answers, and changes it only for something it
+  missed, saying what.
 - **`fresh` costs more.** For a recommendation, 2 or 3 agents each look at it from one angle,
   without the first agent's options or pick. For a draft, 2 critics read it cold, and 4 to 6
   agents act on made-up cases, some of them both with and without the draft. Before starting,

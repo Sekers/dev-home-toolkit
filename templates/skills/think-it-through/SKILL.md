@@ -54,6 +54,11 @@ Where the user's own rules or the project's say more about decisions, follow tho
      run, an existing setup, a failure partway, someone saying no, someone changing their mind
      later, and the project after the growth its direction includes. For each cost, say who
      pays it and how often.
+   - **Cons:** look for ways to remove or reduce each con of every option, including options
+     listed or set aside earlier, such as in a handoff. Removing even one con can turn a losing
+     option into the best one, and some cons cost very little to avoid. Combine an option's fixes
+     into one improved version, walk it through the same cases, and add it as an option, with what
+     the changes cost.
    - **Assumptions:** list what the options and your pick assume, such as how a program behaves
      or how often a case happens. Check now each one that could change the outcome, by reading,
      searching, or a test that installs nothing, leaves the user's files and settings as they
