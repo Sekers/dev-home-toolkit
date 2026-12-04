@@ -85,6 +85,11 @@ Decided by the developer on 2026-12-03.
 - **A separate `/stress-test` skill:** the developer chose one skill.
 - **A go-ahead before each `fresh` run:** only needed while a chat's "think it through fresh"
   could start it, which typed-only rules out.
+- **Letting agents start it on their own:** its description would load in every session in both
+  agents, and each load costs about 2,500 tokens and a long reply, including on small choices an
+  agent picks it for. Its gain, plain words such as "think this through" loading the skill, is
+  small next to that cost, since typing the command does the same; and agents starting it
+  unasked isn't what it's for.
 - **Other names:** `decision-time` doesn't say what the agent does, `pros-and-cons` undersells it,
   and `rethink` suggests the agent already got it wrong.
 - **Typed-only through Claude Code's `skillOverrides` setting** (`"user-invocable-only"`), with
