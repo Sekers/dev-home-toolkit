@@ -63,6 +63,10 @@ Decided by the developer on 2026-12-03.
   ([think-it-through tests](../research/think-it-through-tests.md)), it did no harm and made agents
   look for a better version of every option, though in those cases agents without it found the
   same main fixes.
+- **More wordings in the table** (added 2026-12-04): an agent told that a change's size never
+  counts still counted it, in words the table didn't name, such as "it stays where it is today".
+  So the size row names more wordings, and step 3 checks the table in any wording. The rows for deferring a
+  design and for picking what's already in use name two other reasons agents give for an option.
 
 **Costs:**
 
@@ -121,3 +125,4 @@ Decided by the developer on 2026-12-03.
 - Claude Code starts completing what follows a skill's name
 - an agent added later reads `disable-model-invocation` or `argument-hint` differently
 - agents with the Cons step still miss an option that removing a con would have made the best
+- agents still give one of the table's reasons in words it doesn't name
