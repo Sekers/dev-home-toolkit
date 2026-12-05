@@ -14,3 +14,4 @@ research it rests on.
 | [Claude Code's attribution setting](claude-code-attribution.md) | What Claude Code does with `"attribution": false` when it saves another setting: a test of its CLI in two versions, what its VS Code extension and the desktop app do, and what Anthropic's changelog and settings schema say the forms mean. |
 | [think-it-through tests](think-it-through-tests.md) | Fresh-agent tests of the `think-it-through` skill's text: two critics, six cases with a control, what the revision fixed, and the limits. |
 | [Test suite timings](test-suite-timings.md) | Where the tests spend their time, measured on one worker, why one worker per core doesn't shorten it much, and what would. |
+| [Why handoffs grow](handoff-growth.md) | Why handoffs keep records of finished work and earlier checks: one dev-home's handoffs measured, and five causes in the handoff skill's text. |
