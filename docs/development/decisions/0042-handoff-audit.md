@@ -10,7 +10,8 @@ contradicting another item, its own further file, or the project's files, leavin
 further file says always to follow, pointing to something that doesn't exist, unfinished work
 without its next step, or a decision without its reasons. It then lists the text the handoff
 skill's rule 2 keeps out of a handoff ([0096: What a handoff keeps](0096-what-a-handoff-keeps.md)),
-one line per item with its file, line range, first words, and kind of record, the longest first,
+and any Check results bullet that holds no kind ([0090](0090-what-the-state-line-holds.md)), one
+line per item with its file, line range, first words, and kind of record, the longest first,
 and names the files and sections that didn't fit in its report of at most 1,000 words. The session
 checks each finding, fixes what the handoff or the project's files settle, removes that text from
 every item as 0096 says, commits, and asks about the rest. It never changes Next up or rewords
