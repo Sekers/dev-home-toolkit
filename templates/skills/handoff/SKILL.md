@@ -124,10 +124,12 @@ change the label.
   check, such as of what changed since the last run, or on another branch, never replaces a full
   run's result: it updates what the bullet says is covered, such as
   `full run passed at 3f9c2ab; every file clean through 9e8d7c6`. A run made once to show a
-  change works, such as a test failing on a broken copy of the code, or a fix or new feature
-  tried once, adds no bullet and replaces none. One bullet holds one kind. Remove a kind the
-  project stops running. Results go here even when they ran in one environment; a failure's
-  work goes in Bugs or Work in progress.
+  change works, such as a test failing on a broken copy of the code, or a fix tried once, adds no
+  bullet and replaces none. A check of how another program handles the project, such as an agent
+  product running its commands, is a kind when a later session would rely on its result, or run
+  it again after that program or the project's use of it changes. One bullet holds one kind.
+  Remove a kind the project stops running. Results go here even when they ran in one
+  environment; a failure's work goes in Bugs or Work in progress.
 - **Work in progress:** work started but not finished: what's done, in a few words rather than
   commit by commit, what's left, and how to pick it up, such as a branch or uncommitted files.
 - **To do:** planned work, and decisions still to make. For a decision, start the item with
@@ -462,12 +464,11 @@ and 2 run once, and these steps for the edit:
    removing part of it does: when a finding touches either, ask instead. A fix in the project's
    own files is shown as exact text first, as in "Update".
 7. Commit as in "Changing the handoff". Then tell the user each change and why, in one line
-   each, but removals in one line per file or section, and list what only they can answer, such
-   as a missing reason. When nothing is wrong, say
-   so, and commit nothing. Then, as the last line, ask the next held question with no answer yet,
-   asking again one you asked while the second agent ran. When you listed anything, end with
-   "Answer any of these and I'll add it, commit, and push." Put that line in this message when
-   every held question has its answer, or else in your reply once the last one is answered.
+   each, but removals in one line per file or section. When nothing is wrong, say so, and commit
+   nothing. Then ask, one per message as its last line, each after the last is answered: first
+   each held question with no answer yet, asking again one you asked while the second agent ran,
+   then each thing only the user can answer, such as a missing reason, saying first how many are
+   coming. Make each answer's change and commit it as in "Changing the handoff".
 
 ## Next up
 

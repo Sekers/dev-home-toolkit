@@ -129,8 +129,8 @@ files its items point to, then reports every item a new session couldn't act on 
 date, one that contradicts another item or your project's files, or one that doesn't say what to
 do next, or why. It also lists records no later session needs, in every item and further file.
 Your agent then checks each finding, fixes what the handoff or your project's files settle,
-removes those records, commits, and lists what it changed and what only you can answer. It never
-changes Next up with its fixes, and never rewords text you approved, even to remove part of it;
+removes those records, commits, and lists what it changed. Then it asks what only you can answer,
+one question at a time. It never changes Next up with its fixes, and never rewords text you approved, even to remove part of it;
 it asks instead.
 
 An update fixes what the current session changed, and an audit finds what earlier sessions left

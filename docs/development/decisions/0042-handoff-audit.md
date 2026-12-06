@@ -18,15 +18,16 @@ every item as 0096 says, commits, and asks about the rest. It never changes Next
 text the person approved word for word, which removing part of it does. The update's own
 questions, such as whether to move an item into the project's own files, wait until the second
 agent is running, and are then asked one at a time, each answer's change committed on its own; in
-Codex, whose chat waits for the second agent, they come after the audit. The audit's report ends
-with the next held question still waiting, and only once none is waiting with "Answer any of
-these and I'll add it, commit, and push." It runs only when asked, after a message saying it takes
-minutes and costs more than most commands. In Claude Code it runs in the background; in Codex the
-chat waits, as OpenAI's docs describe. It runs on the session's model and effort, unless the
+Codex, whose chat waits for the second agent, they come after the audit. After its report, the
+audit asks one question per message: first each held question still waiting, then each thing
+only the person can answer, such as a missing reason. It runs only when asked, after a message
+saying it takes minutes and costs more than most commands. In Claude Code it runs in the
+background; in Codex the chat waits, as OpenAI's docs describe. It runs on the session's model and effort, unless the
 command names a model or effort, such as `/handoff audit sonnet xhigh`; a model named without an
 effort runs at xhigh. There is no setting for either. Changed by the developer on 2026-10-23 (the
 update first, and when its questions are asked), 2026-11-07 (the example of a held question, the
-report's ending, and further files), and 2026-12-05 (text no session needs).
+report's ending, and further files), and 2026-12-05 (text no session needs, and its questions one
+per message).
 
 **Why:**
 
@@ -46,8 +47,9 @@ report's ending, and further files), and 2026-12-05 (text no session needs).
   the audit. Codex's chat waits for the second agent, so there the questions come after it.
 - The example of a held question is one an update asks before committing, which an audit's update
   holds back; an issue candidate comes after the commit anyway.
-- One thing to answer per message: with a held question waiting, the invitation to answer the
-  listed items would make a short reply such as "yes" ambiguous.
+- One question per message: in the first audit under 0096 (2026-12-05), a list ending "Answer
+  any of these" made the person ask for one at a time, and a short reply such as "yes" to a list
+  is ambiguous.
 - It fixes rather than only proposing, because a handoff is a status note kept in git, and
   `update` already edits on a typed command. Claude Code's `/doctor prompt-audit` only proposes,
   because the instruction files it edits change every later session.
@@ -112,6 +114,8 @@ report's ending, and further files), and 2026-12-05 (text no session needs).
   ([0093](0093-what-an-update-removes-from-next-up.md)).
 - The invitation and a held question in one message, as approved on 2026-10-23; or no invitation
   at all, which leaves the person unsure that answering a listed item gets it added.
+- A list of what only the person can answer, ending "Answer any of these and I'll add it, commit,
+  and push." (2026-10-23 to 2026-12-05): the person asked for one at a time.
 - A line suggesting an audit once a handoff passes a size (2026-12-05): size can't tell a tidy
   large handoff from a cluttered one, so it would suggest audits that find little.
 - Records grouped by section rather than listed by item: the session would read whole sections

@@ -84,6 +84,11 @@ once, and put several kinds in one bullet. The conversion said only to keep each
 and the only example of a one-off was a broken copy of the code. The wording now names a fix or
 new feature tried once, the conversion drops such runs, and one bullet holds one kind.
 
+The first audit then called checks of how agent products handle the project one-offs, where the
+session called them kinds, so the wording now says when such a check is a kind. It also asked
+everything only the end user could answer in one list, and the end user asked for one question
+at a time, as the update's questions already were.
+
 ## Limits
 
 - One run per case, on excerpts, on one model. Codex wasn't run.
