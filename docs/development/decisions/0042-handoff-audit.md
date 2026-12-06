@@ -22,12 +22,12 @@ Codex, whose chat waits for the second agent, they come after the audit. After i
 audit asks one question per message: first each held question still waiting, then each thing
 only the person can answer, such as a missing reason. It runs only when asked, after a message
 saying it takes minutes and costs more than most commands. In Claude Code it runs in the
-background; in Codex the chat waits, as OpenAI's docs describe. It runs on the session's model and effort, unless the
-command names a model or effort, such as `/handoff audit sonnet xhigh`; a model named without an
-effort runs at xhigh. There is no setting for either. Changed by the developer on 2026-10-23 (the
-update first, and when its questions are asked), 2026-11-07 (the example of a held question, the
-report's ending, and further files), and 2026-12-05 (text no session needs, and its questions one
-per message).
+background; in Codex the chat waits, as OpenAI's docs describe. It runs on the session's model
+and effort, unless the command names a model or effort, such as `/handoff audit sonnet xhigh`; a
+model named without an effort runs at xhigh. There is no setting for either. Changed by the
+developer on 2026-10-23 (the update first, and when its questions are asked), 2026-11-07 (the
+example of a held question, the report's ending, and further files), and 2026-12-05 (text no
+session needs, and its questions one per message).
 
 **Why:**
 
