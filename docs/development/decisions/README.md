@@ -120,3 +120,4 @@ file and link to the new one.
 - [0095: think-it-through](0095-think-it-through.md)
 - [0096: What a handoff keeps](0096-what-a-handoff-keeps.md)
 - [0097: uv for the development environment](0097-uv-for-the-development-environment.md)
+- [0098: A website for the docs](0098-a-website-for-the-docs.md)
