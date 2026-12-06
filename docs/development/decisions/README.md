@@ -119,3 +119,4 @@ file and link to the new one.
 - [0094: Pre-approved commands](0094-pre-approved-commands.md)
 - [0095: think-it-through](0095-think-it-through.md)
 - [0096: What a handoff keeps](0096-what-a-handoff-keeps.md)
+- [0097: uv for the development environment](0097-uv-for-the-development-environment.md)
