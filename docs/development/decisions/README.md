@@ -118,3 +118,4 @@ file and link to the new one.
 - [0093: What an update removes from Next up](0093-what-an-update-removes-from-next-up.md)
 - [0094: Pre-approved commands](0094-pre-approved-commands.md)
 - [0095: think-it-through](0095-think-it-through.md)
+- [0096: What a handoff keeps](0096-what-a-handoff-keeps.md)

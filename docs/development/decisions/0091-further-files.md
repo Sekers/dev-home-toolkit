@@ -8,11 +8,12 @@ session reads them only when its work needs them. The rules are in the handoff s
 for every handoff. Decided by the developer on 2026-10-30 (further files, from their idea of
 2026-10-16) and 2026-11-07 (what moves, the summary, the pointer, and the layout).
 
-- **What moves.** An item in any section but Next up and the State line moves once it passes about
-  100 words. It leaves a summary of at most about 40 words: what it is, where it stands, and
-  what's next. The summary keeps the item's opening words (other items refer to it by them), its
-  label, prefix, issue link, and issue mark, and every rule a session must always follow, in the
-  item's own words with enough around it to make sense, on top of the 40. An item stays moved
+- **What moves.** An item in any section but the State line, Next up, and Check results
+  ([0090](0090-what-the-state-line-holds.md)) moves once it passes about 100 words. It leaves a
+  summary of at most about 40 words: what it is, where it stands, and what's next. The summary
+  keeps the item's opening words (other items refer to it by them), its label, prefix, issue
+  link, and issue mark, and every rule a session must always follow, in the item's own words with
+  enough around it to make sense, on top of the 40. An item stays moved
   until it's finished or filed as a GitHub issue. An environment's subsection moves the same way,
   as a whole.
 - **The pointer.** The summary ends with `([details](<file>))`, before any "See also:" link or

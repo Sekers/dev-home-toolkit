@@ -5,9 +5,9 @@ reads them only when its work needs them. These rules hold for every handoff.
 
 ## When an item moves
 
-- Once an item in any section but Next up and the State line passes about 100 words, move its
-  details into a file of its own, and leave in its place a summary of at most about 40 words:
-  what it is, where it stands, and what's next.
+- Once an item in any section but the State line, Next up, and Check results passes about 100
+  words, move its details into a file of its own, and leave in its place a summary of at most
+  about 40 words: what it is, where it stands, and what's next.
 - The summary keeps, word for word, the item's opening words (other items refer to it by them),
   and any label, prefix, issue link, or issue mark it has, such as "For the user:", "Decide
   whether", or `(Issue: remind me)`. It also keeps every rule a session must always follow, such
@@ -52,10 +52,10 @@ reads them only when its work needs them. These rules hold for every handoff.
 ## Decisions not built yet
 
 In a project whose AGENTS.md says where it records its decisions, a decided design that isn't
-built yet goes into a file of its own, whatever its length, written in that project's decision
-format, with its reasons and the options set aside, so that it can move there with only its
-number to add. Its To do item keeps the summary and the link. Once it's built, say so in it, as
-the project's format does, such as in a **Built:** line.
+built yet, though never a decision not to build, goes into a file of its own, whatever its
+length, written in that project's decision format, with its reasons and the options set aside,
+so that it can move there with only its number to add. Its To do item keeps the summary and the
+link. Once it's built, say so in it, as the project's format does, such as in a **Built:** line.
 
 When it's built, or earlier when the user asks, offer after committing to move it into the
 project: show the exact text and where it goes, and edit the project only after a yes; then

@@ -2,13 +2,26 @@
 
 **Built:** yes.
 
-**Decision:** a handoff's State line holds the date of the last `/handoff update` and the commit it
-brought the handoff up to date with, then the latest result of each kind of check, such as the
-tests or an in-game run, each with its date and the commit it ran at, and nothing else. Each
-update sets that date and commit, replaces the result of each kind of check its session ran, keeps
-the other checks' results, and drops anything else. The handoff skill's rule 2 names a replaced
-result and a list of commits as running logs, and Work in progress says what's done in a few
-words rather than commit by commit. Decided by the developer on 2026-11-04.
+**Decision:** a handoff's State line is one line: the date of the last `/handoff update` and the
+commit it brought the handoff up to date with. Work not pushed yet goes in Work in progress, which
+says what's done in a few words rather than commit by commit. The latest result of each kind of
+check goes in a section of its own, Check results, right after Next up: one bullet per kind,
+starting with the kind's name, with the result, where it ran when that matters, its date, and its
+commit, or `uncommitted, on <commit>`.
+
+- **A kind** is one check against one target, which is what the code runs on or beside, such as
+  CI, an operating system, or another program. Another branch, setting, part of the check, or
+  version of the target is the same kind, unless the project supports both versions.
+- **A run of part of the check,** such as of what changed since the last run, or on another
+  branch, never replaces a full run's result: it updates what the bullet says is covered.
+- **A run made only to prove a change,** such as on a broken copy of the code, adds no bullet and
+  replaces none.
+- A kind the project stops running is removed. Results go there even when they ran in one
+  environment, and a failure's work goes in Bugs or Work in progress.
+
+Each update sets the State line's date and commit, updates the bullet of each kind its session
+ran, keeps the others, and adds one for a new kind. Decided by the developer on 2026-11-04, and
+changed on 2026-12-05 (Check results, and what a kind is).
 
 **Why:**
 
@@ -24,6 +37,18 @@ words rather than commit by commit. Decided by the developer on 2026-11-04.
   commit, a session that commits without running a check leaves the next read warning that the
   handoff may not reflect a commit that it does.
 - Each result has its own date because the line's date moves past the results it keeps.
+- By 2026-12-05 three State lines had passed 1,000 words (4,181, 2,850, and 1,558): nothing
+  bounded a kind, so each other PC, setting, stress run, or check on a broken copy counted as a
+  kind of its own ([research](../research/handoff-growth.md)). A target bounds the kinds, and a
+  check against another target stays a kind of its own: a draft that counted another environment
+  as the same kind dropped a CI result and builds beside other programs in both tests of it
+  ([tests](../research/handoff-keeping-tests.md)).
+- A bullet per kind, starting with its name, makes replacing the same kind a lookup, and a second
+  bullet for one kind, or one running past a line, stands out. GitHub's status checks show one
+  latest result per named check in the same way.
+- A section of its own keeps the State line one line, so the handoff skill's references to "the
+  State as of line" stay true, and keeps Next up the first thing a session reads, as the skill
+  intends.
 
 **Tested** on 2026-11-04 with fresh agents on Sonnet 5.5, at Claude Code's default effort. Each
 read only the skill's passages about the handoff's content, a made-up handoff whose State line had
@@ -40,9 +65,12 @@ staging server, a failing test), and gave the State line and the changed items a
   would have reported no newer commit after each session, and Work in progress kept a one-line
   summary of what's done.
 
-**Costs:** 76 more words in the handoff skill's steps, read on every handoff command. A result
-whose kind of check doesn't run again, such as a released zip's, stays in the line until an
-update removes it as finished; its date and commit show its age.
+On 2026-12-05, the rules for kinds and Check results were tested with the rest of
+[0096: What a handoff keeps](0096-what-a-handoff-keeps.md)
+([tests](../research/handoff-keeping-tests.md)).
+
+**Costs:** a section in every handoff, empty where a project runs no checks. The words the skill
+gained are counted in [0096](0096-what-a-handoff-keeps.md).
 
 **Options set aside:**
 
@@ -52,5 +80,14 @@ update removes it as finished; its date and commit show its age.
   handoff reflects.
 - Dropping a result once the code has changed after it: most results would go at the next commit,
   and a result's commit already shows how old it is.
+- Results as bullets under the State line (2026-12-05): Next up would sit below them, and "the
+  State line" would mean a block.
+- The rules for kinds alone, with the results in one paragraph: a second result for a kind
+  doesn't stand out.
+- A word limit for each result: agents squeeze needed text out to fit a number, as
+  [0091](0091-further-files.md)'s tests showed.
+- Counting a check in another environment as the same kind: CI results and builds beside other
+  programs were lost in the tests.
 
-**Look again if:** State lines still grow, or updates drop a result a later session needed.
+**Look again if:** State lines or Check results grow again, bullets for one kind multiply under
+different names, or updates drop a result a later session needed.

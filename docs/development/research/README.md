@@ -15,3 +15,4 @@ research it rests on.
 | [think-it-through tests](think-it-through-tests.md) | Fresh-agent tests of the `think-it-through` skill's text: two critics, six cases with a control, what the revision fixed, and the limits. |
 | [Test suite timings](test-suite-timings.md) | Where the tests spend their time, measured on one worker, why one worker per core doesn't shorten it much, and what would. |
 | [Why handoffs grow](handoff-growth.md) | Why handoffs keep records of finished work and earlier checks: one dev-home's handoffs measured, and five causes in the handoff skill's text. |
+| [Tests of what an update keeps](handoff-keeping-tests.md) | Fresh agents updating excerpts of two real handoffs under two drafts of the rules, an audit's sweep of the same excerpts, and cold reads of the skill text, with what each found. |

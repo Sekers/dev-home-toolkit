@@ -2,9 +2,11 @@
 
 ---
 
-**State as of YYYY-MM-DD.** <The commit the handoff is up to date with, then the latest result of each kind of check, each with its date and commit.>
+**State as of YYYY-MM-DD.** Up to date with `<commit>`.
 
 ## Next up
+
+## Check results
 
 ## Work in progress
 

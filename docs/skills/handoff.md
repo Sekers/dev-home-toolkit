@@ -8,7 +8,7 @@ steps agents follow are in the skill itself:
 | --- | --- |
 | `/handoff` | Syncs your dev-home, then summarizes this project's handoff, starting with Next up, with a link to the file. If the project has commits since the one the handoff last checked, it says how many and what they cover. If this copy of the project lacks commits that check had, it says to pull first. |
 | `/handoff <question>` | The same, then answers the question. |
-| `/handoff update` | Brings the whole handoff up to date, including what this session decided, built, changed, and learned, and lists where each went so you can spot a gap. Removes from Next up what's finished, and quotes what it removed. |
+| `/handoff update` | Brings the whole handoff up to date, including what this session decided, built, changed, and learned, and lists where each went so you can spot a gap. Checks each commit since the last update against the handoff, and says which items each one changed. Removes from Next up what's finished, and quotes what it removed. Removes records a later session won't need from what it changes, and lists them. |
 | `/handoff update <text>` | The same, with your text worked in, in any words. The text can also set, add to, or clear Next up. |
 | `/handoff next` | Shows Next up. |
 | `/handoff next <text>` | Replaces Next up. Nothing else changes. |
@@ -45,8 +45,16 @@ is your go-ahead. Some examples:
   step, whether the session did it or found it done in the project, such as in commits it pulled.
   It leaves anything it isn't sure of, and its report quotes what it removed; `/handoff next`
   puts it back.
-- **Long items move into further files.** Once an item passes about 100 words (never Next up or
-  the State line), its details move to
+- **A handoff keeps only what a later session needs.** Records of what was done, results a newer
+  one replaced, what was true before a change, and when something was found or decided stay in
+  git history, not the handoff. An update writes none, and removes them from what it changes,
+  such as an item or a whole environment's notes, and its report lists what it removed. It keeps
+  anything it isn't sure of, and never removes anything from Next up or from text you approved
+  word for word. Records in items no session changes wait for an [audit](#audits). A decision not
+  to build something waits in Private notes until you say yes to moving it into your project's
+  decision records, and a to-do watches for the moment to decide again.
+- **Long items move into further files.** Once an item passes about 100 words (never the State
+  line, Next up, or Check results), its details move to
   a file of their own beside `HANDOFF.md`, and the item keeps a short summary ending in a
   `details` link, so a session reads the details only when it needs them. The summary keeps any
   rule that must always be followed. A long environment section moves the same way, to
@@ -56,8 +64,11 @@ is your go-ahead. Some examples:
   text. Say no, and it stays in the handoff, under Private notes. These are the handoff skill's
   [`further-files.md`](../../templates/skills/handoff/further-files.md) rules.
 - **Every handoff has the same sections,** from `templates/skills/handoff/template.md`; the
-  handoff skill says what goes in each. `/handoff update` brings an older handoff in line, and
-  asks before it moves anything out.
+  handoff skill says what goes in each. The State line at the top is one line: the date of the
+  last update and the commit the handoff is up to date with. Check results, right after Next up,
+  keeps the latest result of each kind of check, one line each, such as the tests or CI: a new
+  run replaces the old one, and a check run once to prove a change isn't kept. `/handoff update`
+  brings an older handoff in line, and asks before it moves anything out.
 - **Environment notes follow the evidence.** An environment can be a computer, VM, container,
   remote server, or cloud service. An agent normally updates the environment it's working in,
   but it can update another environment when it has reliable evidence about it, such as your
@@ -86,7 +97,10 @@ is your go-ahead. Some examples:
   `skills.handoff.preferences.includeSecurityBugsInIssueOffers`); the suggestion itself says so
   too. `/handoff issue <item>` still files one you name.
 - **Closed issues.** Each update checks the issues the handoff links to. An item filed as an
-  issue that closed as completed is removed. One closed as a duplicate moves to the original
+  issue that closed as completed is removed. Another item that tracks that issue, or depends on
+  it, such as the bug it fixed, is rewritten around what the fix leaves to do, or removed when
+  that's nothing; one that records your decision stays until you answer whether to remove it.
+  One closed as a duplicate moves to the original
   issue, which GitHub links back to the duplicate. For one closed as not planned, the agent
   shows who closed it and their last comments, and asks whether to remove the item, link it to
   where the work moved, or keep it. An item can also link related issues that hold part of
@@ -113,17 +127,21 @@ project's own files, come while the second agent works; in Codex, after it. The 
 knows nothing about your sessions. It reads the whole handoff, its further files, and the project
 files its items point to, then reports every item a new session couldn't act on without asking you: one that's out of
 date, one that contradicts another item or your project's files, or one that doesn't say what to
-do next, or why. Your agent then checks each finding, fixes what the handoff or your project's
-files settle, commits, and lists what it changed and what only you can answer. It never changes
-Next up with its fixes, and never rewords text you approved; it asks instead.
+do next, or why. It also lists records no later session needs, in every item and further file.
+Your agent then checks each finding, fixes what the handoff or your project's files settle,
+removes those records, commits, and lists what it changed and what only you can answer. It never
+changes Next up with its fixes, and never rewords text you approved, even to remove part of it;
+it asks instead.
 
 An update fixes what the current session changed, and an audit finds what earlier sessions left
-behind, so an audit does both. Neither can find something nobody wrote down.
+behind, so an audit does both. Neither can find something nobody wrote down. Nothing reminds you
+to run one.
 
 **When it's worth running:**
 
 - before someone else, another PC, or another agent picks up the work
-- after many sessions since the last audit, or when the handoff has grown long
+- after many sessions since the last audit, or when the handoff has grown long, to clear out
+  records in parts no session has changed
 - when a session was misled by something wrong in the handoff
 
 **What it costs:** it takes minutes rather than seconds, and costs more than most commands. The

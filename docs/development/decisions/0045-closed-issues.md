@@ -12,7 +12,13 @@ a link after "See also:", written exactly so, at the end of an item, is there fo
 issue holds, its state changes nothing, and the script leaves it out; every other issue link is
 one the item tracks. When a tracked issue closes:
 
-- as completed: as before, an item filed as it is removed, and any other is kept and reported;
+- as completed: an item filed as it is removed. Each other item that tracks it, or depends on it,
+  such as a bug it was to fix, is rewritten around what the fix leaves to do, which lasts until
+  the fix reaches what the project uses, such as a release or a store, or removed when that's
+  nothing. An item that records the end user's decision, and the items that decision covers, stay
+  with their links, and after committing the agent asks whether to remove them or keep them with
+  the closed issue under "See also:". The link of an item rewritten, or kept while the agent is
+  unsure, moves under "See also:", so the close stops coming up. Changed on 2026-12-05;
 - as a duplicate: the link moves to the original, and an item already tracking the original is
   merged with it;
 - as not planned: the item stays, and after committing, the agent says who closed it and what the
@@ -24,6 +30,12 @@ link to it, and keeps it until the item is removed.
 
 **Why:**
 
+- Other items after a completed close: on 2026-11-23, an item kept after its issue was fixed still
+  said to wait for the fix to reach a store before deciding anything, though the version in use
+  never had the bug and the fix had shipped, and the bug it covered stayed in Bugs. Each update
+  reported the same close again, and the end user had to ask. Asking only where an item records
+  the end user's decision keeps that decision theirs, while an item that says what to do next is
+  rewritten without a question.
 - GitHub shows a duplicate on the original's page: on 2026-10-09, each of five recent duplicates
   in `cli/cli` appeared on its original as "marked as duplicate" and as a cross-reference. So the
   original is where the work, and the duplicate's information, can be found, and the handoff
@@ -64,6 +76,10 @@ link to it, and keeps it until the item is removed.
 - Cutting comments at 500 or 800 characters instead of naming what the cut part references:
   more tokens on every such update, and still some references lost.
 - Matching "see also" in any case: it hides tracked links when the words come up in a sentence.
+- Asking about every other item after a completed close (2026-12-05): a question even when the
+  item itself says what to do next.
+- Checking, on every update, the facts each of the end user's decisions rests on: with no signal
+  such as a closed issue, it would research outside facts on every update.
 
 **Look again if:** GitHub stops showing duplicates on the original, or issues on other hosts are
 checked.

@@ -10,6 +10,7 @@ handoffs/other/<host>/<path>/HANDOFF.md
 handoffs/pcs/<pc>/<folder>-<hash>/HANDOFF.md
 section: **State as of
 section: ## Next up
+section: ## Check results
 section: ## Work in progress
 section: ## To do
 section: ## Bugs

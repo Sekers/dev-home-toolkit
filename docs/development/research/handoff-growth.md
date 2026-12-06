@@ -2,7 +2,8 @@
 
 Why handoffs keep records of finished work and earlier checks, not only where the work stands:
 one dev-home's handoffs measured, and what in the handoff skill's text leads there. Done on
-2026-12-05, against the skill at `33a6f95`. No change to the skill was tested.
+2026-12-05, against the skill at `33a6f95`. No change to the skill was tested here; the change
+that followed was, in [Tests of what an update keeps](handoff-keeping-tests.md).
 
 ## What the handoffs hold
 

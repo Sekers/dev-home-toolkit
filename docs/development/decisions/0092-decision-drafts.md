@@ -3,7 +3,8 @@
 **Built:** yes.
 
 **Decision:** in a project whose AGENTS.md says where it records its decisions, a design that's
-decided but not built yet goes into a further file beside the handoff
+decided but not built yet, never a decision not to build
+([0096](0096-what-a-handoff-keeps.md)), goes into a further file beside the handoff
 ([0091: Further files](0091-further-files.md)), whatever its length, written in that project's
 decision format with its reasons and the options set aside, so it can move into the project with
 only its number to add. Its To do item keeps a summary and the link. Once it's built, its

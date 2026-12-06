@@ -8,20 +8,24 @@ further files its items link to ([0091: Further files](0091-further-files.md)), 
 files its items point to. It reports each item a new session couldn't act on: out of date,
 contradicting another item, its own further file, or the project's files, leaving out a rule its
 further file says always to follow, pointing to something that doesn't exist, unfinished work
-without its next step, or a decision without its reasons. The session checks each finding, fixes
-what the handoff or the project's files settle, commits, and asks about the rest. It never changes
-Next up or rewords text the person approved word for word. The update's own questions, such as
-whether to move an item into the project's own files, wait until the second agent is running, and
-are then asked one at a time, each answer's change committed on its own; in Codex, whose chat
-waits for the second agent, they come after the audit. The audit's report ends with the next held
-question still waiting, and only once none is waiting with "Answer any of these and I'll add it,
-commit, and push." It runs only when asked, after a message saying it takes minutes and costs more
-than most commands. In Claude Code it runs in the background; in Codex the chat waits, as OpenAI's
-docs describe. It runs on the session's model and effort, unless the command names a model or
-effort, such as `/handoff audit sonnet xhigh`; a model named without an effort runs at xhigh.
-There is no setting for either. Changed by the developer on 2026-10-23 (the update first, and when
-its questions are asked) and 2026-11-07 (the example of a held question, the report's ending, and
-further files).
+without its next step, or a decision without its reasons. It then lists the text the handoff
+skill's rule 2 keeps out of a handoff ([0096: What a handoff keeps](0096-what-a-handoff-keeps.md)),
+one line per item with its file, line range, first words, and kind of record, the longest first,
+and names the files and sections that didn't fit in its report of at most 1,000 words. The session
+checks each finding, fixes what the handoff or the project's files settle, removes that text from
+every item as 0096 says, commits, and asks about the rest. It never changes Next up or rewords
+text the person approved word for word, which removing part of it does. The update's own
+questions, such as whether to move an item into the project's own files, wait until the second
+agent is running, and are then asked one at a time, each answer's change committed on its own; in
+Codex, whose chat waits for the second agent, they come after the audit. The audit's report ends
+with the next held question still waiting, and only once none is waiting with "Answer any of
+these and I'll add it, commit, and push." It runs only when asked, after a message saying it takes
+minutes and costs more than most commands. In Claude Code it runs in the background; in Codex the
+chat waits, as OpenAI's docs describe. It runs on the session's model and effort, unless the
+command names a model or effort, such as `/handoff audit sonnet xhigh`; a model named without an
+effort runs at xhigh. There is no setting for either. Changed by the developer on 2026-10-23 (the
+update first, and when its questions are asked), 2026-11-07 (the example of a held question, the
+report's ending, and further files), and 2026-12-05 (text no session needs).
 
 **Why:**
 
@@ -70,6 +74,12 @@ further files).
   carry it over to another model.
 - The name: Claude Code uses "audit" for the same kind of check; "check" is used loosely across
   the skill; and "review" is both agents' command for reviewing code.
+- Text no session needs: updates leave records in items they don't change
+  ([0096](0096-what-a-handoff-keeps.md)), and the second agent already reads every item and further
+  file. Two judges remove more safely than one: in the tests, the second agent flagged none of the
+  facts that had to stay ([tests](../research/handoff-keeping-tests.md)). Its report grew to 1,000
+  words because that list, for 5,500 words of handoff, ran past 600. One line per item, with its
+  line range, lets the session read only those lines, not whole sections.
 
 **Options set aside:**
 
@@ -101,6 +111,10 @@ further files).
   ([0093](0093-what-an-update-removes-from-next-up.md)).
 - The invitation and a held question in one message, as approved on 2026-10-23; or no invitation
   at all, which leaves the person unsure that answering a listed item gets it added.
+- A line suggesting an audit once a handoff passes a size (2026-12-05): size can't tell a tidy
+  large handoff from a cluttered one, so it would suggest audits that find little.
+- Records grouped by section rather than listed by item: the session would read whole sections
+  again to check them.
 
 **Look again if:** people type the same options on most audits, Codex runs second agents in the
 background, or new models or prices change which model and effort suit an audit.
