@@ -76,6 +76,14 @@ Set aside: naming the git command for newer commits (it would bring in pre-appro
 which text the end user approved word for word (nothing marks it today), and gaps that came before
 this change, such as several "See also:" links on one item.
 
+## In real use
+
+The first real update under the rules, of one handoff, carried its old State line's one-off
+checks into Check results, such as a coverage run that confirmed a fix and a new skill loading
+once, and put several kinds in one bullet. The conversion said only to keep each kind's latest,
+and the only example of a one-off was a broken copy of the code. The wording now names a fix or
+new feature tried once, the conversion drops such runs, and one bullet holds one kind.
+
 ## Limits
 
 - One run per case, on excerpts, on one model. Codex wasn't run.

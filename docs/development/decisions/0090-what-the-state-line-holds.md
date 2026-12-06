@@ -14,8 +14,9 @@ commit, or `uncommitted, on <commit>`.
   version of the target is the same kind, unless the project supports both versions.
 - **A run of part of the check,** such as of what changed since the last run, or on another
   branch, never replaces a full run's result: it updates what the bullet says is covered.
-- **A run made only to prove a change,** such as on a broken copy of the code, adds no bullet and
-  replaces none.
+- **A run made once to show a change works,** such as a test failing on a broken copy of the code,
+  or a fix or new feature tried once, adds no bullet and replaces none, and an update converting
+  an old State line drops such runs. One bullet holds one kind.
 - A kind the project stops running is removed. Results go there even when they ran in one
   environment, and a failure's work goes in Bugs or Work in progress.
 
@@ -67,7 +68,11 @@ staging server, a failing test), and gave the State line and the changed items a
 
 On 2026-12-05, the rules for kinds and Check results were tested with the rest of
 [0096: What a handoff keeps](0096-what-a-handoff-keeps.md)
-([tests](../research/handoff-keeping-tests.md)).
+([tests](../research/handoff-keeping-tests.md)). The first real update under them that day
+carried an old State line's one-off checks into Check results and put several kinds in one
+bullet: the conversion said only to keep each kind's latest, and the only example of a one-off
+was a broken copy of the code. So the wording names a fix or new feature tried once too, the
+conversion drops such runs, and one bullet holds one kind.
 
 **Costs:** a section in every handoff, empty where a project runs no checks. The words the skill
 gained are counted in [0096](0096-what-a-handoff-keeps.md).

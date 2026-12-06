@@ -123,9 +123,10 @@ change the label.
   target is the same kind, unless the project supports both versions. A run of part of the
   check, such as of what changed since the last run, or on another branch, never replaces a full
   run's result: it updates what the bullet says is covered, such as
-  `full run passed at 3f9c2ab; every file clean through 9e8d7c6`. A run made only to prove a
-  change, such as on a broken copy of the code, adds no bullet and replaces none. Remove a kind
-  the project stops running. Results go here even when they ran in one environment; a failure's
+  `full run passed at 3f9c2ab; every file clean through 9e8d7c6`. A run made once to show a
+  change works, such as a test failing on a broken copy of the code, or a fix or new feature
+  tried once, adds no bullet and replaces none. One bullet holds one kind. Remove a kind the
+  project stops running. Results go here even when they ran in one environment; a failure's
   work goes in Bugs or Work in progress.
 - **Work in progress:** work started but not finished: what's done, in a few words rather than
   commit by commit, what's left, and how to pick it up, such as a branch or uncommitted files.
@@ -320,8 +321,9 @@ Follow "Changing the handoff". While updating:
   part of this update: add missing headings, put them in the template's order, and move each
   item from an old section to the one that fits now, such as Backlog or Wiki items into To do, a
   `Local environment: <name>` section into Environments, "Needs a live tenant" into Needs a
-  real system, or the State line's check results into Check results, keeping each kind's latest,
-  and its other facts into the items they serve, or Private notes when none fits. Ask before
+  real system, or the State line's check results into Check results, keeping each kind's latest
+  and dropping runs made once to show a change works, and its other facts into the items they
+  serve, or Private notes when none fits. Ask before
   removing an item because the project's own files already say it, or before moving one into
   them, such as a lasting decision or trap. To move an item into the
   project's files, show the exact text and where it goes, and edit those files only after a
@@ -440,8 +442,9 @@ and 2 run once, and these steps for the edit:
    > For each, give the item's line in the handoff and quote its first few words, say what's
    > wrong, and give the evidence: a file and line, or a commit. Then list the text that rule 2
    > of "Rules for every handoff" in `{{SKILL_DIR}}/SKILL.md` keeps out of a handoff (read only
-   > that rule there), one line per item: its file, line range, first few words, and which kind
-   > of record it holds, the longest first, leaving out what you're unsure of. If they don't all
+   > that rule, and Check results in "Sections", there), and any Check results bullet that holds
+   > no kind, one line per item: its file, line range, first few words, and which kind of record
+   > it holds, the longest first, leaving out what you're unsure of. If they don't all
    > fit, name the files and sections you didn't cover. Report only real problems, and say
    > "none" for a part of the report with none. Keep the report under 1,000 words.
 5. When it reports, read only the parts of the handoff its findings point to: each item it
