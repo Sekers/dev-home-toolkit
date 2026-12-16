@@ -121,3 +121,4 @@ file and link to the new one.
 - [0096: What a handoff keeps](0096-what-a-handoff-keeps.md)
 - [0097: uv for the development environment](0097-uv-for-the-development-environment.md)
 - [0098: A website for the docs](0098-a-website-for-the-docs.md)
+- [0099: Showing what changed in dev-home](0099-showing-what-changed-in-dev-home.md)
