@@ -39,8 +39,10 @@ is your go-ahead. Some examples:
   never later ones, and "save it" saves without committing. A plan you approved, or a passing
   remark, never changes the handoff.
 - **Commits cover only the handoff.** If an update moves an item into your project's own files,
-  such as a decision into its AGENTS.md, the agent shows you the text first and never commits
-  those files: your project's own rules, and your own rules, decide that.
+  such as a decision into its AGENTS.md, the agent shows you the text first. Your project's own
+  rules, and your own rules, decide how those files are committed; for a decision, the agent asks
+  right after your yes to get it onto your project's default branch, and keeps its draft in the
+  handoff until it's there.
 - **Only you add to Next up or reword it.** An update removes what's finished, even part of a
   step, whether the session did it or found it done in the project, such as in commits it pulled.
   It leaves anything it isn't sure of, and its report quotes what it removed; `/handoff next`
@@ -50,19 +52,25 @@ is your go-ahead. Some examples:
   git history, not the handoff. An update writes none, and removes them from what it changes,
   such as an item or a whole environment's notes, and its report lists what it removed. It keeps
   anything it isn't sure of, and never removes anything from Next up or from text you approved
-  word for word. Records in items no session changes wait for an [audit](#audits). A decision not
-  to build something waits in Private notes until you say yes to moving it into your project's
-  decision records, and a to-do watches for the moment to decide again.
+  word for word. Records in items no session changes wait for an [audit](#audits). Your project's
+  decisions, built or not, and its research go where its AGENTS.md says: the agent offers a
+  decision's exact text as soon as it's made. Until you say yes, a decision still to build waits
+  in its to-do, and a decision not to build waits in Private notes, with a to-do watching for the
+  moment to decide again. A draft the agent wrote for your review that you haven't seen isn't
+  kept: its item says what the draft would change and what drafting found. Your own words,
+  wording you approved, a draft you've seen but not answered, and anything you ask to keep stay
+  word for word.
 - **Long items move into further files.** Once an item passes about 100 words (never the State
   line, Next up, or Check results), its details move to
   a file of their own beside `HANDOFF.md`, and the item keeps a short summary ending in a
   `details` link, so a session reads the details only when it needs them. The summary keeps any
   rule that must always be followed. A long environment section moves the same way, to
   `environment-<name>.md`. In a project whose AGENTS.md says where it records its decisions, a
-  design decided but not built yet is drafted as a decision file beside the handoff. Once it's
-  built, or earlier when you ask, the agent offers to move it into your project, with the exact
-  text. Say no, and it stays in the handoff, under Private notes. These are the handoff skill's
-  [`further-files.md`](../../templates/skills/handoff/further-files.md) rules.
+  decided design that isn't in your project yet, such as one you said no to or asked to keep out
+  for now, is drafted as a decision file beside the handoff. The agent offers it at each update
+  until it's on your project's default branch, or you say no or where it's waiting, and again once
+  it's built. Say no once it's built, and it stays in the handoff, under Private notes. These are
+  the handoff skill's [`further-files.md`](../../templates/skills/handoff/further-files.md) rules.
 - **Every handoff has the same sections,** from `templates/skills/handoff/template.md`; the
   handoff skill says what goes in each. The State line at the top is one line: the date of the
   last update and the commit the handoff is up to date with. Check results, right after Next up,
@@ -127,11 +135,13 @@ project's own files, come while the second agent works; in Codex, after it. The 
 knows nothing about your sessions. It reads the whole handoff, its further files, and the project
 files its items point to, then reports every item a new session couldn't act on without asking you: one that's out of
 date, one that contradicts another item or your project's files, or one that doesn't say what to
-do next, or why. It also lists records no later session needs, in every item and further file.
-Your agent then checks each finding, fixes what the handoff or your project's files settle,
-removes those records, commits, and lists what it changed. Then it asks what only you can answer,
-one question at a time. It never changes Next up with its fixes, and never rewords text you approved, even to remove part of it;
-it asks instead.
+do next, or why. It also lists records no later session needs, and text that belongs in your
+project or that you haven't seen yet, in every item and further file. Your agent then checks each
+finding, fixes what the handoff or your project's files settle, removes those records, offers to
+move into your project what belongs there, cuts drafts you haven't seen down to what they'd
+change, commits, and lists what it changed. Then it asks what only you can answer, one question at
+a time. It never changes Next up with its fixes, and never rewords text the handoff keeps word for
+word, such as your own words or text you approved, even to remove part of it; it asks instead.
 
 An update fixes what the current session changed, and an audit finds what earlier sessions left
 behind, so an audit does both. Neither can find something nobody wrote down. Nothing reminds you

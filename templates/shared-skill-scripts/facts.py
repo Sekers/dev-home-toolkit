@@ -7,6 +7,7 @@ Name the topics you want. It prints each topic's lines, as key: value, in the or
     handoff         where the current project's handoff lives in dev-home (six lines)
     environment     the name of the computer the session is on (one line)
     newer-commits   the project's commits since the one its handoff says was checked
+    decisions       whether each decision draft's file is on the project's default branch
     skills          each skill and its state on this PC: dev-home-toolkit's own, then the user's
     preferences     the running skill's preferences on this PC (one line each)
 
@@ -142,6 +143,27 @@ be read as "nothing changed". A git failure here never stops the script, so it c
 the handoff is. It reads dev-home's copy as it is, so run it after a sync to compare with the
 latest one.
 
+THE DECISIONS TOPIC
+
+Run it in the project's folder, like the handoff topic, which finds the handoff whose folder it
+reads. A decision draft there, for a design the user said yes to moving into the project, names
+the decision's file in the project in a line that starts "Project file:". For each such file,
+in name order, it prints one line: the draft's name, then where that file stands:
+
+    decision: build-cache.md: on origin/main
+    decision: build-index.md: in this checkout, not on origin/main
+    decision: build-sync.md: not on origin/main
+    decision: build-tags.md: default branch unknown
+
+The branch is the one the draft names in a line that starts "Default branch:", such as one the
+user named, or else the one origin/HEAD points to, as this checkout last fetched it. With
+neither, the line says default branch unknown. "In this checkout" means the file is in this
+checkout's folder, committed or not. A path that isn't a file's place in the project, a branch
+named that isn't here, or a git failure gives "can't tell" and why. With no draft naming a
+project file, it prints nothing and asks git nothing beyond finding the handoff, which the handoff
+topic does too; otherwise one batch of git, cat-file --batch-check, answers every draft at once.
+A git failure here never stops the script.
+
 THE SKILLS TOPIC
 
 Prints one line for each skill: dev-home-toolkit's own, from the generated skills beside this
@@ -215,7 +237,7 @@ from urllib.parse import quote, unquote
 
 # Every topic. To add one, add it here, to the description above, and to the topic functions in
 # collect, with a test for its lines.
-TOPICS = ("handoff", "environment", "newer-commits", "skills", "preferences")
+TOPICS = ("handoff", "environment", "newer-commits", "decisions", "skills", "preferences")
 
 # The most newer-commit lines the newer-commits topic prints. Its newer line has the full count.
 MAX_NEWER_COMMITS = 10
@@ -840,6 +862,104 @@ def newer_commit_lines(place: HandoffPlace) -> list[str]:
     return lines
 
 
+# A decision draft's line naming the decision's file in the project, and the line naming the
+# branch to look for it on, such as one the user named, each with the value in backticks or not.
+PROJECT_FILE_LINE = re.compile(r"(?m)^Project file:[ \t]*`?([^`\r\n]+?)`?[ \t]*$")
+DEFAULT_BRANCH_LINE = re.compile(r"(?m)^Default branch:[ \t]*`?([^`\s]+)`?[ \t]*$")
+# A file's place in a project: folders and a name, with forward slashes, none of them empty, ".",
+# or "..", and no drive letter.
+PROJECT_PATH = re.compile(r"(?!.*(?:^|/)\.\.?(?:/|$))[^/\\:]+(?:/[^/\\:]+)*")
+
+
+def decision_drafts(place: HandoffPlace) -> list[tuple[str, str, str | None]]:
+    """Each file beside the handoff that names its decision's file in the project, in name
+    order: the draft's name, that path, and the branch it names, if any."""
+    folder = (Path(CONTENT_DIR) / place.handoff).parent
+    try:
+        files = sorted(
+            (f for f in folder.iterdir() if f.name.endswith(".md") and f.name != "HANDOFF.md"),
+            key=lambda f: f.name,
+        )
+    except OSError:
+        return []
+    drafts: list[tuple[str, str, str | None]] = []
+    for file in files:
+        try:
+            text = file.read_text(encoding="utf-8-sig")
+        except (OSError, UnicodeDecodeError):
+            continue
+        project_file = PROJECT_FILE_LINE.search(text)
+        if project_file:
+            branch = DEFAULT_BRANCH_LINE.search(text)
+            drafts.append(
+                (file.name, project_file.group(1).strip(), branch.group(1) if branch else None)
+            )
+    return drafts
+
+
+def decision_lines(place: HandoffPlace) -> list[str]:
+    """The decisions topic's lines: for each decision draft that names its file in the project,
+    whether that file is on the project's default branch. One batch of git answers them all; a
+    git failure never stops the script, because the other topics matter more."""
+    drafts = decision_drafts(place)
+    if not drafts:
+        return []
+    if not place.in_repo:
+        return [f"decision: {name}: can't tell: this isn't a git checkout" for name, _, _ in drafts]
+
+    default: str | None = None
+    if any(branch is None for _, _, branch in drafts):
+        head = run_git("rev-parse", "--abbrev-ref", "origin/HEAD")
+        if head.code == 0 and head.line and head.line != "origin/HEAD":
+            default = head.line
+
+    # One question per branch, whether it's here at all, then one per draft, in one batch. git
+    # answers each with the object's name, type, and size, or with the question and "missing":
+    # a branch counts as here when it names a commit, and a file when it names a blob.
+    states: dict[str, str] = {}
+    asks: list[str] = []
+    branches: list[str] = []
+    for name, path, named in drafts:
+        branch = named or default
+        if branch is None:
+            states[name] = "default branch unknown"
+        elif not re.fullmatch(PROJECT_PATH, path):
+            states[name] = "can't tell: its project file isn't a file's place in the project"
+        else:
+            if branch not in branches:
+                branches.append(branch)
+            asks.append(f"{branch}:{path}")
+    found: dict[str, bool] = {}
+    error = ""
+    questions = [*branches, *asks]
+    if questions:
+        batch = run_git("cat-file", "--batch-check", stdin="".join(f"{q}\n" for q in questions))
+        if batch.code == 0 and len(batch.lines) == len(questions):
+            for question, answer in zip(questions, batch.lines, strict=True):
+                kind = answer.split()[1:2] if len(answer.split()) == 3 else []
+                found[question] = kind == ["commit" if question in branches else "blob"]
+        else:
+            error = batch.error or "it gave no answer"
+
+    lines: list[str] = []
+    for name, path, named in drafts:
+        branch = named or default
+        if name in states:
+            state = states[name]
+        elif error:
+            state = f"can't tell: git: {error}"
+        elif not found.get(branch or ""):
+            state = f"can't tell: there's no branch {branch} here"
+        elif found.get(f"{branch}:{path}"):
+            state = f"on {branch}"
+        elif (Path(place.project_root) / path).is_file():
+            state = f"in this checkout, not on {branch}"
+        else:
+            state = f"not on {branch}"
+        lines.append(f"decision: {name}: {state}")
+    return lines
+
+
 def skill_folders(root: Path) -> list[Path]:
     """Each skill in a folder, as setup sees one: a folder with a SKILL.md, in name order."""
     try:
@@ -1099,6 +1219,7 @@ def collect(topics: Sequence[str], skill: str | None = None) -> list[str]:
         "handoff": lambda: handoff_lines(handoff_place()),
         "environment": environment_lines,
         "newer-commits": lambda: newer_commit_lines(handoff_place()),
+        "decisions": lambda: decision_lines(handoff_place()),
         "skills": skills_lines,
         "preferences": lambda: preferences_lines(skill),
     }

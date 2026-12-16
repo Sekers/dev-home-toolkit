@@ -8,8 +8,10 @@ setup.py, and sync.py) lives in my clone of dev-home-toolkit, at `{{TOOLKIT_DIR}
 
 - This repo is private. Treat my project repos as public.
 - Never copy, quote, paraphrase, or mention anything from this repo in a project's files,
-  commits, PRs, or issues. The one exception is an issue I approve word for word through the
-  handoff skill's `issue` command, and even that never mentions this repo.
+  commits, PRs, or issues. The only exceptions are an issue I approve word for word through the
+  handoff skill's `issue` command, and text I approve word for word that the handoff skill moves
+  into a project's own files, with the commits and pull request that add it; neither ever
+  mentions this repo.
 - No secrets, credentials, tenant or account IDs, or personal information about anyone other
   than me, anywhere here. Say where a secret is kept, never its value.
 

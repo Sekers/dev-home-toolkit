@@ -49,18 +49,51 @@ reads them only when its work needs them. These rules hold for every handoff.
 - Commit every file you added, changed, or deleted, by naming each one after the handoff in step
   5 of "Changing the handoff".
 
-## Decisions not built yet
+## Decisions not in the project yet
 
-In a project whose AGENTS.md says where it records its decisions, a decided design that isn't
-built yet, though never a decision not to build, goes into a file of its own, whatever its
-length, written in that project's decision format, with its reasons and the options set aside,
-so that it can move there with only its number to add. Its To do item keeps the summary and the
-link. Once it's built, say so in it, as the project's format does, such as in a **Built:** line.
+A decided design goes into the project's own files as soon as it's decided and the user approves its
+exact text, as the skill's "Update" says. Until it's in the project, if the project's AGENTS.md says
+where it records its decisions, it goes into a file of its own, whatever its length: first the
+decision text, written in that project's decision format with its reasons and the options set aside,
+so that it can move there with only its number to add; then, under a line saying they aren't part of
+the decision, any notes the work needs, such as wording the user approved. A decision not to build
+never gets a decision draft: its reasons stay in Private notes. Its To do item keeps the summary,
+the link, and the user's answers about it: their no; their yes; where they say it's waiting, such as
+a pull request; or a plan they asked to keep out for now. With no answer recorded yet, an offer is
+open. Once it's built, say so in the draft, as the project's format does, such as in a **Built:**
+line, and in its item in place of a no, a plan kept out, or where it's waiting, so the offers start
+again.
 
-When it's built, or earlier when the user asks, offer after committing to move it into the
-project: show the exact text and where it goes, and edit the project only after a yes; then
-remove its item, delete the file, and commit that. On a no, keep the file, move its item to
-Private notes, starting with the design's title and saying the design is built and the user
-chose to keep its decision out of the project, with any issue link moved after "See also:", and
-commit that. With no answer, change nothing, and a later update asks again. Reasons that must
-stay private go into the handoff, not the project.
+Once the user says yes, the draft also holds a line that starts `Project file:` and gives the
+decision file's path from the project's top folder, with forward slashes, such as
+`Project file: docs/decisions/0042-cache.md`. The start-up command's facts then give a `decision`
+line for the draft, whose state, after the draft's name, says whether that file is on the project's
+default branch, as this checkout last fetched it. At each update, act on each draft's state, taken
+whole, and its item's answers as part of the update's own edit, and commit them with it; the
+questions come after that commit, with the update's other offers and questions about moving text
+into the project:
+
+- `on <branch>`: delete the draft, and remove its item if the design is built; if not, keep the
+  item, with the draft's notes, naming the decision's file in the project in place of its link and
+  answers.
+- `default branch unknown`, or `can't tell` and why: fix what's yours to fix, such as the draft's
+  `Project file:` line, and ask the user the rest, such as which branch is the default one; record
+  a branch they name in a `Default branch:` line in the draft, as `origin/<name>` when the project
+  has a remote.
+- `in this checkout, not on <branch>`, or `not on <branch>`: unless its item records the user's no,
+  a plan they asked to keep out for now, or where they say it's waiting, ask, for the first, to get
+  the file onto the default branch, and for the second, whether it's waiting somewhere before
+  writing it again, since this checkout may not have fetched lately.
+- No `decision` line, for a draft with no `Project file:` line: offer it, unless its item records a
+  no or a plan kept out, showing the exact text and where it goes. Offer it again when the user
+  asks.
+
+Each of these questions says that you'll commit and push any change the answer makes to the
+handoff. Edit the project only after a yes; then record the yes in its item, add the
+`Project file:` line to the draft, and ask at once to get the file onto the default branch, as the
+project's own rules and the user's own rules say. On a no before it's built, say so in its item. On
+a no once it's built, keep the draft, and move its item to Private notes, with its link to the
+draft, starting with the design's title and saying the design is built and the user chose to keep
+its decision out of the project, with any issue link moved after "See also:". With no answer,
+change nothing. Commit each of these changes to the handoff. Reasons that must stay private go into
+the handoff, not the project.

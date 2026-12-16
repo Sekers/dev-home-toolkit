@@ -1081,6 +1081,81 @@ def test_finds_a_full_sha256_hash_in_the_state_line(box: Sandbox) -> None:
 
 
 # ---------------------------------------------------------------------------------------------
+# The decisions topic, which reads the decision drafts beside the handoff in the sandbox's
+# dev-home, and looks for each one's file on the project's default branch.
+
+
+def write_draft(box: Sandbox, project: str, name: str, *lines: str) -> None:
+    """A file beside a project's handoff, from its lines."""
+    path = box.content / "handoffs" / "github" / "you" / project / name
+    write_text(path, "\n".join(lines) + "\n")
+
+
+def test_the_decisions_topic_says_where_each_drafts_file_stands(box: Sandbox) -> None:
+    repo = new_repo(box, "Decisions Repo", origin="https://github.com/you/decisions.git")
+    write_handoff(box, "decisions", "# decisions handoff\n")
+
+    # No draft names a project file: no lines, and no git beyond finding the handoff.
+    write_draft(box, "decisions", "plain-item.md", "# Plain item", "", "Only details.")
+    trace = box.root / "decisions-trace.txt"
+    result = facts(box, repo, "decisions", env={"GIT_TRACE": str(trace)})
+    assert result.code == 0, str(result)
+    assert result.lines == [], str(result)
+    asked = git_commands(trace)
+    assert "cat-file --batch-check" not in asked, str(asked)
+    assert "rev-parse --abbrev-ref" not in asked, str(asked)
+    trace.unlink()
+
+    # With no origin/HEAD, and no branch the draft names, the branch is unknown.
+    write_draft(
+        box, "decisions", "build-cache.md", "# Build cache", "", "Project file: `docs/0001-a.md`"
+    )
+    result = facts(box, repo, "decisions")
+    assert result.lines == ["decision: build-cache.md: default branch unknown"], str(result)
+
+    # The remote's main as a fetch leaves it, with origin/HEAD pointing to it, holding one decision.
+    write_text(repo / "docs" / "0001-a.md", "# 0001: A\n")
+    git("-C", str(repo), "add", "--", "docs")
+    git("-C", str(repo), "commit", "--quiet", "-m", "test: a decision")
+    git("-C", str(repo), "update-ref", "refs/remotes/origin/main", "HEAD")
+    git("-C", str(repo), "symbolic-ref", "refs/remotes/origin/HEAD", "refs/remotes/origin/main")
+    git("-C", str(repo), "branch", "release")
+    # A decision written in this checkout but not committed.
+    write_text(repo / "docs" / "0002-b.md", "# 0002: B\n")
+    write_draft(box, "decisions", "build-index.md", "# Build index", "Project file: docs/0002-b.md")
+    write_draft(box, "decisions", "build-sync.md", "# Build sync", "Project file: docs/0003-c.md")
+    write_draft(
+        box,
+        "decisions",
+        "build-rel.md",
+        "# Build rel",
+        "Project file: docs/0001-a.md",
+        "Default branch: `release`",
+    )
+    write_draft(
+        box,
+        "decisions",
+        "build-tags.md",
+        "# Build tags",
+        "Project file: docs/0001-a.md",
+        "Default branch: develop",
+    )
+    write_draft(box, "decisions", "build-zone.md", "# Build zone", "Project file: ../outside.md")
+    write_draft(box, "decisions", "build-dir.md", "# Build dir", "Project file: docs")
+    result = facts(box, repo, "decisions", env={"GIT_TRACE": str(trace)})
+    assert result.lines == [
+        "decision: build-cache.md: on origin/main",
+        "decision: build-dir.md: not on origin/main",
+        "decision: build-index.md: in this checkout, not on origin/main",
+        "decision: build-rel.md: on release",
+        "decision: build-sync.md: not on origin/main",
+        "decision: build-tags.md: can't tell: there's no branch develop here",
+        "decision: build-zone.md: can't tell: its project file isn't a file's place in the project",
+    ], str(result)
+    assert git_commands(trace).count("cat-file --batch-check") == 1, "asks git once for all"
+
+
+# ---------------------------------------------------------------------------------------------
 # The skill's stamp, and the options.
 
 

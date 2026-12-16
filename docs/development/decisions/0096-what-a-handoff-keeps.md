@@ -32,7 +32,16 @@ says decisions go, and stay there otherwise. A trigger to watch for it is a To d
 `When <trigger>, decide again whether <what>`, saying where the reasons are, and never an issue
 candidate.
 
-Decided by the developer on 2026-12-05.
+Beyond rule 2, the paragraph that ends "Sections" in the handoff skill keeps out a project's
+decisions and research, which go where its AGENTS.md says ([0092](0092-decision-drafts.md)), and
+text drafted for the end user's review that they haven't seen: its item keeps what the draft would
+change and what drafting found, and a later session drafts again against the files as they are
+then. The end user's own words, wording they approved, a draft they've seen but not answered, and
+anything they ask to keep stay word for word. An update carries none of that text in from a
+session's scratchpad ([0041](0041-what-a-handoff-update-reviews.md)), and an audit's second agent
+lists it.
+
+Decided by the developer on 2026-12-05, changed on 2026-12-15 (drafts not seen).
 
 **Why:**
 
@@ -65,12 +74,16 @@ Decided by the developer on 2026-12-05.
   words other items refer to, and the end user's own words.
 - A decision not to build had no section, so it stayed in To do as if it were work, and the
   need test would keep it there, since it stops a later session deciding again.
+- Drafts the end user hadn't seen waited for weeks and went stale: on 2026-12-15, seven files in
+  one handoff held 4,849 words of them, most from 2026-10-23, and one patch no longer applied to
+  the files it changed. They came in through an update's step that carries what a session's
+  scratchpad holds into the handoff, which named no drafts.
 
 **Costs:** with the changes to [0041](0041-what-a-handoff-update-reviews.md),
 [0042](0042-handoff-audit.md), [0045](0045-closed-issues.md), and
 [0090](0090-what-the-state-line-holds.md) made with it, 1,028 more words in the handoff skill's
 `SKILL.md`, read on every handoff command. Records in items no session changes stay until an
-audit.
+audit. A session that picks up an item whose draft wasn't kept writes it again.
 
 **Options set aside:**
 
@@ -89,6 +102,11 @@ audit.
   above.
 - A section of its own for decisions not to build: it would repeat the project's records. Keeping
   them in To do marked "Not now": decisions mixed with work.
+- Keeping drafts the end user hasn't seen: they go stale, and every audit reads them.
+- Asking about each such draft at the end of every update: more questions, one at a time, when
+  the end user may be done for the day.
+- Keeping them in the project, uncommitted or on a branch: uncommitted, a draft stays on one PC,
+  and committing it asks the end user to approve text they haven't read.
 
 **Look again if:** handoffs grow again between audits, a removal loses a fact a later session
 needed, or sessions read cluttered files they don't change.

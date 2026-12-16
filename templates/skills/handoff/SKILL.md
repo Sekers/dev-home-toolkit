@@ -69,8 +69,8 @@ for the user's project repos. Committing and pushing happen together, in one run
 so they're approved together. Other changes follow their own rules:
 
 - The project's own files, such as an item an update moves into them (see "Update"): edit them
-  only after a yes to the exact text. This skill never commits them; committing them follows the
-  project's own rules and the user's own rules.
+  only after a yes to the exact text. This skill's commit rules never cover them; committing them
+  follows the project's own rules and the user's own rules.
 - A GitHub issue: filed only after a yes to its exact text (see "GitHub issues"). Its draft body
   is ignored by git and never committed.
 
@@ -136,14 +136,15 @@ change the label.
   "Decide whether" or similar: research it and recommend, but the user decides. Start an item
   with what it changes when that helps, such as "Wiki:" or "README:". A decision already made
   but not built yet goes here, with what a fresh session needs to build it without asking the
-  user anything already answered: what to change, any wording the user approved (word for
-  word), the reasons, and the options set aside, with why. In a project whose AGENTS.md says
-  where it records its decisions, that goes in a decision draft beside the handoff (see
-  `{{SKILL_DIR}}/further-files.md`). Before the item is removed as built, its reasons belong in
-  the project's own files; if they aren't there yet, offer to move them (see "Update"). A
-  decision not to build something isn't a To do item ("Update" says where its reasons go), but a
-  trigger to watch for it is: `When <trigger>, decide again whether <what>`, saying where the
-  reasons are.
+  user anything already answered: what to change, where its reasons and the options set aside
+  are, and any wording the user approved (word for word) that can't go into the file it's for yet,
+  because there it would take effect or read as built at once; wording that can goes there now,
+  once the user approves it as it will read there. The reasons belong in the project's own files
+  as soon as it's decided (see "Update"); until then the item keeps them, in a decision draft if
+  the project's AGENTS.md says where it records its decisions (see
+  `{{SKILL_DIR}}/further-files.md`). A decision not to build something isn't a To do item
+  ("Update" says where its reasons go), but a trigger to watch for it is:
+  `When <trigger>, decide again whether <what>`, saying where the reasons are.
 - **Bugs:** defects found but not fixed yet. One may become an issue in the project's tracker,
   public or private (see "GitHub issues").
 - **Waiting on others:** work blocked on someone or something outside the project: who, what,
@@ -160,13 +161,20 @@ change the label.
 - **Environments:** facts true in only one environment, each in its own subsection (see rule 6).
 
 Keep out of the handoff anything still true once the current work is done: rules for working on
-the project belong in its AGENTS.md, and how it works belongs in its README or docs. Point to
-those, and to git history for what was done, instead of copying them. A general fact that isn't
-about this project doesn't belong here either.
+the project belong in its AGENTS.md, how it works in its README or docs, and its decisions, built
+or not, and research where its AGENTS.md says. Point to those, and to git history for what was
+done, instead of copying them; To do and Private notes say when the handoff holds them instead.
+A general fact that isn't about this project doesn't belong here either. Neither does text
+drafted for the user's review that they haven't seen: the item for that work keeps what the draft
+would change and what drafting found. A decision draft isn't such text, and it changes when its
+design does; To do says where it goes.
+The user's own words, wording they approved, a draft other than a decision draft that they've seen
+but not answered, and anything they ask to keep stay word for word, and their items say which each
+is.
 
 ## Find this project's handoff
 
-1. Read step 2's command ends by printing the facts: the lines of four `facts.py` topics, worked
+1. Read step 2's command ends by printing the facts: the lines of five `facts.py` topics, worked
    out from the project's git repo, dev-home's copy of its handoff, and this skill's preferences
    on this PC, without the network.
    The steps below use them by name:
@@ -188,6 +196,9 @@ about this project doesn't belong here either.
      hash and subject.
    - `includeSecurityBugsInIssueOffers`: `true` or `false`, this PC's preference for whether
      issue candidates include security bugs (see "Issue candidates").
+   - `decision`: one line for each decision draft beside the handoff that names its file in the
+     project, saying whether that file is on the project's default branch, as this checkout last
+     fetched it; no lines when no draft does (see `{{SKILL_DIR}}/further-files.md`).
 
    `link` and `project` are already encoded as link targets, such as `%20` for a space, and
    already in the form that opens where you're running (see "Commands").
@@ -212,7 +223,7 @@ about this project doesn't belong here either.
 1. If your instructions don't include the heading "Private repo: dev-home (rules loaded)", tell
    the user that the always-on operating rules aren't loaded, then continue.
 2. In the project, run
-   `{{PYTHON}} -I {{SHARED_SKILL_SCRIPTS_DIR}}/prepare.py --skill handoff --stamp {{SKILL_STAMP}} --fetch auto handoff environment newer-commits preferences`.
+   `{{PYTHON}} -I {{SHARED_SKILL_SCRIPTS_DIR}}/prepare.py --skill handoff --stamp {{SKILL_STAMP}} --fetch auto handoff environment newer-commits preferences decisions`.
    It syncs dev-home with GitHub and runs setup, checks that this skill hasn't changed since you
    loaded it, then prints the facts that "Find this project's handoff" uses. When dev-home is in
    active use on several copies, such as two PCs, the sync checks GitHub every time; with one,
@@ -280,21 +291,25 @@ Follow "Changing the handoff". While updating:
   what this session decided, built, changed, and learned, and what it left unfinished, from the
   conversation and the `newer-commit` lines. For each entry the work still needs, check that a
   new session would find it:
-  - A decision: once it's built, or made not to build something, its reasons and the options
-    set aside are in the project's own files, where the project's AGENTS.md says. Until then, a
-    decision to build keeps them in its To do item or decision draft (see To do in "Sections"),
-    and a decision not to build in Private notes, where they stay when no AGENTS.md says where
-    decisions go or the user says no. When they aren't in the project's files, offer the exact
-    text, as below for moving an item, but for a decision not to build only where an AGENTS.md
-    says decisions go; on a yes, take them out of the handoff. Take reasons only from what this
-    session, the handoff, or the commits say, and ask when they don't. A newer commit you don't
-    remember isn't this session's decision: ask before recording one from it.
+  - A decision, built or not, or one not to build something: its reasons and the options set
+    aside belong in the project's own files, where the project's AGENTS.md says, marked as not built
+    yet where its format allows, until the build changes that mark. A decided design in a project
+    whose AGENTS.md says where it records its decisions follows `{{SKILL_DIR}}/further-files.md`:
+    when to offer it, and what a yes or a no changes. For any other decision, when its reasons
+    aren't there and the user hasn't said no to moving them, offer the exact text, as below for
+    moving an item, but for a decision not built yet, or not to build, only where the project's
+    AGENTS.md says decisions go; on a yes, take them out of the handoff once the project has
+    committed them. Until then, a decision still to build keeps them in its To do item, and any
+    other in Private notes. Take reasons only from what this session, the handoff, or the commits
+    say, and ask when they don't. A newer commit you don't remember isn't this session's decision:
+    ask before recording one from it.
   - A finding: where the project's AGENTS.md says research goes. If it's general and the
     `knowledge` skill is available, offer it as a knowledge candidate, as the always-on rules say.
   - Work left unfinished: its item says what's done, what's next, and the files or branch
     involved.
   - Anything that lives only in this session, such as a plan file that only this PC keeps, the
-    scratchpad, or auto memory: carry into the handoff whatever the work still needs from it.
+    scratchpad, or auto memory: carry into the handoff whatever the work still needs from it,
+    apart from what the end of "Sections" keeps out.
 
   Then fix every item this session's work made wrong, such as a to-do that describes something
   it changed. Do the same for each newer commit, even one this session doesn't remember, before
@@ -305,15 +320,15 @@ Follow "Changing the handoff". While updating:
   changed, remove what's finished, and move each item that has passed about 100 words into its
   own file (see `{{SKILL_DIR}}/further-files.md`). Rewording unchanged text makes it drift, and makes merges
   between PCs more likely to conflict.
-- In what you write, in each item this session's work changed, with its further file, and in
-  the whole of each environment's subsection and file you change, keep only what rule 2 allows.
-  Write no records, and remove those already there. Where an item mixes a record with something
-  needed, remove only the record, and where a record shows something still true, such as what's
-  installed, keep that fact in the present tense. Remove nothing you're unsure of, nothing from
-  an item's opening words, and nothing from Next up or from text the user approved word for
-  word: ask instead. Leave other items' records for an audit. Keep a finding or a decision's
-  reasons that the project's files don't hold yet until the user says yes to moving them (see
-  below).
+- In what you write, in each item this session's work changed or moved into its own file, with its
+  further file, and in the whole of each environment's subsection and file you change, keep only
+  what rule 2 and the end of "Sections" allow. Write no records, and remove those already there.
+  Where an item mixes a record with something needed, remove only the record, and where a record
+  shows something still true, such as what's installed, keep that fact in the present tense. Remove
+  nothing you're unsure of, nothing from an item's opening words or from Next up, and remove or
+  reword nothing in text the end of "Sections" keeps word for word: ask instead. Leave other items'
+  records for an audit. Keep a finding or a decision's reasons that the project's files don't hold
+  yet until they're in the project (see the first bullet).
 - Set the "State as of" line to today and the commit this update brought the handoff up to date
   with. In Check results, update the bullet of each kind of check this session ran, as Check
   results in "Sections" says, keep the other kinds' bullets, and add one for a new kind. Don't
@@ -387,11 +402,11 @@ Follow "Changing the handoff". While updating:
 
 After committing, list what this session decided, built, changed, and learned, and what it left
 unfinished, each with where it went, so the user can spot a gap. Apart from that list, say which
-items each newer commit changed, in one line for the commits that changed none, and in one line
-per file or section what you removed as no longer needed. Then ask the questions waiting, one
-per message as its last line, each after the last is answered: about closed issues first, then
-offers to move text into the project, then an issue candidate, only if one qualifies (see
-"Issue candidates"); most updates have none. File none without a yes.
+items each newer commit changed, in one line for the commits that changed none, and in one line per
+file or section what you removed as no longer needed. Then ask the questions waiting, one per
+message as its last line, each after the last is answered: about closed issues first, then offers
+and questions about moving text into the project, then an issue candidate, only if one qualifies
+(see "Issue candidates"); most updates have none. File none without a yes.
 
 ## Audit
 
@@ -438,15 +453,16 @@ and 2 run once, and these steps for the edit:
    > - a summary that leaves out a rule its `details` file says always to follow
    > - pointing to an item, section, or file that doesn't exist, or by a name that doesn't match
    > - unfinished work without what's done, what's next, or the files and branches involved
-   > - a decision made but not built, without its reasons and the options set aside; or a
-   >   decision said to be built, whose reasons aren't in the project's files
+   > - a decision, built or not, whose reasons and options set aside are in neither the project's
+   >   files nor the handoff
    >
    > For each, give the item's line in the handoff and quote its first few words, say what's
    > wrong, and give the evidence: a file and line, or a commit. Then list the text that rule 2
-   > of "Rules for every handoff" in `{{SKILL_DIR}}/SKILL.md` keeps out of a handoff (read only
-   > that rule, and Check results in "Sections", there), and any Check results bullet that holds
-   > no kind, one line per item: its file, line range, first few words, and which kind of record
-   > it holds, the longest first, leaving out what you're unsure of. If they don't all
+   > of "Rules for every handoff", or the paragraph that ends "Sections", in
+   > `{{SKILL_DIR}}/SKILL.md` keeps out of a handoff (read only those, and Check results, To do,
+   > and Private notes in "Sections", there), and any Check results bullet that holds no kind,
+   > one line per item: its file, line range, first few words, and which kind of record or other
+   > text it holds, the longest first, leaving out what you're unsure of. If they don't all
    > fit, name the files and sections you didn't cover. Report only real problems, and say
    > "none" for a part of the report with none. Keep the report under 1,000 words.
 5. When it reports, read only the parts of the handoff its findings point to: each item it
@@ -457,12 +473,13 @@ and 2 run once, and these steps for the edit:
    parts and the project's files as they are now, and drop any finding you can't confirm, or
    whose text has changed since.
 6. Fix each finding that the handoff or the project's files settle, such as a pointer by the
-   wrong name, or an item that a later decision has overtaken, and remove text rule 2 keeps out,
-   from every item, as "Update" says for what you remove and keep. When two items contradict
-   each other and a recorded decision settles which is right, follow the later decision, and say
-   so. Never change Next up, and never reword text the user approved word for word, which
-   removing part of it does: when a finding touches either, ask instead. A fix in the project's
-   own files is shown as exact text first, as in "Update".
+   wrong name, or an item that a later decision has overtaken, and remove text that rule 2 or the
+   end of "Sections" keeps out, from every item, as "Update" says for what you remove, keep, and
+   offer to move into the project. When two items contradict each other and a recorded decision
+   settles which is right, follow the later decision, and say so. Never change Next up, and
+   never reword text the end of "Sections" keeps word for word, which removing part of it does:
+   when a finding touches either, ask instead. A fix in the project's own files is shown as
+   exact text first, as in "Update".
 7. Commit as in "Changing the handoff". Then tell the user each change and why, in one line
    each, but removals in one line per file or section. When nothing is wrong, say so, and commit
    nothing. Then ask, one per message as its last line, each after the last is answered: first
@@ -613,12 +630,12 @@ which to file, as the last line.
    waited, or `last seen <date>` on a fact a session must check again before relying on it.
    Write a rule or trap as what to do, not how it was found. This rule leaves alone Next up, the
    State line's date and commit, each kind's latest result in Check results, what's done in
-   Work in progress, in a few words, and decision drafts.
+   Work in progress, in a few words, and decision drafts, with the answers their items record.
 3. Private. Never copy, quote, paraphrase, or mention handoff content or dev-home paths in
    project files, commits, PRs, or issues. Treat the project repos as public. Two exceptions,
    neither of which ever mentions dev-home or handoffs: a GitHub issue the user approved word for
    word through `/handoff issue`, and text moved into the project's own files that the user
-   approved word for word (see "Update").
+   approved word for word (see "Update"), with the commits and pull request that add it.
 4. Verify before acting. A fact may be older than the "State as of" date; Next up is the
    user's plan, not a checked fact. Check a bug against
    the code before fixing it, and follow the project's AGENTS.md.

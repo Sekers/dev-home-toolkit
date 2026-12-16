@@ -312,7 +312,8 @@ Everything beyond getting started is in the `docs/` folder:
 
 - **Your project repos are treated as public.** The operating rules tell agents never to quote
   dev-home, paraphrase its notes, or mention that it exists in a project's files, commits, PRs,
-  or issues. The one way handoff content reaches a project is an issue you approve word for word.
+  or issues. Handoff content reaches a project only in words you approve first: an issue, or text
+  an update moves into the project's own files, such as a decision.
 - **No secrets in dev-home:** no credentials, tenant or account IDs, or personal information
   about anyone else. Note where a secret is kept, never its value.
 - **`sync.py` commits only what it's given.** Several sessions and PCs share dev-home, so any

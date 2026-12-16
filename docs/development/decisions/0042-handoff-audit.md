@@ -8,26 +8,28 @@ further files its items link to ([0091: Further files](0091-further-files.md)), 
 files its items point to. It reports each item a new session couldn't act on: out of date,
 contradicting another item, its own further file, or the project's files, leaving out a rule its
 further file says always to follow, pointing to something that doesn't exist, unfinished work
-without its next step, or a decision without its reasons. It then lists the text the handoff
-skill's rule 2 keeps out of a handoff ([0096: What a handoff keeps](0096-what-a-handoff-keeps.md)),
-and any Check results bullet that holds no kind ([0090](0090-what-the-state-line-holds.md)), one
-line per item with its file, line range, first words, and kind of record, the longest first,
-and names the files and sections that didn't fit in its report of at most 1,000 words. The session
-checks each finding, fixes what the handoff or the project's files settle, removes that text from
-every item as 0096 says, commits, and asks about the rest. It never changes Next up or rewords
-text the person approved word for word, which removing part of it does. The update's own
-questions, such as whether to move an item into the project's own files, wait until the second
-agent is running, and are then asked one at a time, each answer's change committed on its own; in
-Codex, whose chat waits for the second agent, they come after the audit. After its report, the
-audit asks one question per message: first each held question still waiting, then each thing
-only the person can answer, such as a missing reason. It runs only when asked, after a message
-saying it takes minutes and costs more than most commands. In Claude Code it runs in the
-background; in Codex the chat waits, as OpenAI's docs describe. It runs on the session's model
-and effort, unless the command names a model or effort, such as `/handoff audit sonnet xhigh`; a
-model named without an effort runs at xhigh. There is no setting for either. Changed by the
-developer on 2026-10-23 (the update first, and when its questions are asked), 2026-11-07 (the
-example of a held question, the report's ending, and further files), and 2026-12-05 (text no
-session needs, and its questions one per message).
+without its next step, or a decision without its reasons. It then lists the text that the handoff
+skill's rule 2, or the paragraph that ends its "Sections", keeps out of a handoff
+([0096: What a handoff keeps](0096-what-a-handoff-keeps.md)), and any Check results bullet that
+holds no kind ([0090](0090-what-the-state-line-holds.md)), one line per item with its file, line
+range, first words, and kind of record, the longest first, and names the files and sections that
+didn't fit in its report of at most 1,000 words. The session checks each finding, fixes what the
+handoff or the project's files settle, removes that text from every item, or offers to move into
+the project what belongs there, as 0096 says, commits, and asks about the rest. It never changes
+Next up or rewords text the handoff keeps word for word (0096), which removing part of it does.
+The update's own questions, such as whether to move an item into the project's own files, wait
+until the second agent is running, and are then asked one at a time, each answer's change
+committed on its own; in Codex, whose chat waits for the second agent, they come after the audit.
+After its report, the audit asks one question per message: first each held question still
+waiting, then each thing only the person can answer, such as a missing reason. It runs only when
+asked, after a message saying it takes minutes and costs more than most commands. In Claude Code
+it runs in the background; in Codex the chat waits, as OpenAI's docs describe. It runs on the
+session's model and effort, unless the command names a model or effort, such as
+`/handoff audit sonnet xhigh`; a model named without an effort runs at xhigh. There is no setting
+for either. Changed by the developer on 2026-10-23 (the update first, and when its questions are
+asked), 2026-11-07 (the example of a held question, the report's ending, and further files),
+2026-12-05 (text no session needs, and its questions one per message), and 2026-12-15 (text that
+belongs in the project or that the person hasn't seen).
 
 **Why:**
 
