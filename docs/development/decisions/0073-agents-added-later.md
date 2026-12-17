@@ -22,7 +22,10 @@ one doesn't mean reworking what's built. Decided by the developer on 2026-10-18,
 - A page in `docs/development/` lists the developer's steps:
   - check every built-in skill and rule in the new agent, and give an `agent` limit to any that
     won't work there
-  - add the settings lines it needs to pre-approve commands
+  - add its entry to the table of agents and its module in `internal/shared/agents/`
+    ([0100: Kind first](0100-kind-first.md)), with a function that derives its pre-approvals
+    from the skills' `allowed-tools`, as Codex's are
+    ([0094: Pre-approved commands](0094-pre-approved-commands.md))
   - update AGENTS.md's list of supported agents,
     [0014: Supported versions of Claude Code and Codex](0014-supported-versions-of-claude-code-and-codex.md),
     the docs, and the tests

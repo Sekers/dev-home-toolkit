@@ -1,6 +1,7 @@
 # 0094: Pre-approved commands
 
-**Built:** yes.
+**Built:** yes, except: setup still writes the rules from
+`templates/per-agent/codex/rules/dev-home-toolkit.rules` instead of deriving them.
 
 **Decision:** an agent runs each of dev-home-toolkit's scripts without asking, by the script's
 name, with any arguments, in Claude Code and in Codex, with no exceptions.
@@ -8,13 +9,15 @@ name, with any arguments, in Claude Code and in Codex, with no exceptions.
 - Claude Code: each skill's `allowed-tools`, which applies while that skill runs.
 - Codex: it reads only `name`, `description`, and `metadata.short-description` from a skill, so a
   skill can't carry its pre-approvals there. Its command rules can. Setup writes
-  `rules/dev-home-toolkit.rules` in each Codex home answered yes, from
-  `templates/per-agent/codex/rules/dev-home-toolkit.rules`, with one `allow` rule for each script,
-  as `{{PYTHON}} -I <script>`, and one for each other command the skills pre-approve, by the
-  words before its wildcard: `gh label list` and `gh issue list`. An `allow` rule runs the command
-  outside Codex's sandbox, as the end user, so git and `gh` can use their GitHub sign-in.
-  `gh issue create` gets no rule, so Codex asks first, as Claude Code does. A test checks that the
-  rules and the skills' pre-approvals cover the same commands.
+  `rules/dev-home-toolkit.rules` in each Codex home answered yes, derived from the skills'
+  `allowed-tools`: one `allow` rule for each script, as `{{PYTHON}} -I <script>`, and one for
+  each other command the skills pre-approve, by the words before its wildcard: `gh label list`
+  and `gh issue list`. It splits each command into words before filling in the PC placeholders,
+  so a path with spaces stays one word, and fills `{{SKILL_DIR}}` with the folder of the skill's
+  copy that Codex reads. The file's comment for end users is fixed text in setup. An `allow` rule
+  runs the command outside Codex's sandbox, as the end user, so git and `gh` can use their GitHub
+  sign-in. No skill pre-approves `gh issue create`, so it gets no rule, and Codex asks first, as
+  Claude Code does. A test checks the mapping.
 - A Codex rule applies in every Codex session, not only while a skill runs: Codex has no way to
   tie one to a skill.
 - The yes to Codex approves the file, as it approves the change in each home's `config.toml`
@@ -25,15 +28,12 @@ name, with any arguments, in Claude Code and in Codex, with no exceptions.
   ([0054: Removing what setup set up](0054-removing-what-setup-set-up.md)).
 - Every run of setup, quiet ones included, writes the file when it's missing or differs, and says
   so, adding "Restart Codex to load the change.", since Codex reads rules only when it starts. An
-  update that changes the template reaches Codex that way, with no question, just as an update
-  brings Claude Code a skill's new pre-approvals.
+  update that changes the skills' pre-approvals reaches Codex that way, with no question, just as
+  it reaches Claude Code.
 - A hand edit goes to the Recycle Bin, then setup writes its own file again. While the bin can't
   take it, the file stays as edited, named in a `PROBLEM` line on every run. In a home answered
   no, setup removes the file once the bin has any hand edit to it. A file of that name with other
   text, which setup has no copy of, isn't setup's, and stays.
-- `templates/per-agent/<agent>/` holds the files setup writes into only that agent's folders, the
-  agent named as `supportedOn` names it, each at the path it lands at in each of those folders.
-  What every agent gets, such as the skills and the operating rules, stays where it is.
 - The skills give Codex the same steps as Claude Code, so it syncs, commits, and pushes too. For
   `gh issue create`, the handoff skill tells a Codex agent to request escalation, so Codex asks
   the end user before running it outside the sandbox, rather than failing inside it first.
@@ -41,7 +41,7 @@ name, with any arguments, in Claude Code and in Codex, with no exceptions.
   users, with how the two agents differ.
 
 Decided by the developer on 2026-11-18. `gh issue create`'s exception confirmed by the developer
-on 2026-11-19.
+on 2026-11-19. Changed by the developer on 2026-12-02 (setup derives the rules).
 
 **Why:**
 
@@ -73,10 +73,11 @@ on 2026-11-19.
   their own settings or rules.
 - One file in each Codex home, rewritten by setup like the rules file there: updates reach it the
   way they reach Claude Code's pre-approvals.
-- `templates/per-agent/<agent>/`: [0073: Agents added later](0073-agents-added-later.md) expects
-  each agent added later to need its own way to pre-approve commands, and a folder per agent keeps
-  each agent's files together. Matching the agent's folder keeps each file's name the same at
-  every stage.
+- Derived, not written by hand: a hand-written file was a second copy of the skills'
+  `allowed-tools` in Codex's syntax. Its seven rules were exactly their union, a test kept the
+  two in step, and its `issue_status.py` rule named the path of the handoff skill's generated
+  copy, which is setup's to choose. The rules come out the same, so the reasons and costs here
+  still hold, and an agent added later gets a function from the same list.
 
 **Costs:**
 
@@ -87,6 +88,9 @@ on 2026-11-19.
   rule, and asks to run that command outside the sandbox until Codex restarts.
 - Pre-approvals arrive with updates, with no question, so they're only as trustworthy as the
   update that brings them.
+- Deriving the rules is setup code on every end user's PC: a bug in the mapping could write a
+  rule too broad, though the tests run the same code. No file in the repo shows the rules as
+  written.
 - Codex lists every `allow` rule in the model's instructions in each session whose
   `approval_policy` lets it ask the end user (`on-request`, its default, or `granular`), in every
   project, so the file's seven rules add about 200 to 250 tokens to each such session. The list
@@ -134,12 +138,13 @@ on 2026-11-19.
   requiring a console for it or putting it in a script of its own: the developer chose no
   exceptions, so such an option gets its yes through the skill's steps in chat, as a settings
   change does.
-- `templates/codex-rules/`: one folder per agent and kind, so `templates/` grows sideways with
-  every agent. `templates/agent-folders/`: the skills and the operating rules reach the agents'
-  folders too, so the name fits them as well. `templates/agents/`: easy to confuse with
-  `~/.agents/skills`.
-- Building each agent's pre-approvals from the commands in the skills: more code in setup, for a
-  change that, by name, comes only with a new script.
+- The rules written by hand, in `templates/per-agent/codex/rules/` as at first, or in
+  `templates/pre-approved-commands/codex/` (chosen briefly on 2026-12-02): two lists of the same
+  commands, a hard-coded path to a generated copy, and a hand-kept list for each agent added
+  later.
+- Deriving the rules in a development task, into a committed file: the task would have to know
+  where setup puts each skill's copy, so that layout would live in two places, and it couldn't
+  cover end users' own skills if they get pre-approvals.
 
 **Look again if:** Codex lets a skill carry pre-approvals, or ties rules to skills; or its rules
 change in a way that stops an `allow` rule from running a command outside the sandbox.

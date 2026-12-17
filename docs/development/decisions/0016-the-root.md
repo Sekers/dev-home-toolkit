@@ -1,14 +1,17 @@
 # 0016: The root
 
-**Built:** yes.
+**Built:** yes, except: `internal/.state/`, and `templates/recommended-settings/`, which moves to
+`internal/shared/` ([0100: Kind first](0100-kind-first.md)).
 
 **Decision:** the root holds only what must be there, the scripts end users run by hand, and
 `development/`, everything for working on dev-home-toolkit. This page lists them, below, and
 AGENTS.md has the rule to ask before adding anything there. Machinery nobody runs directly lives
-under `internal/`: the generated files in `internal/.generated/`, the Python link in
-`internal/.python/`, and the scripts' code in `internal/shared/`. `development/` holds the
-development tools' settings, the tests, and what they write: `.venv`, caches, and the test
-sandboxes. Changed on 2026-10-21, 2026-10-22, and 2026-12-01.
+under `internal/`: the copies setup rebuilds from `templates/` in `internal/.generated/`, what
+setup and the sync keep between runs in `internal/.state/`, the Python link in
+`internal/.python/`, and the scripts' code in `internal/shared/`
+([0100: Kind first](0100-kind-first.md)). `development/` holds the development tools' settings,
+the tests, and what they write: `.venv`, caches, and the test sandboxes. Changed on 2026-10-21,
+2026-10-22, 2026-12-01, and 2026-12-02.
 
 **Why each item stays:**
 
@@ -34,7 +37,8 @@ sandboxes. Changed on 2026-10-21, 2026-10-22, and 2026-12-01.
   on every Windows account's PATH by default (aliases arrived in Windows 10 version 1709), and
   as `python3` on macOS and Linux. An entry point checks the Python version before anything
   else, so an older Python gets a message instead of a syntax error.
-- `templates/`: the repo's main content, what setup fills in and links into the agents.
+- `templates/`: the repo's main content: only what setup fills in and then writes or links
+  ([0100: Kind first](0100-kind-first.md)).
 - `internal/`: machinery nobody runs directly, kept out of the root.
 - `development/`: everything only developers use, and run (see below).
 - `docs/`: GitHub Pages, without a build workflow, publishes only from the root or `docs/`.
@@ -92,6 +96,8 @@ the test panel.
 - Development in `internal/development/`, as from 2026-10-21 to 2026-12-01: one folder fewer in
   the root, but `internal/` then held what people run, and an environment VS Code's search
   doesn't reach.
+- Development commands in the root, such as a task file or a `scripts/` folder, as pip, FastAPI,
+  and uv do: the root's commands are for end users (the developer, 2026-12-01).
 
 **Look again if:** dev-home-toolkit becomes a Python package, or a `--configure` switch means
 nobody edits `local-settings.json` by hand.

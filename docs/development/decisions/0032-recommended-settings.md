@@ -1,11 +1,11 @@
 # 0032: Recommended settings
 
-**Built:** yes.
+**Built:** yes, except: the list is still in `templates/recommended-settings/`.
 
 **Decision:** setup offers settings that dev-home-toolkit recommends for the agents, from a list in
-`templates/recommended-settings/recommended-settings.json`. Each entry has an id that is never
-reused, what it does, and the setting for each agent that has one, with any older form of it that
-the recommended value replaces. The first four are for Claude Code:
+`internal/shared/recommended-settings.json` ([0100: Kind first](0100-kind-first.md)). Each entry
+has an id that is never reused, what it does, and the setting for each agent that has one, with
+any older form of it that the recommended value replaces. The first four are for Claude Code:
 `"attribution": {"commit": "", "pr": "", "sessionUrl": false}` (id `attribution-off`), which leaves
 commits and pull requests without a line naming the agent or a link to the session;
 `"feedbackSurveyRate": 0` (id `feedback-survey-off`), which stops the
@@ -104,7 +104,8 @@ offer's words, keeping only the last copy of a setting written more than once, a
 about a change made after a yes), by the developer on 2026-10-28 (each value shown, with what it
 means, in columns; the menu's one row), by the developer on 2026-11-09 (idle compaction off), and
 by the developer on 2026-11-11 (the `NEW` line names each setting waiting, the menu's row counts
-each setting by its value, and attribution is written as its three parts).
+each setting by its value, and attribution is written as its three parts), and by the developer
+on 2026-12-02 (the list's folder).
 
 **Why:** these settings suit most people, but each changes the person's own file, so each needs
 their yes on each PC. Codex has neither of the first two: its commit and pull request attribution

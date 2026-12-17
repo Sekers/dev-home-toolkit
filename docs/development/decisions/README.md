@@ -122,3 +122,4 @@ file and link to the new one.
 - [0097: uv for the development environment](0097-uv-for-the-development-environment.md)
 - [0098: A website for the docs](0098-a-website-for-the-docs.md)
 - [0099: Showing what changed in dev-home](0099-showing-what-changed-in-dev-home.md)
+- [0100: Kind first](0100-kind-first.md)

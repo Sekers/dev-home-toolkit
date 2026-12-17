@@ -7,8 +7,9 @@ test for `knowledge/`, and the release step's lock on released lists.
 up, and a layout version for each part of dev-home, and tests catch a layout change made without
 one. It needs version numbers
 ([0060: The release data file](0060-the-release-data-file.md)).
-Decided by the developer on 2026-10-18, and changed on 2026-10-22 (setting names in the lists)
-and 2026-11-02 (cut handoff folders in the list).
+Decided by the developer on 2026-10-18, and changed on 2026-10-22 (setting names in the lists),
+2026-11-02 (cut handoff folders in the list), and 2026-12-17 (the update check's record in
+`internal/.state/`).
 
 - **The newest version** is a new field in `dev-home.json`, its name settled when building.
   `schemaVersion` doesn't change, since setup keeps keys it doesn't know there (`dev_home_text` in
@@ -25,7 +26,8 @@ and 2026-11-02 (cut handoff folders in the list).
   automatic updates are on. With them off, the update's line, whenever the waiting releases'
   `urgency` gives one, also names the version another PC runs. Once per newer version: after a
   check that reaches GitHub, the sync writes that version as `alreadyCheckedFor` in
-  `internal/.generated/update-check.json`, and a missing or unreadable file counts as no record.
+  `internal/.state/update-check.json` ([0100: Kind first](0100-kind-first.md)), and a missing or
+  unreadable file counts as no record.
   Both interval checks, for updates and for dev-home, keep using `.git/FETCH_HEAD`'s time, but a
   last fetch with no line for the upstream branch, only `not-for-merge` lines, doesn't count.
 - **Layout versions:** a `layoutVersions` field, such as `{ "rules": 1 }`, with a part added when

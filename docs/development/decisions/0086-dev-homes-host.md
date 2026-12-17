@@ -1,15 +1,17 @@
 # 0086: dev-home's host
 
-**Built:** yes.
+**Built:** yes, except: `internal/shared/hosts/` ([0100: Kind first](0100-kind-first.md)).
 
 **Decision:** dev-home works only on GitHub for now. dev-home-toolkit supports no other host for
 it, in code or in docs: no workaround, and no step by hand offered in place of setup. But
 dev-home-toolkit will need to support at least some of GitLab, Bitbucket, and Azure DevOps later,
 so every design weighs that need: build what's GitHub's own, such as a call to `gh`, so that
-another host can be added beside it without reworking what's built around it. How each host
-works, such as which program it needs, is decided when its support is built, not before. This
-covers dev-home itself only: projects on any host already have handoffs. Decided by the developer
-on 2026-10-29.
+another host can be added beside it without reworking what's built around it. GitHub's own code
+for dev-home goes in `internal/shared/hosts/github.py`, beside a table of hosts
+([0100: Kind first](0100-kind-first.md)). How each host works, such as which program it needs, is
+decided when its support is built, not before. This covers dev-home itself only: projects on any
+host already have handoffs. Decided by the developer on 2026-10-29, and changed on 2026-12-03
+(where GitHub's code goes).
 
 **Why:**
 
