@@ -1,12 +1,13 @@
 # 0100: Kind first
 
 **Built:** yes, except: Codex's command rules derived by setup, `recommended-settings.json` in
-`internal/shared/`, `internal/.state/`, `internal/shared/agents/`, and `internal/shared/hosts/`.
+`internal/shared/`, `internal/.last-written/`, `internal/shared/agents/`, and
+`internal/shared/hosts/`.
 
 **Decision:** the repo is organized kind first: each kind of thing has its folder, and inside a
 kind, a folder for each agent or skills folder appears only where that kind differs between
 them. Decided by the developer on 2026-12-01, 2026-12-02, and 2026-12-03, and changed on
-2026-12-17 (`update-check.json` joins the move).
+2026-12-17 (only `last-written/` leaves `internal/.generated/`).
 
 - The root holds what must be there, the scripts end users run by hand, and `development/`,
   everything only developers use and run ([0016: The root](0016-the-root.md)).
@@ -19,12 +20,15 @@ them. Decided by the developer on 2026-12-01, 2026-12-02, and 2026-12-03, and ch
 - `recommended-settings.json` moves to `internal/shared/`, beside `recommended_settings.py`,
   which reads it, as `setting-definitions.json` sits beside the code that reads it and
   [0060: The release data file](0060-the-release-data-file.md) puts `release.json`.
-- What setup and the sync keep between runs moves to `internal/.state/`: `last-written/`,
-  `skill-states.json`, `failed-pythons.json`, `new-dev-home.lock`, and `update-check.json`
-  ([0068: Versions and layouts in dev-home](0068-versions-and-layouts-in-dev-home.md)).
-  `internal/.generated/` then holds only copies setup rebuilds from `templates/`, as its name and
-  its README say, so deleting it is safe. Git ignores it, and the tests' sandbox copy leaves it
-  out by name, as both do `internal/.generated/`.
+- `last-written/`, setup's copy of what it last wrote into each file it owns in the agents'
+  folders and in dev-home ([0064: Each agent's rules file](0064-each-agents-rules-file.md)),
+  moves to `internal/.last-written/`: it's the one thing in `internal/.generated/` that setup can't
+  rebuild. Everything else stays there: the copies setup rebuilds from `templates/`, the records
+  it rewrites on every run, such as `skill-states.json`, the records it can lose for one more
+  check, `failed-pythons.json` and `update-check.json`, and the lock `new-dev-home.lock`. So
+  deleting `internal/.generated/` loses nothing for good, and its README says so. Git ignores
+  `internal/.last-written/`, and the tests' sandbox copy leaves it out by name, as both do
+  `internal/.generated/`.
 - Each agent's facts and code live in `internal/shared/agents/`: one table, with each agent's
   name, command form, the skills folders it reads and which one wins, its own folders, and its
   settings keys, which setup and the skill scripts read (the scripts through setup's record); and
@@ -76,9 +80,12 @@ them. Decided by the developer on 2026-12-01, 2026-12-02, and 2026-12-03, and ch
   in `setup.py`); and Codex's rules file goes to the Recycle Bin when it differs, in a home
   answered yes (`sync_agent_file` in `setup.py`), or stays as not setup's in one answered no
   (`remove_agent_file`). Read 2026-12-17. So a folder whose name promises it can be rebuilt can't
-  hold it. The other files there aren't copies of `templates/` either, so they go with it.
+  hold it. It moves alone, under the name the code and decisions 0054 and 0064 already give it:
+  the other files there cost at most one more check if they're lost, and setup rewrites
+  `skill-states.json` on every run (the developer, 2026-12-17).
 
-**Costs:** one more folder in `internal/`. The steps every agent goes through are designed from
+**Costs:** one more folder in `internal/`; a second file setup can't rebuild would need a folder
+of its own, or a shared one. The steps every agent goes through are designed from
 two built agents, though the docs of Gemini CLI, GitHub Copilot, Cursor, and OpenCode, read
 2026-12-03, lower the risk; those for hosts from one, kept to what GitHub does today.
 
@@ -89,8 +96,18 @@ two built agents, though the docs of Gemini CLI, GitHub Copilot, Cursor, and Ope
   first.
 - Keeping `recommended-settings.json` in `templates/`, with the things dev-home-toolkit ships to
   agents: it's declarations, not a file that's copied.
-- Keeping these files in `internal/.generated/` and correcting its README: the name would still
-  mislead people and agents into deleting it.
+- Keeping `last-written/` in `internal/.generated/` and correcting its README: the name would
+  still mislead people and agents into deleting it.
+- Moving everything that isn't a copy of a template, `last-written/`, `skill-states.json`,
+  `failed-pythons.json`, `new-dev-home.lock`, and `update-check.json`, to `internal/.state/`
+  (decided on 2026-12-02, replaced on 2026-12-17): "state" already names an answer that isn't a
+  plain value, a skill's state, and an issue's state on GitHub; and records setup rewrites on
+  every run, such as `skill-states.json`, would sit beside what it can't rebuild.
+- Moving what setup doesn't rewrite on every run, `last-written/`, `failed-pythons.json`,
+  `new-dev-home.lock`, and `update-check.json`, to a folder such as `internal/.kept/`: a new word,
+  for gains that come only if something deleted `internal/.generated/` during a clone on Linux or
+  macOS just as a second setup run started (Windows refuses to delete the lock file while it's
+  held), or if a second file setup can't rebuild comes along.
 - Growing the table of agents in `settings.py`, and leaving the code for each agent where it is
   until a third agent is built: adding one would mean edits throughout `setup.py`'s flow, and the
   code for what differs between agents would be built into today's spread, then reworked.

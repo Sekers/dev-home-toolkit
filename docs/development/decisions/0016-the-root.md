@@ -1,17 +1,18 @@
 # 0016: The root
 
-**Built:** yes, except: `internal/.state/`, and `templates/recommended-settings/`, which moves to
-`internal/shared/` ([0100: Kind first](0100-kind-first.md)).
+**Built:** yes, except: `internal/.last-written/`, and `templates/recommended-settings/`, which
+moves to `internal/shared/` ([0100: Kind first](0100-kind-first.md)).
 
 **Decision:** the root holds only what must be there, the scripts end users run by hand, and
 `development/`, everything for working on dev-home-toolkit. This page lists them, below, and
 AGENTS.md has the rule to ask before adding anything there. Machinery nobody runs directly lives
-under `internal/`: the copies setup rebuilds from `templates/` in `internal/.generated/`, what
-setup and the sync keep between runs in `internal/.state/`, the Python link in
-`internal/.python/`, and the scripts' code in `internal/shared/`
-([0100: Kind first](0100-kind-first.md)). `development/` holds the development tools' settings,
-the tests, and what they write: `.venv`, caches, and the test sandboxes. Changed on 2026-10-21,
-2026-10-22, 2026-12-01, and 2026-12-02.
+under `internal/`: what setup can rebuild or do without in `internal/.generated/`; its copy of
+what it last wrote into each file it owns in the agents' folders and in dev-home, in
+`internal/.last-written/`; the Python link in `internal/.python/`; and the scripts' code in
+`internal/shared/` ([0100: Kind first](0100-kind-first.md)).
+`development/` holds the development tools' settings, the tests, and what they write: `.venv`,
+caches, and the test sandboxes. Changed on 2026-10-21, 2026-10-22, 2026-12-01, 2026-12-02, and
+2026-12-17.
 
 **Why each item stays:**
 
