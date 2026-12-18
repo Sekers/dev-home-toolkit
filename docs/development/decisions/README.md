@@ -123,3 +123,4 @@ file and link to the new one.
 - [0098: A website for the docs](0098-a-website-for-the-docs.md)
 - [0099: Showing what changed in dev-home](0099-showing-what-changed-in-dev-home.md)
 - [0100: Kind first](0100-kind-first.md)
+- [0101: Research pages](0101-research-pages.md)

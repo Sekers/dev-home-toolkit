@@ -306,7 +306,7 @@ Everything beyond getting started is in the `docs/` folder:
 | Development | [Writing the docs](docs/development/writing-docs.md) | Where each page goes, and the rules for the README and `docs/`. |
 | Development | [A fresh agent's read](docs/development/fresh-agent-reads.md) | How to have a second agent, with no context, check a change. |
 | Development | [Glossary](docs/development/glossary.md) | The one word for each idea in dev-home-toolkit, and the words to avoid. |
-| Development | [Research](docs/development/research/README.md) | Investigations that decisions rest on: what was tested, how, when, and the results. |
+| Development | [Research](docs/development/research/README.md) | What decisions rest on: how outside programs, such as Claude Code and Codex, treat dev-home-toolkit, kept current, and tests of its own designs, with how and when each was checked. |
 
 ## Safety and privacy
 

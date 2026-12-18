@@ -129,3 +129,11 @@ as "both tools" for Claude Code and Codex.
   _Avoid_: ADR, decision record, record.
 - **Not built yet**: decided, but not in the code yet, as a decision's Built line says.\
   _Avoid_: planned, pending.
+- **Subject page**: a page in `docs/development/research/` on how an outside program, such as
+  Claude Code or Codex, treats dev-home-toolkit, kept current, each finding dated and labeled by
+  its evidence.\
+  _Avoid_: topic page; reference page, which is a page in `docs/reference/`.
+- **Investigation page**: a page in `docs/development/research/` on one test of
+  dev-home-toolkit's own designs, such as a fresh-agent test or a timing, saying what was tested,
+  how, when, and the results.\
+  _Avoid_: experiment page, study, report.
