@@ -12,10 +12,10 @@ project's own files can't hold. Handoffs live in the user's private repo, dev-ho
 `{{CONTENT_DIR}}`, never in the project itself. Run the commands below exactly as
 written. Claude Code and Codex both run them without asking. In Claude Code they're
 pre-approved, and Codex runs them outside its sandbox, where git and `gh` can use the user's
-sign-in. In both agents, `gh issue create` is the exception. It publishes outside dev-home, so
-Claude Code and Codex ask the user before running it. In Codex, request escalation for it. Keep
-double quotes, `$`, and backticks out of any text you fill in, such as a commit message or
-search words, because shells and Codex read them as syntax.
+sign-in. `gh issue create` is the one command this skill runs that isn't pre-approved, since it
+publishes outside dev-home: your agent product handles it as the user's permission settings say.
+In Codex, request escalation for it. Keep double quotes, `$`, and backticks out of any text you
+fill in, such as a commit message or search words, because shells and Codex read them as syntax.
 
 Sessions in other projects, and Codex, use dev-home at the same time, so a file there that you
 didn't change may be someone's work in progress. Run git in dev-home only through
