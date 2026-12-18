@@ -92,9 +92,10 @@ is your go-ahead. Some examples:
   to the issue. Skip leaves no trace, so the item comes up again only if a later session changes
   it. A reminder or a no marks the item, and the mark is committed and pushed; the question says
   so. No item is suggested twice in one session. Filing always shows you the draft and waits for
-  your yes, and then Claude Code or Codex itself asks too, unless you've allowed it
-  ([why](../reference/approvals.md#why-filing-an-issue-asks-first)). Issues work for projects on
-  GitHub, with `gh` signed in.
+  your yes. Then Claude Code or Codex checks the command as your permission mode says: it asks
+  you, or, in a mode that decides for you, such as Claude Code's auto mode, its own reviewer
+  decides ([how to always be asked](../reference/approvals.md#filing-an-issue)). Issues work for
+  projects on GitHub, with `gh` signed in.
 - **Security bugs come with a warning,** when they're suggested and when you file one: a public
   issue tells everyone about the hole before it's fixed, and GitHub's draft security advisories
   keep it private instead. A security bug is one that could let someone else read, change, or do

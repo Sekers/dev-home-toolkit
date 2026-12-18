@@ -114,11 +114,13 @@ AGENTS.md points here; its rules apply too.
   characters in paths. A test checks every command the skills, the operating rules, and the files
   in `templates/dev-home/` give.
 - Leave commands that publish outside dev-home, such as `gh issue create`, out of
-  `allowed-tools` and out of Codex's command rules, so both agents ask first, and have the skill
-  tell a Codex agent to request escalation for them
-  ([0094: Pre-approved commands](decisions/0094-pre-approved-commands.md)). Anyone can allow one
-  in their own settings or rules. [Commands that run without asking](../reference/approvals.md)
-  explains this to end users; keep it in step.
+  `allowed-tools` and out of Codex's command rules, so each end user's own permission mode
+  decides, whether that's a prompt or the agent product's own reviewer, and have the skill tell a
+  Codex agent to request escalation for them
+  ([0094: Pre-approved commands](decisions/0094-pre-approved-commands.md)). Never make one ask,
+  or run without asking, on the end user's behalf: anyone can do either in their own settings or
+  rules. [Commands that run without asking](../reference/approvals.md) explains this to end
+  users; keep it in step.
 - Pre-approve each script a skill runs by its path, alone and with any arguments, such as
   `Bash({{PYTHON}} -I {{TOOLKIT_DIR}}/sync.py)` and `Bash({{PYTHON}} -I {{TOOLKIT_DIR}}/sync.py *)`,
   never a command's whole text, so a change to a script's options changes no pre-approval

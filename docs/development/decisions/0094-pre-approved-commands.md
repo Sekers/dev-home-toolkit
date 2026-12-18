@@ -16,8 +16,8 @@ name, with any arguments, in Claude Code and in Codex, with no exceptions.
   so a path with spaces stays one word, and fills `{{SKILL_DIR}}` with the folder of the skill's
   copy that Codex reads. The file's comment for end users is fixed text in setup. An `allow` rule
   runs the command outside Codex's sandbox, as the end user, so git and `gh` can use their GitHub
-  sign-in. No skill pre-approves `gh issue create`, so it gets no rule, and Codex asks first, as
-  Claude Code does. A test checks the mapping.
+  sign-in. No skill pre-approves `gh issue create`, so it gets no rule, and each agent treats it as
+  the end user's own permission settings say. A test checks the mapping.
 - A Codex rule applies in every Codex session, not only while a skill runs: Codex has no way to
   tie one to a skill.
 - The yes to Codex approves the file, as it approves the change in each home's `config.toml`
@@ -35,13 +35,15 @@ name, with any arguments, in Claude Code and in Codex, with no exceptions.
   no, setup removes the file once the bin has any hand edit to it. A file of that name with other
   text, which setup has no copy of, isn't setup's, and stays.
 - The skills give Codex the same steps as Claude Code, so it syncs, commits, and pushes too. For
-  `gh issue create`, the handoff skill tells a Codex agent to request escalation, so Codex asks
-  the end user before running it outside the sandbox, rather than failing inside it first.
+  `gh issue create`, the handoff skill tells a Codex agent to request escalation, so Codex hands
+  it to whoever reviews requests in the end user's chosen mode, them or Codex's own reviewer,
+  rather than failing inside the sandbox first.
 - [Commands that run without asking](../../reference/approvals.md) explains all this to end
   users, with how the two agents differ.
 
 Decided by the developer on 2026-11-18. `gh issue create`'s exception confirmed by the developer
-on 2026-11-19. Changed by the developer on 2026-12-02 (setup derives the rules).
+on 2026-11-19. Changed by the developer on 2026-12-02 (setup derives the rules). Changed by the
+developer on 2026-12-17 (`gh issue create` follows each end user's permission mode).
 
 **Why:**
 
@@ -64,13 +66,17 @@ on 2026-11-19. Changed by the developer on 2026-12-02 (setup derives the rules).
   them, while Codex reads rules only when it starts. The scripts refuse options they don't have
   ([0017: Command-line options](0017-command-line-options.md)), so a rule reaches only what a
   script already does.
-- `gh issue create` asks first in both agents because it's the only command the skills run that
+- `gh issue create` gets no pre-approval because it's the only command the skills run that
   publishes: an issue is public at once, notifies the repo's watchers, can't really be taken
   back, and may be drafted from a private handoff. The handoff skill's yes to the exact draft is
-  enforced only by the agent; the agent product's own prompt holds even when the agent misreads a
-  reply, or is steered by text it has read, such as the issue comments an update quotes. It
-  costs one approval per issue, and an end user who doesn't want it can allow the command in
-  their own settings or rules.
+  enforced only by the agent. Without a pre-approval, the command goes through whatever check
+  the end user chose for their agent: a prompt, or in Claude Code's auto mode and Codex's
+  "Approve for me", the agent product's own reviewer, which judges it apart from the agent.
+  dev-home-toolkit doesn't override that choice either way (the developer, 2026-12-17):
+  pre-approving the command would skip the end user's prompt in a mode that asks, and forcing a
+  prompt would override a mode they chose to let a reviewer decide. The docs say what each mode
+  does, and how to be asked every time: an `ask` rule for the command in Claude Code, which auto
+  mode always honors, or "Ask for approval" in Codex.
 - One file in each Codex home, rewritten by setup like the rules file there: updates reach it the
   way they reach Claude Code's pre-approvals.
 - Derived, not written by hand: a hand-written file was a second copy of the skills'
@@ -145,6 +151,20 @@ on 2026-11-19. Changed by the developer on 2026-12-02 (setup derives the rules).
 - Deriving the rules in a development task, into a committed file: the task would have to know
   where setup puts each skill's copy, so that layout would live in two places, and it couldn't
   cover end users' own skills if they get pre-approvals.
+- Setup offering an `ask` rule for `gh issue create` as a recommended setting, so Claude Code
+  prompts even in auto mode: it has dev-home-toolkit try to change how the end user's chosen mode
+  treats the command, writes a permission into their settings for the first time, applies in
+  every Claude Code session, covers neither Codex's "Approve for me" nor agents added later, and
+  is ignored where an organization allows only managed rules.
+- A `PreToolUse` hook in the handoff skill's frontmatter that answers "ask": the same override
+  of the end user's mode.
+- The end user running `gh issue create` themselves, from a command the skill shows: a
+  terminal and pasted text for every issue, and the skill no longer files.
+- The skill telling the end user, at the draft's question, that their yes may be the last
+  check: they already expect their yes to file it, and an agent that misreads them, or has
+  been steered, wouldn't relay it reliably.
 
 **Look again if:** Codex lets a skill carry pre-approvals, or ties rules to skills; or its rules
-change in a way that stops an `allow` rule from running a command outside the sandbox.
+change in a way that stops an `allow` rule from running a command outside the sandbox; or an
+agent's default mode comes to prompt for commands that publish, or end users ask for
+dev-home-toolkit to require a prompt.
