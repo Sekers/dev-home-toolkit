@@ -171,8 +171,8 @@ Each area's rules are on a page of their own. Read the page before changing that
 
 ## Docs (README.md and docs/)
 
-- Research on this project goes in `docs/development/research/`, one page per investigation, and
-  [writing-docs.md](docs/development/writing-docs.md) says where the rest goes.
+- Research on this project goes in `docs/development/research/`, by subject or investigation, and
+  [writing-docs.md](docs/development/writing-docs.md) says which, and where the rest goes.
 - AGENTS.md holds only what every agent working here needs in every session: the rules, each
   with a short reason, and pointers to where more is explained. Keep it under 200 lines, the size
   Claude Code recommends for an instruction file. Everything else for developers goes in

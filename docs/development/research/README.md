@@ -1,7 +1,16 @@
 # Research
 
-One page per investigation, as [Writing the docs](../writing-docs.md) says. A decision links the
-research it rests on.
+Two kinds of page, as [Writing the docs](../writing-docs.md) says: subject pages, kept current, for
+how an outside program treats dev-home-toolkit, and investigation pages, for tests of its own
+designs. A decision links the research it rests on.
+
+## Subjects
+
+| Page | What's in it |
+| --- | --- |
+| [Agents' permission modes](agent-permission-modes.md) | How Claude Code's and Codex's permission modes, auto mode and "Approve for me" included, treat dev-home-toolkit's pre-approved scripts and `gh issue create`, with a test of an `ask` rule in auto mode. |
+
+## Investigations
 
 | Page | What's in it |
 | --- | --- |

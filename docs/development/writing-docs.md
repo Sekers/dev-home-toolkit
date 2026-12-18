@@ -12,10 +12,16 @@ apply too.
     - one page for each area's rules, such as `skills.md`, which AGENTS.md points to
     - `decisions/`: one file per design decision, numbered and named for its subject, in the
       format its [README](decisions/README.md) gives, which also lists them all
-    - `research/`: one page per investigation, saying what was tested, how, when, the results,
-      the limits, and when to redo it, listed in its [README](research/README.md). Data a page
-      cites sits beside it with the same name, such as `pylance-comparison.json`. Research can
-      come before any decision, and a decision cites the research it rests on.
+    - `research/`, listed in its [README](research/README.md), with any data a page cites beside
+      it under the same name, such as `pylance-comparison.json`. Research can come before any
+      decision, and a decision cites the research it rests on. It holds two kinds of page:
+      - a subject page for how an outside program, such as Claude Code, Codex, git, or Windows,
+        treats dev-home-toolkit, kept current: each finding carries its date, the versions, and
+        an evidence label as the knowledge skill's `filing-rules.md` defines them (Measured, From
+        documentation, From source, or Unverified), and where behavior differs by version, both
+        stay
+      - an investigation page for a test of dev-home-toolkit's own designs, saying what was
+        tested, how, when, the results, the limits, and when to redo it
 - `docs/` is for reading, and `development/` for running: a script that produces research data
   goes in `development/`, never in `docs/`.
 - The README links to a skill's page in `docs/skills/`, never to its `SKILL.md`: the page is

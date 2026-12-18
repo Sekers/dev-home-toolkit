@@ -76,7 +76,8 @@ developer on 2026-12-17 (`gh issue create` follows each end user's permission mo
   pre-approving the command would skip the end user's prompt in a mode that asks, and forcing a
   prompt would override a mode they chose to let a reviewer decide. The docs say what each mode
   does, and how to be asked every time: an `ask` rule for the command in Claude Code, which auto
-  mode always honors, or "Ask for approval" in Codex.
+  mode always honors, or "Ask for approval" in Codex
+  ([research](../research/agent-permission-modes.md)).
 - One file in each Codex home, rewritten by setup like the rules file there: updates reach it the
   way they reach Claude Code's pre-approvals.
 - Derived, not written by hand: a hand-written file was a second copy of the skills'
