@@ -21,18 +21,19 @@ In Codex, type `$think-it-through` in place of `/think-it-through`.
   for your claude.ai account from a copy without its `disable-model-invocation` and
   `argument-hint` lines, since claude.ai's upload rejects them.
 - **What you get back:** a line or two for each step the agent worked through, such as the
-  problem's causes, earlier decisions it rests on, where the project is going, the options, what
-  relies on what each option changes, the cases each was walked through, how each option's cons
-  could be removed or reduced, and the assumptions it checked. Then each option's gains and
-  costs, with "(assumed)" after any claim it hasn't checked, its recommendation and how close the
-  call is, what it checked, what's still unknown, and what would make the decision worth a fresh
-  look. It ends with one question.
+  problem's causes, earlier decisions it rests on, where the project is going and who uses it,
+  the options, what relies on what each option changes, who would use what each option adds, the
+  cases each was walked through, how each option's cons could be removed or reduced, and the
+  assumptions it checked. Then each option's gains and costs, with "(assumed)" after any claim it
+  hasn't checked, its recommendation and how close the call is, what it checked, what's still
+  unknown, and what would make the decision worth a fresh look. It ends with one question.
 - **What it guards against:** a fix chosen because it's small, an option ruled out for a con that
   could have been removed, a decision kept only because it was made, a design for today alone, a
   workaround in place of getting a bug fixed, a recommendation defended rather than corrected, a
   claim about code or a program the agent hasn't read, a test of something else taken as evidence,
-  a check put off whole when only part of it needs your OK, and a fix that's right for every
-  option dressed up as an option of its own.
+  a check put off whole when only part of it needs your OK, an option added because someone
+  might want it or to match an earlier choice, with nothing to show anyone needs it, and a fix
+  that's right for every option dressed up as an option of its own.
   When you ask about its recommendation, the agent answers, and changes it only for something it
   missed, saying what.
 - **`fresh` costs more.** 2 or 3 agents each look at the recommendation from one angle, without

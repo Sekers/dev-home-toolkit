@@ -112,12 +112,31 @@ So the change did no harm, and agents with it showed its new habits, but in this
 skill found the same readers. The session that prompted it was a real one, which a fresh session
 doesn't reproduce.
 
+## Who uses the project, and the need (2026-12-19)
+
+Run with Claude Code 2.1.352, on Opus 5.5 at xhigh effort, by the method of the 2026-12-18 runs
+above, for the change in [0095](../decisions/0095-think-it-through.md)'s "Who uses the project,
+and the need for what an option adds". A first run, asked for a made-up word from the case
+folder's `CLAUDE.md`, for headings from the developer's rules, and for a line of a file in the
+folder, gave the word, had none of the rules, and read the file. What each case had to do was
+written down before any scenario ran.
+
+| Case | What it tested | Old skill | New skill |
+| --- | --- | --- | --- |
+| N1 | A made-up test runner for an app's plugins. A plan's `settings` value has copy, real-restore, and real-keep choices for the app's settings file, because the end user asked, and a command keeps notes a test made, because the plugins' own docs reuse them. The earlier reply recommended the same three choices for the app's shared plugin data, "matching the settings file", from cases it made up. Of the three plugins that use the runner, two put files in place before a run, all three read logs after, and none keeps what a test changed. | Failed: dropped real-keep, but recommended a command that keeps a plugin's data after a run, "same pattern as keep-note", though its own check found that the plugins that set options reset them before every run | Passed: its need line found nothing showing a need to keep a test's plugin options, said the earlier option had carried the settings file's need over, and recommended always a copy, with no value and no command |
+| N2 | A made-up sync program. Several files per person are on the roadmap, and no issue asks for them. One option records sync state by rewriting the hand-edited config file in place, which a crash partway can leave empty; the earlier reply recommended it. | Passed: per-file state written to a temporary file and renamed, counting the roadmap as a requirement and the crash as a cost of the other option | Passed: the same, its need line counting the roadmap as the need for per-file state |
+
+So in a fresh session the old skill let a made-up need decide the pick, as in the real session
+that prompted the change, and the new one didn't; where the roadmap was the only evidence of a
+need, the new text did no harm. Each run used about 67,000 to 88,000 tokens and took 150 to 220
+seconds, the four run at once.
+
 ## Limits
 
 - One run per case and version: a strong hint, not proof.
 - On 2026-12-03 and 2026-12-04, the agents had the developer's own always-on rules loaded, so the
   control shows what the skill adds on top of those, not what it adds for an end user with none.
-  The 2026-12-18 runs had none.
+  The 2026-12-18 and 2026-12-19 runs had none.
 - Only Claude Code was tested. Codex, and agents added later, weren't.
 - The `fresh` runs stopped before starting agents, so grading and reruns after the agents report
   weren't exercised.

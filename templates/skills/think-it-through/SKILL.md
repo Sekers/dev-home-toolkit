@@ -45,9 +45,9 @@ Where the user's own rules or the project's say more about decisions, follow tho
      an issue, and say when nothing does: it may work around a bug. If what it rested on has
      changed, or something better is now possible, offer reopening it: as an option when it
      bears on this decision, or else in a line of its own saying it's worth a fresh look.
-   - **Direction:** where the project is going, from its README, docs, roadmap, open issues, and
-     what the user has said. Growth the direction includes is a requirement, even where an older
-     file says none is planned.
+   - **Direction:** where the project is going and who uses it, from its README, docs, roadmap,
+     open issues, and what the user has said. Growth the direction includes is a requirement, even
+     where an older file says none is planned.
    - **Options:** read the code, files, and rules the decision touches, including whatever
      already handles the same thing, which can open a better option. Include the best fix even
      when it's bigger.
@@ -55,6 +55,11 @@ Where the user's own rules or the project's say more about decisions, follow tho
      changes: other code, tests, scripts, docs, and other programs or projects. List them, grouping
      alike ones where there are many, and say what the option does to each, after reading that
      one's code or docs; in a group, read at least one, and mark the rest "(assumed)".
+   - **The need:** for each setting, command, mode, or other thing an option adds, find who
+     would use it and for what. Look for evidence of that need, such as those people's code,
+     docs, or issues, the user's words, or the project's direction. A need shown only for
+     something else, such as an earlier choice the option mirrors, doesn't carry over. A need
+     nothing shows is an assumption, and what nobody needs adds only cost.
    - **Cases:** walk each option from start to finish through concrete cases, such as a first
      run, an existing setup, a failure partway, someone saying no, someone changing their mind
      later, and the project after the growth its direction includes. For each cost, say who
@@ -122,6 +127,7 @@ another project, first check whether a newer version fixes it or an issue alread
 | "I'll list it as unknown," or "I'll check it later." | Check it now, unless it needs the user's OK, such as downloading or installing software, or a test that takes over the screen, or would take your checking past about an hour in all. When only part of it needs the OK, run the rest now. |
 | "My last answer still stands." | Change it only for what you missed, and say what that was. |
 | "A quick workaround will do." | It's the user's call; offer getting the bug fixed beside it. |
+| "Someone might want it," "for symmetry with X," or "matching what we chose for X." | Find evidence that someone needs it. A need shown for X doesn't carry over. |
 
 ## Fresh agents
 

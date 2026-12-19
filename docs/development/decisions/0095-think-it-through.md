@@ -12,11 +12,11 @@ agents with none of the conversation test the recommendation. Decided by the dev
   it on its own, and its description loads in no session. `argument-hint` shows `fresh` in Claude
   Code's `/` menu.
 - **The plain command** treats any earlier recommendation as one option among the others, works
-  through the decision step by step and shows a line for each step, including what relies on
-  what each option changes, checks its reply against a table of thoughts that skip a step, and
-  ends with each option's gains and costs, with "(assumed)" after each claim of fact it hasn't
-  checked, a recommendation, the Causes, Checked, Still unknown, and Worth revisiting lines, and
-  one question.
+  through the decision step by step and shows a line for each step, including who uses the
+  project, what relies on what each option changes, and who needs what each option adds, checks
+  its reply against a table of thoughts that skip a step, and ends with each option's gains and
+  costs, with "(assumed)" after each claim of fact it hasn't checked, a recommendation, the
+  Causes, Checked, Still unknown, and Worth revisiting lines, and one question.
 - **`fresh`** is the first word after the command. Before starting any agent, the skill writes
   down what would change its pick, and tells the end user how many agents, about how long, and
   their tokens, then starts them without asking: typing `fresh` is the go-ahead. When the words
@@ -101,10 +101,27 @@ agents with none of the conversation test the recommendation. Decided by the dev
   and Claude Code's `claude plugin eval` runs a plugin's own eval cases, three times each by
   default, against a run without the plugin. Dropping drafts took about 370 words out of the
   skill.
+- **Who uses the project, and the need for what an option adds** (added 2026-12-19): in a real
+  design session in another project, an agent following this skill recommended, three times, a
+  way to keep what a test changed: once in a typed run and twice in later replies in the skill's
+  format. It had carried a need the end user stated for one file over to a similar folder,
+  "matching the settings file", then to a command matching the shape of an earlier choice, and
+  it walked a case it made up, someone wanting to keep a setting a test changed, as if it
+  happened. Nobody needed it: when the end user asked whether anyone would, the docs of the
+  projects that use the one being designed showed none did. Earlier in that session, it counted
+  a cost for people who don't use the project, though its README says who does. No step asked who uses a project or whether anyone
+  needs what an option adds: the step for the people who use it asks only which option serves
+  them better, and the Assumptions step's claims of fact didn't catch a case the agent made up.
+  So the Direction step names who uses the project, a step asks for evidence of the need for
+  each thing an option adds, a need shown for something else doesn't carry over, and a table row
+  names the thoughts that bring one in. In a test
+  ([think-it-through tests](../research/think-it-through-tests.md)), the old skill made the same
+  miss in a fresh session, and the new one didn't; where only the roadmap showed a need, both
+  counted it.
 
 **Costs:**
 
-- About 2,100 words, read on each command, and only then.
+- About 2,200 words, read on each command, and only then.
 - A `fresh` run starts 2 or 3 agents, roughly 75,000 tokens each, on top of the session's.
 - `disable-model-invocation` and `argument-hint` are Claude Code's fields: each agent added later
   needs checking for what it does with them, as 0073 says for every skill.
@@ -156,7 +173,18 @@ agents with none of the conversation test the recommendation. Decided by the dev
   assumption whose answer could open a better option:** in the tests, agents without them did
   both.
 - **A list of kinds of assumption to check before replying:** the step for what relies on a
-  change and the Assumptions step's claims of fact cover them.
+  change and the Assumptions step's claims of fact cover them, apart from the need for what an
+  option adds, which got past them and has a step of its own (2026-12-19).
+- **Cases only from what's shown to happen, with a made-up case unable to decide the pick**
+  (2026-12-19): the cases the step names, such as a failure partway or someone changing their
+  mind, are ones nothing shows will happen but every option must handle, so an agent reading it
+  literally would mark them "(assumed)". It would also take one kind of claim off the path every
+  other unchecked claim takes: check it now, or ask whether to settle it first. The step for the
+  need covers the made-up cases seen.
+- **The table row alone, or the need named among the Assumptions step's examples**
+  (2026-12-19): the row comes after the reply has taken shape, and no wording in it catches
+  getting a project's users wrong; among the Assumptions step's examples, the need gets no line
+  of its own, so the end user can't see it was checked.
 - **Table rows for "I saw it in my test" and "this would break X":** step 1 caught the first in
   the real session, and the step for what relies on a change covers the second.
 - **Evidence beside every pro and con:** the run that ended the session's back-and-forth backed
@@ -175,3 +203,5 @@ agents with none of the conversation test the recommendation. Decided by the dev
 - agents still give one of the table's reasons in words it doesn't name
 - an agent still says how something that relies on a change behaves without reading it, or
   marks so many claims "(assumed)" that they get skimmed
+- an agent still lets a need nothing shows decide a pick, or turns down what a project's
+  direction needs as unneeded
