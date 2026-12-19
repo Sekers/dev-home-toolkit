@@ -12,9 +12,11 @@ Decided by the developer on 2026-12-03.
   it on its own, and its description loads in no session. `argument-hint` shows `fresh` in Claude
   Code's `/` menu.
 - **The plain command** treats any earlier recommendation as one option among the others, works
-  through the decision step by step and shows a line for each step, checks its reply against a
-  table of thoughts that skip a step, and ends with each option's gains and costs, a
-  recommendation, the Causes, Checked, Still unknown, and Worth revisiting lines, and one question.
+  through the decision step by step and shows a line for each step, including what relies on
+  what each option changes, checks its reply against a table of thoughts that skip a step, and
+  ends with each option's gains and costs, with "(assumed)" after each claim of fact it hasn't
+  checked, a recommendation, the Causes, Checked, Still unknown, and Worth revisiting lines, and
+  one question.
 - **`fresh`** is the first word after the command. Before starting any agent, the skill writes
   down what would count as passing, or what would change its pick, and tells the end user how
   many agents, about how long, and their tokens, then starts them without asking: typing `fresh`
@@ -72,10 +74,28 @@ Decided by the developer on 2026-12-03.
   words the skill and the decisions use elsewhere for a rejected option, so an agent could drop an
   earlier pick that was right. The tests couldn't show it: in each case with an earlier pick, that
   pick was wrong.
+- **What relies on a change, and evidence for each claim** (added 2026-12-18): in a real
+  session, an agent choosing which of two copies of a function a change should go into moved
+  its pick over four rounds, two of them typed runs of this skill, as each new check turned up
+  something it had missed. It said how a program that reads the function would behave without
+  reading that program, from a test that had made a different change; gave pros and cons with
+  nothing behind them; and put off a whole check when only part of it needed the end user's
+  OK. The run that ended it was the one where the agent told itself to list everything that
+  relies on the function and to back every claim. A fix in another program, right whichever
+  copy was picked, also became an option of its own, so the pick seemed to move when the change
+  didn't. So the steps search for what relies on each option's change and read it before saying
+  what the option does to it; the Assumptions step covers every claim of fact, and says a test
+  shows only what it did; the Checked line covers the checked claims the reply rests on, and an
+  unchecked one is marked "(assumed)"; only the part of a check that needs the OK waits; and a
+  fix right for every option, which leaves each option still needed, is a separate decision. A
+  typed run in the same session caught the claim from a different test through step 1, so no
+  table row was added for it. In a fresh-agent test
+  ([think-it-through tests](../research/think-it-through-tests.md)), it did no harm and agents
+  showed its new habits, but agents without it found the same readers of the changed code.
 
 **Costs:**
 
-- About 2,000 words, read on each command, and only then.
+- About 2,500 words, read on each command, and only then.
 - A `fresh` run starts 2 or 3 agents for a recommendation, and about 8 to 10 for a draft, plus
   reruns, roughly 75,000 tokens each, on top of the session's.
 - `disable-model-invocation` and `argument-hint` are Claude Code's fields: each agent added later
@@ -122,6 +142,15 @@ Decided by the developer on 2026-12-03.
 - **Steps to walk each option through every kind of thing it must handle, and to check an
   assumption whose answer could open a better option:** in the tests, agents without them did
   both.
+- **A list of kinds of assumption to check before replying:** the step for what relies on a
+  change and the Assumptions step's claims of fact cover them.
+- **Table rows for "I saw it in my test" and "this would break X":** step 1 caught the first in
+  the real session, and the step for what relies on a change covers the second.
+- **Evidence beside every pro and con:** the run that ended the session's back-and-forth backed
+  its claims through its Checked line, and marks on unchecked claims alone keep the pros and
+  cons readable. A claim that follows from an option's own design has nothing to check.
+- **A hook that checks each reply for the Causes, Checked, and Still unknown lines:** a script
+  can't tell a decision's question from a go-ahead, such as for a commit.
 
 **Look again if:**
 
@@ -131,3 +160,5 @@ Decided by the developer on 2026-12-03.
 - an agent added later reads `disable-model-invocation` or `argument-hint` differently
 - agents with the Cons step still miss an option that removing a con would have made the best
 - agents still give one of the table's reasons in words it doesn't name
+- an agent still says how something that relies on a change behaves without reading it, or
+  marks so many claims "(assumed)" that they get skimmed

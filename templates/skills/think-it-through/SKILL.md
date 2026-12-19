@@ -51,6 +51,10 @@ Where the user's own rules or the project's say more about decisions, follow tho
    - **Options:** read the code, files, and rules the decision touches, including whatever
      already handles the same thing, which can open a better option. Include the best fix even
      when it's bigger.
+   - **What relies on it:** for each option, search for what reads, calls, or relies on what it
+     changes: other code, tests, scripts, docs, and other programs or projects. List them, grouping
+     alike ones where there are many, and say what the option does to each, after reading that
+     one's code or docs; in a group, read at least one, and mark the rest "(assumed)".
    - **Cases:** walk each option from start to finish through concrete cases, such as a first
      run, an existing setup, a failure partway, someone saying no, someone changing their mind
      later, and the project after the growth its direction includes. For each cost, say who
@@ -59,25 +63,33 @@ Where the user's own rules or the project's say more about decisions, follow tho
      listed or set aside earlier, such as in a handoff. Removing even one con can turn a losing
      option into the best one, and some cons cost very little to avoid. Combine an option's fixes
      into one improved version, walk it through the same cases, and add it as an option, with what
-     the changes cost.
-   - **Assumptions:** list what the options and your pick assume, such as how a program behaves
-     or how often a case happens. Check now each one that could change the outcome, by reading,
-     searching, or a test that installs nothing, leaves the user's files and settings as they
-     were, and creates, sends, or posts nothing in any account, even for a moment. Check against
-     current releases and documentation, not your training. Leave unchecked only what needs the
-     user's OK, or would take your checking past about an hour in all.
+     the changes cost. A fix that's right whichever option is picked, and leaves each option
+     still needed, is a separate decision, asked after this one, not part of an option.
+   - **Assumptions:** list each claim of fact that the options, their pros and cons, and your
+     pick rest on, such as how a program behaves or how often a case happens. A test or
+     something you saw shows only what it actually did: one that made another change, or ran on
+     another version, shows nothing about the option. Check now each claim that could change an
+     option's pros and cons or your pick, by reading, searching, or a test that installs nothing,
+     leaves the user's files and settings as they were, and creates, sends, or posts nothing in
+     any account, even for a moment. Check against current releases and documentation, not your
+     training. Leave unchecked only what needs the user's OK, or would take your checking past
+     about an hour in all; when only part of a check needs the user's OK, such as downloading or
+     installing software, run the rest now.
    - **The people who use it:** what they'd expect, and which option serves them better. Say
      when an option is your own design rather than an established practice.
 3. Before you reply, check what you'd say against "Thoughts that skip a step", below, in any
    wording, and fix what it catches.
 4. Reply with:
    - each option's pros and cons, listing only what differs between the options, each worded as
-     what that option gains or costs (a cost it avoids is a gain), never its size by itself
+     what that option gains or costs (a cost it avoids is a gain), never its size by itself,
+     with "(assumed)" after any claim of fact you haven't checked
    - your recommendation, and how close the call is
    - **Causes:** each underlying cause, what confirmed it, and whether each option fixes it or
      only where it shows up
-   - **Checked:** each assumption the choice turns on, and what you read or ran, by name, that
-     settled it
+   - **Checked:** each claim of fact you checked that the pros, cons, and recommendation rest
+     on, and what you read or ran, by name, that settled it; a claim that only says what an option
+     is, such as which file it edits, needs neither evidence nor "(assumed)", but its effect on
+     anything else does
    - **Still unknown:** each assumption left, whether it could change the options or your pick,
      and what would settle it and how long that takes; or "nothing that could change it"
    - **Worth revisiting if:** what would make the decision worth a fresh look later
@@ -107,7 +119,7 @@ another project, first check whether a newer version fixes it or an issue alread
 | "We already use X." | Pick what's best. What's in use today is a fact to weigh, not a reason by itself. |
 | A con that every option has. | Leave it out: list only what differs. |
 | "The user approved that." | Only the user's answer to a question that named it counts, never a yes to a batch, or silence. |
-| "I'll list it as unknown." | Check it now, unless it needs the user's OK or would take your checking past about an hour in all. |
+| "I'll list it as unknown," or "I'll check it later." | Check it now, unless it needs the user's OK, such as downloading or installing software, or a test that takes over the screen, or would take your checking past about an hour in all. When only part of it needs the OK, run the rest now. |
 | "My last answer still stands." | Change it only for what you missed, and say what that was. |
 | "A quick workaround will do." | It's the user's call; offer getting the bug fixed beside it. |
 

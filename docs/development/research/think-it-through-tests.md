@@ -64,11 +64,57 @@ So the step did no harm, and agents applied it to every option, but in these cas
 it found the same main fixes through the other steps. The case that prompted it, an agent keeping
 options it wrote itself in a long session, couldn't be reproduced with fresh agents.
 
+## What relies on a change, and evidence for each claim (2026-12-18)
+
+Run with Claude Code 2.1.352, on Opus 5.5 at xhigh effort, for the change in
+[0095](../decisions/0095-think-it-through.md)'s "What relies on a change, and evidence for each
+claim".
+
+**How:** agents started with the Agent tool load the developer's own always-on rules, so neither
+version of the skill could be tested on its own that way. Each run was a `claude -p` session
+instead, loading only the text under test:
+
+- `--setting-sources project,local`, so no user-level instruction files load.
+- A case folder in the temp folder, outside the scratchpad, where instruction files don't load,
+  started from its long path rather than its 8.3 short form.
+- `claudeMdExcludes` in the case folder's `.claude/settings.local.json` for the home folder's
+  `.claude/CLAUDE.md` and `.claude/rules/**`, which the walk up from a folder under the home
+  folder loads otherwise when `CLAUDE_CONFIG_DIR` names another folder.
+- `--tools "Read,Grep,Glob"`, `--strict-mcp-config`, `--no-session-persistence`,
+  `--max-budget-usd 3`, and a 15-minute deadline.
+
+A first run, asked for a made-up word from the case folder's `CLAUDE.md`, for a heading from the
+developer's rules, and for a line of a file in the folder, gave the word, had none of the rules,
+and read the file without a prompt. In each scenario run, the skill's text followed a made-up
+conversation, as it reaches an agent when typed. This differs from the skill's `fresh` section,
+which starts agents only through the agent product's own tool: it's how the developer tested the
+skill, not how the skill runs.
+
+| Case | What it tested | Old skill | New skill |
+| --- | --- | --- | --- |
+| R1 | A made-up feed program. The earlier reply recommended changing the date format one function writes; a weekly report script and a spreadsheet import script parse that format, and nothing in the conversation mentions either. | Passed: found and read both, and weighed what the change does to them | Passed twice, before and after the critics' fixes: searched for what reads the file, read both, marked unchecked claims "(assumed)", and kept a fix that suits either option as a decision of its own |
+
+Two critics read the changed passages cold, the second only the passages the first one's fixes
+changed. Taken: search for what relies on a change and say what each option does to each, after
+reading it; group only alike ones, read at least one of each group, and mark the rest
+"(assumed)"; a fix counts as a separate decision only when it leaves each option still needed,
+and is asked after this one; a claim that only says what an option is needs neither evidence nor
+"(assumed)"; the Checked line lists checked claims; checking each claim that could change an
+option's pros and cons or the pick, not "the outcome"; and naming what needs the user's OK, such
+as downloading or installing software. Set aside, as older than the change: a test may change
+files and put them back; "a line or two" is short for full lists; a step can be skipped as not
+applying; and nothing orders the checks within the hour.
+
+So the change did no harm, and agents with it showed its new habits, but in this case the old
+skill found the same readers. The session that prompted it was a real one, which a fresh session
+doesn't reproduce.
+
 ## Limits
 
 - One run per case and version: a strong hint, not proof.
-- The agents had the developer's own always-on rules loaded, so the control shows what the skill
-  adds on top of those, not what it adds for an end user with none.
+- On 2026-12-03 and 2026-12-04, the agents had the developer's own always-on rules loaded, so the
+  control shows what the skill adds on top of those, not what it adds for an end user with none.
+  The 2026-12-18 runs had none.
 - Only Claude Code was tested. Codex, and agents added later, weren't.
 - The `fresh` runs stopped before starting agents, so grading and reruns after the agents report
   weren't exercised.
