@@ -184,18 +184,10 @@ Each area's rules are on a page of their own. Read the page before changing that
 
 ## Testing
 
-- Before proposing a commit, run these four, from this repo's root:
-
-  ```text
-  uv run --directory development pytest
-  uv run --directory development ruff check --config pyproject.toml ..
-  uv run --directory development ruff format --check --config pyproject.toml ..
-  uv run --directory development mypy
-  ```
-
-  A commit that changes only `README.md` or pages under `docs/` needs only the docs tests,
-  `uv run --directory development pytest tests/test_docs.py`
-  ([why](docs/development/testing.md)).
+- Before proposing a commit, run `uv run --directory development python which_checks.py` from
+  this repo's root, then each command it prints, from there too: the four checks (pytest, ruff's
+  check and format check, and mypy), or for a change only to the docs or to skills' prose, the
+  tests that can catch it ([why](docs/development/testing.md)).
 
 - Test only through the tests, which run a copy of this repo in a sandbox. This folder may be
   someone's live setup: running its scripts against a test dev-home rewrites

@@ -1,6 +1,6 @@
 # For people changing dev-home-toolkit only. Users never install anything from here: the scripts
 # use only Python's standard library. Paths here are relative to this folder, and the tools run
-# from it: AGENTS.md's "Testing" section has the commands.
+# from it: which_checks.py prints the commands, as AGENTS.md's "Testing" section says.
 
 [project]
 name = "dev-home-toolkit"
@@ -17,7 +17,8 @@ python-downloads = "never"
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
-pythonpath = ["tests"]
+# The tests import their helpers from tests/, and which_checks.py from here.
+pythonpath = ["tests", "."]
 # Each group of tests that shares a sandbox runs in one worker, and the groups run in parallel.
 addopts = ["-n", "auto", "--dist", "loadgroup"]
 
@@ -41,7 +42,7 @@ shared = ["../internal/shared/", "*/toolkit/internal/shared/"]
 [tool.ruff]
 line-length = 100
 target-version = "py312"
-src = ["tests", "../templates/shared-skill-scripts"]
+src = [".", "tests", "../templates/shared-skill-scripts"]
 # The tests' sandboxes hold copies of this repo.
 extend-exclude = [".test-sandbox"]
 
@@ -54,6 +55,7 @@ ignore = ["PTH100"]
 strict = true
 python_version = "3.12"
 files = [
+    "which_checks.py",
     "tests",
     "../templates/shared-skill-scripts",
     "../templates/skills",
@@ -62,7 +64,7 @@ files = [
     "../sync.py",
     "../update.py",
 ]
-mypy_path = "tests"
+mypy_path = "tests,."
 explicit_package_bases = true
 
 [dependency-groups]

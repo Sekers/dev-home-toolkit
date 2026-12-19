@@ -9,9 +9,9 @@ under `internal/`: what setup can rebuild or do without in `internal/.generated/
 what it last wrote into each file it owns in the agents' folders and in dev-home, in
 `internal/.last-written/`; the Python link in `internal/.python/`; and the scripts' code in
 `internal/shared/` ([0100: Kind first](0100-kind-first.md)).
-`development/` holds the development tools' settings, the tests, and what they write: `.venv`,
-caches, and the test sandboxes. Changed on 2026-10-21, 2026-10-22, 2026-12-01, 2026-12-02, and
-2026-12-17.
+`development/` holds the development tools' settings, the tests, the script that picks the checks
+a change needs, and what they write: `.venv`, caches, and the test sandboxes. Changed on
+2026-10-21, 2026-10-22, 2026-12-01, 2026-12-02, 2026-12-17, and 2026-12-19.
 
 **Why each item stays:**
 

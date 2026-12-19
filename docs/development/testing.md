@@ -1,7 +1,7 @@
 # Testing
 
-How the tests work, and the rules for writing them. AGENTS.md has the four checks to run before
-proposing a commit, and points here; its rules apply too.
+How the tests work, and the rules for writing them. AGENTS.md says how to pick the checks to run
+before proposing a commit, and points here; its rules apply too.
 
 - uv installs the development tools pinned in `development/pyproject.toml` and
   `uv.lock`, for development only: people who use dev-home-toolkit never need them. They run from
@@ -13,10 +13,20 @@ proposing a commit, and points here; its rules apply too.
   share `helpers.py`. `conftest.py` gives every test process the environment the scripts get
   in the sandbox, for the tests that run the scripts' code in that process, and checks after
   each worker's tests that nothing in the real profile points into a sandbox.
-- Only `test_docs.py` reads `README.md` and the pages under `docs/`, and ruff and mypy check only
-  Python, so a commit that changes only those files runs `test_docs.py` alone, as AGENTS.md says:
-  seconds instead of minutes. Keep it that way: put any new test that reads them in
-  `test_docs.py`.
+- `development/which_checks.py` picks the checks a change needs from what changed since the last
+  commit, so a change that can't affect most tests skips them: seconds instead of minutes.
+  - Only `test_docs.py` reads `README.md` and the pages under `docs/`, and ruff and mypy check
+    only Python, so a change only to those runs `test_docs.py` alone.
+  - Of a skill's `SKILL.md`, setup and the skill scripts act only on its frontmatter, its
+    placeholders, and its text in backticks, copying the rest as it is, and the tests of setup
+    and sync check only those. So a change only to the rest of skills'
+    `SKILL.md` files, their prose, with or without the docs, runs `test_docs.py`, which checks
+    their links and words, and `test_skill_scripts.py`, some of whose tests check sentences in
+    them word for word.
+  - Anything else, even another file in a skill's folder, runs the four checks.
+
+  Keep it that way: put any new test that reads the docs in `test_docs.py`, and any that checks a
+  skill's prose in one of those two files.
 - The tests never run the scripts in this folder. They copy the repo into
   `development/.test-sandbox/` (git ignores it), leaving out `development/`
   and what's set up for this PC, and run the copy, whose `local-settings.json` sets

@@ -14,7 +14,8 @@ points here; its rules apply too.
   [skills.md](skills.md)). Git ignores both.
 
 Everything only people changing dev-home-toolkit use is in `development/`, in the root: the
-development tools' settings (`pyproject.toml`, `uv.lock`), the tests, and what they write there,
+development tools' settings (`pyproject.toml`, `uv.lock`), the tests, `which_checks.py`, which
+picks the checks a change needs ([testing.md](testing.md)), and what the tests write there,
 such as `.venv/`, their caches, and the tests' `.test-sandbox/`
 ([0016: The root](decisions/0016-the-root.md)).
 
