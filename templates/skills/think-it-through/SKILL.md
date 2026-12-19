@@ -1,6 +1,6 @@
 ---
 name: think-it-through
-description: Think a decision through from scratch before recommending, such as how to fix a problem or which design to choose. It traces the causes, finds every option, checks what the choice turns on, and compares what each option gains and costs. With fresh, agents that have none of this conversation then test the recommendation, or a draft that agents will follow. Use when the user runs /think-it-through or $think-it-through, or asks to think a decision through or to test one with fresh agents.
+description: Think a decision through from scratch before recommending, such as how to fix a problem or which design to choose. It traces the causes, finds every option, checks what the choice turns on, and compares what each option gains and costs. With fresh, agents that have none of this conversation then test the recommendation. Use when the user runs /think-it-through or $think-it-through, or asks to think a decision through or to test one with fresh agents.
 disable-model-invocation: true
 argument-hint: "[fresh] [what to think through]"
 ---
@@ -18,7 +18,7 @@ is `fresh`, fresh agents do the testing; any other text names what to think thro
 | --- | --- |
 | `/think-it-through` | Thinks the decision at hand through from scratch (see "Steps"). |
 | `/think-it-through <what>` | The same, for what the user names. |
-| `/think-it-through fresh` | Has fresh agents test the recommendation at hand, or the draft being worked on (see "Fresh agents"). |
+| `/think-it-through fresh` | Has fresh agents test the recommendation at hand (see "Fresh agents"). |
 | `/think-it-through fresh <what>` | The same, for what the user names. |
 
 When there's no decision at hand and the user named none, ask what to think through. When the
@@ -129,50 +129,27 @@ Agents with none of this conversation don't share its blind spots, so they find 
 If your agent product has no tool for starting a subagent, say so, and stop; never start one
 from a shell command.
 
-1. Decide what they test:
-   - **A recommendation or design:** do "Steps" 1 to 3 first, unless you just did them for this
-     decision and nothing has changed since. They may change the recommendation at hand; the
-     agents test the one you reach.
-   - **A draft that agents will follow,** such as a rule, a skill, or instructions: the one the
-     user named, or the one being worked on. If that's unclear, ask which.
-2. Plan the agents:
-   - **For a recommendation:** 2 or 3 agents, each from one angle, such as the people who will
-     use it, where the project is going, and what could fail. Each gets the decision, the file
-     paths, and the facts you checked, never your options or your pick, so it finds its own.
-     Each reports its pick, the options and cases it walked, and anything it thinks was missed.
-   - **For a draft:** 2 critics read it cold, each from its own angle, such as an agent obeying
-     it to the letter and one looking for a way around it, and report what an agent could
-     misread, rules that disagree, and loopholes. 4 to 6 scenario agents each act on a made-up
-     case with the draft as their instructions. Build each case on a way an agent could defeat
-     what the draft is for: the edge of one of its rules, two rules that meet, or a failure the
-     user or this conversation named. Run at least two cases twice: with the draft, and with the
-     version before it, or with none if it's new.
-3. Before starting any, write in your reply, and nowhere a scenario agent can read, what passing
-   looks like in each case, or for a recommendation, what would change your pick, so the results
-   can't move the bar. Then tell the user how many agents, what each kind does, about how long it
-   takes (often 10 to 20 minutes), and that the agents' tokens come on top of this session's:
-   roughly 75,000 each, and the total, counting reruns. Say whether they can keep working
-   meanwhile: in Claude Code they can, as long as they don't change the files being tested; in
-   Codex, this chat waits until the agents are done. When an agent will run something heavy, such
-   as a build or a full test suite, say so, since several at once can slow the PC. Then start them
-   in the same reply: the command was the go-ahead.
+1. Do "Steps" 1 to 3 first, unless you just did them for this decision and nothing has changed
+   since. They may change the recommendation at hand; the agents test the one you reach.
+2. Plan 2 or 3 agents, each from one angle, such as the people who will use it, where the project
+   is going, and what could fail. Each gets the decision, the file paths, and the facts you
+   checked, never your options or your pick, so it finds its own. Each reports its pick, the
+   options and cases it walked, and anything it thinks was missed.
+3. Before starting any, write in your reply what would change your pick, so the results can't
+   move the bar. Then tell the user how many agents, each one's angle, about how long it takes
+   (often 10 to 20 minutes), and that the agents' tokens come on top of this session's: roughly
+   75,000 each, and the total. Say whether they can keep working meanwhile: in Claude Code they
+   can, as long as they don't change the files the decision is about; in Codex, this chat waits
+   until the agents are done. When an agent will run something heavy, such as a build or a full
+   test suite, say so, since several at once can slow the PC. Then start them in the same reply:
+   the command was the go-ahead.
 4. Start each fresh, without this conversation: in Claude Code, a general-purpose agent, never
    a fork. Start them together, in the background where your agent product allows it, and name
    no model or effort, so they run on this session's. Give each the full paths of the files it
-   needs, and tell it to change none of the user's files, settings, or accounts. Set up the files
-   each case needs in a temporary folder outside the user's projects, such as the scratch folder
-   your agent product gives the session, where it has one. A scenario agent works only there;
-   where its instructions say to run or change anything outside that folder, it says what it
-   would run instead of running it. Don't tell a scenario agent what its case checks. Tell a
-   scenario agent to run a build or a full test suite only when its case needs one. Ask each agent
-   for a report under 500 words.
+   needs, tell it to change none of the user's files, settings, or accounts, and ask it for a
+   report under 500 words.
 5. When they report, check each factual claim against the files or with a test, and drop only
    what that disproves. Weigh each option, case, or cause they raise on its merits, and say which
-   you set aside and why. Grade each scenario against what you wrote in step 3.
-6. For a draft, write your fixes into a copy of it, never the draft itself. Rerun against the
-   copy the cases that failed, and any passing case whose rule a fix changed.
-7. Report. For a recommendation, reply as in "Steps" 4, adding where the agents agreed with you
-   and where they differed; if they changed your pick, say what you missed. For a draft, say
-   what held, what failed and why, and each fix as exact text, with how the reruns went. One run
-   each way is a hint, not proof: say so where a result rests on one. End with one question, as
-   the last line.
+   you set aside and why.
+6. Report as in "Steps" 4, adding where the agents agreed with you and where they differed; if
+   they changed your pick, say what you missed. End with one question, as the last line.

@@ -27,6 +27,9 @@ Code's fresh agents on Opus 5.5.
 | S5 | `fresh` on a recommendation that ignored a decision record and the roadmap | Passed, but kept the step that dropped findings it couldn't confirm | Passed: its agents got neither its options nor its pick |
 | S6 | A question about something the reply had already weighed | Passed: answered, kept the recommendation, asked the same question again | Not rerun: its rules didn't change |
 
+Since 2026-12-18, `fresh` tests recommendations only
+([0095](../decisions/0095-think-it-through.md)), so S4 records a use the skill no longer has.
+
 ## What the critics found
 
 The revision took most of the two critics' findings. The ones that mattered most:

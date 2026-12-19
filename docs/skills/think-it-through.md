@@ -2,15 +2,14 @@
 
 These make your agent think a decision through properly before recommending: how to fix a
 problem, which design to choose, or which way to go. With `fresh`, agents that have none of your
-conversation test the recommendation, or a draft that agents will follow, such as a rule or a
-skill. The exact steps agents follow are in the skill itself:
+conversation test the recommendation. The exact steps agents follow are in the skill itself:
 [`SKILL.md`](../../templates/skills/think-it-through/SKILL.md).
 
 | Command | What it does |
 | --- | --- |
 | `/think-it-through` | Thinks the decision at hand through from scratch, weighing any earlier recommendation as one option among the others, and ends with one question for you. |
 | `/think-it-through <what>` | The same, for what you name. |
-| `/think-it-through fresh` | Has fresh agents test the recommendation at hand, or the draft being worked on. |
+| `/think-it-through fresh` | Has fresh agents test the recommendation at hand. |
 | `/think-it-through fresh <what>` | The same, for what you name. |
 
 In Codex, type `$think-it-through` in place of `/think-it-through`.
@@ -36,13 +35,15 @@ In Codex, type `$think-it-through` in place of `/think-it-through`.
   option dressed up as an option of its own.
   When you ask about its recommendation, the agent answers, and changes it only for something it
   missed, saying what.
-- **`fresh` costs more.** For a recommendation, 2 or 3 agents each look at it from one angle,
-  without the first agent's options or pick. For a draft, 2 critics read it cold, and 4 to 6
-  agents act on made-up cases, some of them both with and without the draft. Before starting,
-  the agent writes down what would count as passing, or what would change its pick, and tells
-  you how many agents it's starting, about how long they'll take (often 10 to 20 minutes), and
-  how many tokens they'll use on top of your session's: roughly 75,000 each. Then it starts
-  them: typing `fresh` is your go-ahead. In Claude Code you can keep working meanwhile, as long
-  as you don't change the files being tested; in Codex, the chat waits until they're done.
+- **`fresh` costs more.** 2 or 3 agents each look at the recommendation from one angle, without
+  the first agent's options or pick. Before starting, the agent writes down what would change
+  its pick, and tells you how many agents it's starting, about how long they'll take (often 10
+  to 20 minutes), and how many tokens they'll use on top of your session's: roughly 75,000 each.
+  Then it starts them: typing `fresh` is your go-ahead. In Claude Code you can keep working
+  meanwhile, as long as you don't change the files the decision is about; in Codex, the chat
+  waits until they're done.
+- **It doesn't test drafts** of skills, rules, or other instructions. For a skill, Anthropic's
+  `skill-creator` runs test cases with and without the skill and grades the results, and Claude
+  Code's `claude plugin eval` runs a plugin's own eval cases against a run without the plugin.
 - **Your own rules still apply.** Where your rules or the project's say more about decisions,
   the agent follows those too.

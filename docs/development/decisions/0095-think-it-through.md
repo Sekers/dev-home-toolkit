@@ -4,8 +4,8 @@
 
 **Decision:** dev-home-toolkit ships a recommended skill, `think-it-through`, that an end user
 types to have the agent think a decision through before recommending, and, with `fresh`, to have
-agents with none of the conversation test a recommendation or a draft that agents will follow.
-Decided by the developer on 2026-12-03.
+agents with none of the conversation test the recommendation. Decided by the developer on
+2026-12-03; `fresh` stopped testing drafts on 2026-12-18.
 
 - **Only when typed:** `disable-model-invocation: true` for Claude Code, and an
   `agents/openai.yaml` with `allow_implicit_invocation: false` for Codex, so neither agent starts
@@ -18,10 +18,9 @@ Decided by the developer on 2026-12-03.
   checked, a recommendation, the Causes, Checked, Still unknown, and Worth revisiting lines, and
   one question.
 - **`fresh`** is the first word after the command. Before starting any agent, the skill writes
-  down what would count as passing, or what would change its pick, and tells the end user how
-  many agents, about how long, and their tokens, then starts them without asking: typing `fresh`
-  is the go-ahead. When the words after `fresh` could start a subject, such as "fresh install",
-  it asks which was meant.
+  down what would change its pick, and tells the end user how many agents, about how long, and
+  their tokens, then starts them without asking: typing `fresh` is the go-ahead. When the words
+  after `fresh` could start a subject, such as "fresh install", it asks which was meant.
 - **Skills' frontmatter** may hold a field an agent documents for its own use, where a skill
   needs it and no other agent reads that field differently, beside `name`, `description`, and
   `allowed-tools`: in [skills.md](../skills.md) for dev-home-toolkit's skills, and in
@@ -92,12 +91,21 @@ Decided by the developer on 2026-12-03.
   table row was added for it. In a fresh-agent test
   ([think-it-through tests](../research/think-it-through-tests.md)), it did no harm and agents
   showed its new habits, but agents without it found the same readers of the changed code.
+- **`fresh` tests recommendations only** (changed 2026-12-18): it also tested drafts that agents
+  follow, such as a rule or a skill, with critics and scenario agents. That was beyond what the
+  developer meant the skill for, and none of the developer's sessions checked had used it. The
+  two jobs also need opposite things: a recommendation is tested with the end user's own rules
+  loaded, since they apply to it, while a draft of something shared needs them left out, since
+  the people who use it don't have them. Skills have better-established tests: Anthropic's
+  `skill-creator` runs a skill's test cases with and without the skill and grades the results,
+  and Claude Code's `claude plugin eval` runs a plugin's own eval cases, three times each by
+  default, against a run without the plugin. Dropping drafts took about 370 words out of the
+  skill.
 
 **Costs:**
 
-- About 2,500 words, read on each command, and only then.
-- A `fresh` run starts 2 or 3 agents for a recommendation, and about 8 to 10 for a draft, plus
-  reruns, roughly 75,000 tokens each, on top of the session's.
+- About 2,100 words, read on each command, and only then.
+- A `fresh` run starts 2 or 3 agents, roughly 75,000 tokens each, on top of the session's.
 - `disable-model-invocation` and `argument-hint` are Claude Code's fields: each agent added later
   needs checking for what it does with them, as 0073 says for every skill.
 - claude.ai's upload, the way to use a skill in Cowork and cloud sessions, rejects
@@ -118,6 +126,12 @@ Decided by the developer on 2026-12-03.
   - `cold`, `clean`, `panel`, `peers`, `vet`, `challenge`: words people wouldn't reach for, or
     that read as "start over".
 - **A separate `/stress-test` skill:** the developer chose one skill.
+- **Keeping draft testing in `fresh`, or moving it into a skill of its own** (2026-12-18): it
+  tested what the developer didn't mean the skill for, and a skill of its own would be built and
+  tested for a plan weaker, for skills, than `claude plugin eval` and `skill-creator`. Whether
+  the planned rules skill tests rule drafts is still to decide.
+- **A second `fresh` word that keeps the end user's rules out of a test** (2026-12-18): only a
+  draft of something shared needs that, and `fresh` no longer tests drafts.
 - **A go-ahead before each `fresh` run:** only needed while a chat's "think it through fresh"
   could start it, which typed-only rules out.
 - **Letting agents start it on their own:** its description would load in every session in both
