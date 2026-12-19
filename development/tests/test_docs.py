@@ -1,10 +1,11 @@
 """README.md, docs/, and the rest of the repo's text, read without running anything: links,
 headings, the pages for skills, and the words for the developer."""
 
+import os
 import re
 from pathlib import Path
 
-from helpers import REPO_ROOT
+from helpers import REPO_ROOT, make_junction, write_text
 from which_checks import FOUR_CHECKS
 
 DOCS = REPO_ROOT / "docs"
@@ -285,17 +286,23 @@ def test_the_readme_links_to_each_skills_page_never_its_skill_file() -> None:
     assert [f for f in from_readme if f.endswith("/SKILL.md")] == []
 
 
-def written_files() -> list[Path]:
+def written_files(root: Path = REPO_ROOT) -> list[Path]:
     """Every Markdown and Python file in the repo, leaving out what git, the development tools,
-    and setup make."""
+    and setup make. It walks into none of their folders and follows no link or junction, so the
+    tests' sandboxes, and the Python installs their junctions point to, add nothing to its time."""
     made = {".git", ".venv", ".test-sandbox", ".generated", ".python", "__pycache__"}
-    return sorted(
-        path
-        for pattern in ("*.md", "*.py")
-        for path in REPO_ROOT.rglob(pattern)
-        if not made.intersection(path.relative_to(REPO_ROOT).parts)
-        and not any(part.endswith("_cache") for part in path.parts)
-    )
+    found: list[Path] = []
+    for folder, folders, files in os.walk(root):
+        folders[:] = [
+            name
+            for name in folders
+            if name not in made
+            and not name.endswith("_cache")
+            and not Path(folder, name).is_symlink()
+            and not Path(folder, name).is_junction()
+        ]
+        found += [Path(folder, name) for name in files if name.lower().endswith((".md", ".py"))]
+    return sorted(found)
 
 
 # The names for the developer that AGENTS.md's "Who's who" section rules out, so that every other
@@ -303,6 +310,27 @@ def written_files() -> list[Path]:
 OTHER_NAMES = re.compile(
     r"\b(?:the|its)\s+(?:author|maintainers?)\b|\bperson\s+you\s+work\s+for\b", re.IGNORECASE
 )
+
+
+def test_the_written_files_leave_out_what_programs_make_and_where_junctions_lead(
+    tmp_path: Path,
+) -> None:
+    root = tmp_path / "repo"
+    for path in ("README.md", "docs/page.md", "internal/shared/setup.py", "notes.txt"):
+        write_text(root / path, "kept\n")
+    for path in (
+        ".venv/Lib/site.py",
+        "development/.test-sandbox/py-setup-0/toolkit/README.md",
+        "development/.ruff_cache/notes.md",
+        "templates/shared-skill-scripts/__pycache__/facts.py",
+    ):
+        write_text(root / path, "made\n")
+    # A junction, as each sandbox has to a Python install, leads to files that aren't the repo's.
+    elsewhere = tmp_path / "python-install"
+    write_text(elsewhere / "Lib" / "os.py", "not the repo's\n")
+    make_junction(root / "internal" / "python-link", elsewhere)
+    found = sorted(path.relative_to(root).as_posix() for path in written_files(root))
+    assert found == ["README.md", "docs/page.md", "internal/shared/setup.py"]
 
 
 def test_no_file_calls_the_developer_anything_but_the_developer() -> None:
