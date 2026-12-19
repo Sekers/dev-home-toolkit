@@ -124,3 +124,4 @@ file and link to the new one.
 - [0099: Showing what changed in dev-home](0099-showing-what-changed-in-dev-home.md)
 - [0100: Kind first](0100-kind-first.md)
 - [0101: Research pages](0101-research-pages.md)
+- [0102: A skill for testing drafts](0102-a-skill-for-testing-drafts.md)

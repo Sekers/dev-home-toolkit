@@ -126,10 +126,9 @@ agents with none of the conversation test the recommendation. Decided by the dev
   - `cold`, `clean`, `panel`, `peers`, `vet`, `challenge`: words people wouldn't reach for, or
     that read as "start over".
 - **A separate `/stress-test` skill:** the developer chose one skill.
-- **Keeping draft testing in `fresh`, or moving it into a skill of its own** (2026-12-18): it
-  tested what the developer didn't mean the skill for, and a skill of its own would be built and
-  tested for a plan weaker, for skills, than `claude plugin eval` and `skill-creator`. Whether
-  the planned rules skill tests rule drafts is still to decide.
+- **Keeping draft testing in `fresh`** (2026-12-18): it tested what the developer didn't mean the
+  skill for. Testing drafts of skills, rules, and other instructions gets a skill of its own
+  instead ([0102: A skill for testing drafts](0102-a-skill-for-testing-drafts.md)).
 - **A second `fresh` word that keeps the end user's rules out of a test** (2026-12-18): only a
   draft of something shared needs that, and `fresh` no longer tests drafts.
 - **A go-ahead before each `fresh` run:** only needed while a chat's "think it through fresh"
