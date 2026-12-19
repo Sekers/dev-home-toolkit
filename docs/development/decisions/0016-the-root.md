@@ -1,7 +1,6 @@
 # 0016: The root
 
-**Built:** yes, except: `internal/.last-written/`, and `templates/recommended-settings/`, which
-moves to `internal/shared/` ([0100: Kind first](0100-kind-first.md)).
+**Built:** yes, except: `internal/.last-written/` ([0100: Kind first](0100-kind-first.md)).
 
 **Decision:** the root holds only what must be there, the scripts end users run by hand, and
 `development/`, everything for working on dev-home-toolkit. This page lists them, below, and

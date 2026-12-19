@@ -1,6 +1,6 @@
 # 0032: Recommended settings
 
-**Built:** yes, except: the list is still in `templates/recommended-settings/`.
+**Built:** yes.
 
 **Decision:** setup offers settings that dev-home-toolkit recommends for the agents, from a list in
 `internal/shared/recommended-settings.json` ([0100: Kind first](0100-kind-first.md)). Each entry

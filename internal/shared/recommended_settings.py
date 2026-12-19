@@ -1,6 +1,5 @@
 """The settings dev-home-toolkit recommends for the agents, which setup offers in each folder set
-up, from templates/recommended-settings/recommended-settings.json (decision 0032, "Recommended
-settings").
+up, from recommended-settings.json beside this file (decision 0032, "Recommended settings").
 
 Each entry, by an id that's never reused, has a summary, one line saying what it does, with no
 period at the end, as a skill's summary has none (decision 0072), since setup's question and the
@@ -23,12 +22,7 @@ from typing import Any
 
 from .settings import SUMMARY_LIMIT
 
-CATALOG_PATH = (
-    Path(__file__).parent.parent.parent
-    / "templates"
-    / "recommended-settings"
-    / "recommended-settings.json"
-)
+CATALOG_PATH = Path(__file__).parent / "recommended-settings.json"
 ENTRY_FIELDS = ("summary",)
 # Each agent that can have a recommended setting, by its group in local-settings.json.
 AGENT_GROUPS = ("claudeCode",)

@@ -1,8 +1,7 @@
 # 0100: Kind first
 
-**Built:** yes, except: Codex's command rules derived by setup, `recommended-settings.json` in
-`internal/shared/`, `internal/.last-written/`, `internal/shared/agents/`, and
-`internal/shared/hosts/`.
+**Built:** yes, except: Codex's command rules derived by setup, `internal/.last-written/`,
+`internal/shared/agents/`, and `internal/shared/hosts/`.
 
 **Decision:** the repo is organized kind first: each kind of thing has its folder, and inside a
 kind, a folder for each agent or skills folder appears only where that kind differs between

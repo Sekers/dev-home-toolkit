@@ -235,7 +235,7 @@ def write_text(path: Path, text: str) -> None:
 
 def recommended_list() -> dict[str, Any]:
     """The settings dev-home-toolkit recommends, by their ids, as the list in this repo has them."""
-    path = REPO_ROOT / "templates" / "recommended-settings" / "recommended-settings.json"
+    path = REPO_ROOT / "internal" / "shared" / "recommended-settings.json"
     entries: dict[str, Any] = json.loads(path.read_text(encoding="utf-8"))["recommendedSettings"]
     return entries
 

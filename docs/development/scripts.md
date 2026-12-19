@@ -37,8 +37,10 @@ such as `.venv/`, their caches, and the tests' `.test-sandbox/`
   `settings_files.py`, `claude_settings.py`, `codex_config.py`, `configure.py`
   (`--configure`'s menu and assignments), `recycle_bin.py` (sending dropped text to the Recycle
   Bin), `rules.py` (reading dev-home's `rules/` and joining it into each agent's rules), and
-  `recommended_settings.py` (reading the list of recommended settings, in
-  `templates/recommended-settings/`). They
+  `recommended_settings.py` (reading `recommended-settings.json`, beside it, which lists the
+  settings dev-home-toolkit recommends for the agents; the module's docstring describes the
+  file's fields, and a test checks every rule the module knows:
+  [0032: Recommended settings](decisions/0032-recommended-settings.md)). They
   write UTF-8, read git's output as UTF-8, and find
   a program such as git by its full path in `PATH`, never in the current folder. Put anything
   the scripts would otherwise each copy there.
