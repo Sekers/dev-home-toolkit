@@ -4,9 +4,11 @@
 
 **Decision:** a handoff keeps a long item's details in a further file beside `HANDOFF.md`, so a
 session reads them only when its work needs them. The rules are in the handoff skill's
-`further-files.md`, which `update`, `audit`, and `issue` read; a plain `/handoff` doesn't. They hold
-for every handoff. Decided by the developer on 2026-10-30 (further files, from their idea of
-2026-10-16) and 2026-11-07 (what moves, the summary, the pointer, and the layout).
+`update-audit-issue.md`, which `update`, `audit`, and `issue` read; a plain `/handoff` doesn't
+([0104: The handoff skill's steps file](0104-the-handoff-skills-steps-file.md)). They hold for
+every handoff. Decided by the developer on 2026-10-30 (further files, from their idea of
+2026-10-16) and 2026-11-07 (what moves, the summary, the pointer, and the layout), and changed on
+2026-12-19 (the file the rules are in).
 
 - **What moves.** An item in any section but the State line, Next up, and Check results
   ([0090](0090-what-the-state-line-holds.md)) moves once it passes about 100 words. It leaves a

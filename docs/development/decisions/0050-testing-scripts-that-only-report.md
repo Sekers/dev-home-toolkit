@@ -21,7 +21,8 @@ read. The tests check both scripts in two layers.
    reference, as in `map(Path.unlink, files)`. Any mention of `open`, `exec`, `getattr`, and
    the like fails, not only a call. Each script may
    start only its own programs, `facts.py` git and `issue_status.py` git and `gh`, each through
-   one function: `run_git`, with a command in `GIT_READS`, and `run_gh`, as
+   one function: `run_git`, with a command in `GIT_READS` and no `--output` option, which makes
+   `git log` and `git rev-list` write a file, and `run_gh`, as
    `gh api graphql -f query=<the query>`, so the query is in the command, never in a file.
    Adding a name to a list is a safety change, and its commit says so.
 2. Watching the runs. Every run of either script as a process of its own, through the tests'

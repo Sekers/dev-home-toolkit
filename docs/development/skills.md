@@ -39,8 +39,8 @@ AGENTS.md points here; its rules apply too.
   - `{{PYTHON}}`: `internal/.python/python.exe` in this repo's folder, the Python the scripts
     run with. `internal/.python/` is a junction setup makes to a Python 3.12 or later, so the
     path is short, has no spaces, and is the same on every PC.
-  - `{{SKILL_STAMP}}`: the skill's stamp, `s` and a fingerprint of its `SKILL.md` (skills only).
-    See "Skills" below.
+  - `{{SKILL_STAMP}}`: the skill's stamp, `s` and a fingerprint of its `SKILL.md` and its other
+    Markdown files (skills only). See "Skills" below.
 - `templates/skills/` and `templates/shared-skill-scripts/` are filled in on every setup run and
   written to `internal/.generated/`, at the same paths. The skills there are what gets linked into
   the agents, and the skills run the shared scripts from there. `templates/operating-rules/` is
@@ -91,9 +91,12 @@ AGENTS.md points here; its rules apply too.
   `{{CONTENT_DIR}}`.
 - Run a shared script as `{{PYTHON}} -I {{SHARED_SKILL_SCRIPTS_DIR}}/<script>.py`, followed by
   `--skill <the skill's name> --stamp {{SKILL_STAMP}}` and its own arguments. Setup stamps each
-  skill with a fingerprint of its `SKILL.md`, and the script compares the stamp it's given with
-  the one on disk, so a session following steps that have changed since it loaded them is told
-  to stop. Every skill command that syncs starts with `prepare.py`. Tests check all of this.
+  skill with a fingerprint of its `SKILL.md` and its other Markdown files, the text agents read,
+  and the script compares the stamp it's given with the one on disk, so a session following
+  steps that have changed since it loaded or read them is told to stop. A skill's steps that an
+  agent reads once per session, such as the handoff skill's `update-audit-issue.md`, belong in
+  a Markdown file for that reason. Every skill command that syncs starts with `prepare.py`.
+  Tests check all of this.
 - Run a script in the skill's own folder as `{{PYTHON}} -I {{SKILL_DIR}}/<script>.py`. It takes
   no stamp when it runs only after the skill's start-up command, which has just checked it.
   The shared scripts' rules for code apply to it too: Python 3.12 or later, the standard library

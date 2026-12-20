@@ -82,6 +82,15 @@ worktree, on git 2.54.0 and `gh` 2.101.0.
   merged branch, where a check of each branch against its upstream would flag all 22.
 - In a throwaway clone, a commit on a worktree's detached HEAD showed in
   `git log --all --exclude=refs/stash --not --remotes`, and not with `--branches`.
+- That order doesn't leave out the stash, found while building the check (2026-12-19):
+  `--exclude` applies only to the next `--all`, `--branches`, `--tags`, `--remotes`, or `--glob`
+  (git's `git-log` documentation), here `--remotes`, so in a throwaway repo a stash's two commits
+  showed as on no remote. With `--exclude=refs/stash --all --not --remotes`, they didn't.
+- `--source` names a ref that reaches each commit: a branch as `refs/heads/<name>`, a tag as
+  `refs/tags/<name>`, the session's own worktree's HEAD as `HEAD`, the main checkout's, from
+  another worktree, as `main-worktree/HEAD`, and another worktree's as
+  `worktrees/<id>/HEAD`. git picks which ref, so a tag on a branch's commit can stand for the
+  branch.
 - `git status --porcelain=v2 --branch` in the other worktree printed no upstream line, so a flag
   for a branch with no upstream would fire there on every update, though all its commits are on
   `main`.

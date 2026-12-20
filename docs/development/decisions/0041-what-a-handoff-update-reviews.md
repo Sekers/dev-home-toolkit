@@ -16,8 +16,11 @@ one the session doesn't remember making: the update fixes the items it finished 
 looking in the project's git history when a commit's subject doesn't say enough or there are more
 than the ten `facts.py` lists. After committing, apart from the session's own list, it says which
 items each commit changed, in one line for those that changed none. A decision found only in a
-commit the session doesn't remember isn't recorded as the session's without asking. Changed on
-2026-12-05 (commits the session doesn't remember) and 2026-12-15 (decisions not built yet).
+commit the session doesn't remember isn't recorded as the session's without asking. Then, before
+its first question, it lists what a new session won't have
+([0103: What a new session won't have](0103-what-a-new-session-wont-have.md)). Changed on
+2026-12-05 (commits the session doesn't remember), 2026-12-15 (decisions not built yet), and
+2026-12-19 (what a new session won't have).
 
 **Why:** the update's steps went through the handoff's own sections, so something a session did
 that no item mentioned had no step looking for it. Two updates in one session missed the same

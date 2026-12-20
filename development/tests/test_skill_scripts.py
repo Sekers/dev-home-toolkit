@@ -121,6 +121,8 @@ CHANGES = [
     "subprocess.run(['git', 'fetch'])",
     "run_git('fetch', 'origin')",
     "run_git('remote', 'add', 'x', 'y')",
+    "run_git('rev-list', '--output=x', 'HEAD')",
+    "run_git('--no-optional-locks', 'log', '--output=x')",
     "os.environ['X'] = '1'",
     "os.environ.update(X='1')",
     "ctypes.windll.kernel32.DeleteFileW('x')",
@@ -247,6 +249,11 @@ def test_a_script_may_start_only_its_own_programs() -> None:
         (["/usr/bin/git", "remote", "get-url", "origin"], {"git"}, True),
         (["git", "remote", "add", "x", "y"], {"git"}, False),
         (["git", "status"], {"git"}, False),
+        (["git", "--no-optional-locks", "status", "--porcelain=v2"], {"git"}, True),
+        (["git", "--no-optional-locks", "log", "--all"], {"git"}, True),
+        (["git", "--no-optional-locks", "commit", "-m", "x"], {"git"}, False),
+        (["git", "--no-optional-locks", "log", "--output=x"], {"git"}, False),
+        (["git", "rev-list", "--output", "x", "HEAD"], {"git"}, False),
         (["gh", "api", "graphql", "-f", "query=query { viewer { login } }"], {"git", "gh"}, True),
         (["gh", "api", "graphql", "-f", "query=mutation { closeIssue }"], {"git", "gh"}, False),
         (["gh", "issue", "close", "1"], {"git", "gh"}, False),
@@ -261,6 +268,11 @@ def test_a_script_may_start_only_its_own_programs() -> None:
         "git remote read",
         "git remote add",
         "git status",
+        "git status with no optional locks",
+        "git log with no optional locks",
+        "git commit with no optional locks",
+        "git log writing a file",
+        "git rev-list writing a file",
         "gh query",
         "gh mutation",
         "gh issue close",
@@ -322,11 +334,13 @@ def test_each_entry_point_runs_the_module_of_its_own_name(entry: Path) -> None:
 def test_each_skill_pre_approves_each_script_it_runs_by_name_for_both_tools(skill: Path) -> None:
     # By the script's path, alone and with any arguments, so a change to a script's options
     # changes no pre-approval (decision 0094). And nothing else: no command's whole text, and no
-    # script the skill doesn't run, so a skill that runs none pre-approves none.
+    # script the skill doesn't run, so a skill that runs none pre-approves none. The commands may
+    # be in any of the skill's files, as the handoff skill's update steps are.
     text = (skill / "SKILL.md").read_text(encoding="utf-8")
     allowed = re.search(r'^allowed-tools:\s*"(.*)"\s*$', text, re.MULTILINE)
     approvals = re.findall(r"(Bash|PowerShell)\(([^)]*)\)", allowed.group(1) if allowed else "")
-    commands = re.findall(r"`(\{\{PYTHON\}\}\s+-I\s[^`]*)`", text)
+    steps = "\n".join(f.read_text(encoding="utf-8") for f in sorted(skill.rglob("*.md")))
+    commands = re.findall(r"`(\{\{PYTHON\}\}\s+-I\s[^`]*)`", steps)
     scripts = {" ".join(command.split()[:3]) for command in commands}
     expected = {
         (tool, script + ending)
@@ -559,10 +573,35 @@ def test_the_dev_home_skill_changes_settings_only_through_setup() -> None:
 
 
 def test_the_handoff_skill_checks_issue_links_with_its_script_alone() -> None:
-    # One gh request for every link, in place of a gh issue view for each.
-    text = (SKILLS / "handoff" / "SKILL.md").read_text(encoding="utf-8")
-    assert "`{{PYTHON}} -I {{SKILL_DIR}}/issue_status.py`" in text
-    assert "gh issue view" not in text
+    # One gh request for every link, in place of a gh issue view for each. The update steps that
+    # run it are in update-audit-issue.md.
+    folder = SKILLS / "handoff"
+    steps = (folder / "update-audit-issue.md").read_text(encoding="utf-8")
+    assert "`{{PYTHON}} -I {{SKILL_DIR}}/issue_status.py`" in steps
+    assert all("gh issue view" not in f.read_text(encoding="utf-8") for f in folder.glob("*.md"))
+
+
+def test_the_handoff_skill_adds_only_topics_facts_has_and_points_to_its_steps_file() -> None:
+    # Changing the handoff step 1 adds the local-work topic to Read step 2's command for update
+    # and audit (decision 0103), and step 3 says when to read the steps file, which a read reuses
+    # until a RELOAD (decision 0104).
+    folder = SKILLS / "handoff"
+    words = " ".join((folder / "SKILL.md").read_text(encoding="utf-8").split())
+    added = re.search(
+        r"For `update` and `audit`, add `([a-z -]+)` to the end of step 2's command\.", words
+    )
+    assert added, "Changing the handoff step 1 no longer says which topics to add"
+    tree = parse(SCRIPTS / "facts.py")
+    topics = next(
+        ast.literal_eval(node.value)
+        for node in tree.body
+        if isinstance(node, ast.Assign) and getattr(node.targets[0], "id", "") == "TOPICS"
+    )
+    assert added.group(1).split() == ["local-work"]
+    assert set(added.group(1).split()) <= set(topics)
+    assert "also read all of `{{SKILL_DIR}}/update-audit-issue.md` in the same turn" in words
+    assert "no `RELOAD` line has come since that read" in words
+    assert (folder / "update-audit-issue.md").is_file()
 
 
 @pytest.mark.parametrize("script", python_files(), ids=repo_path)

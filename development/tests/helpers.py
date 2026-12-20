@@ -39,7 +39,7 @@ from typing import Any
 import pytest
 
 import layouts
-from read_only_launcher import DLL_CALLS, FAILED, GIT_READS, PROGRAMS
+from read_only_launcher import DLL_CALLS, FAILED, GIT_READS, GIT_WRITING_OPTION, PROGRAMS
 
 # This file is in development/tests/, two folders below the repo's root.
 REPO_ROOT = Path(__file__).resolve().parents[2]
@@ -669,8 +669,10 @@ def run_while_asking(
 def skill_command(box: Sandbox, skill: str, script: str) -> str:
     """The command a sandbox's generated skill gives for a script, word for word: one of the
     shared scripts, or one in the skill's own folder. A skill may give the same command more than
-    once, but never two different ones for the same script."""
-    text = (box.generated / "skills" / skill / "SKILL.md").read_text(encoding="utf-8")
+    once, but never two different ones for the same script. The command may be in any of the
+    skill's files, as the handoff skill's update steps are."""
+    files = sorted((box.generated / "skills" / skill).glob("*.md"))
+    text = "\n".join(f.read_text(encoding="utf-8") for f in files)
     python = box.python.as_posix()
     folders = (box.generated / "shared-skill-scripts", box.generated / "skills" / skill)
     paths = "|".join(re.escape((folder / script).as_posix()) for folder in folders)
@@ -775,6 +777,8 @@ REPORTING_NAMES = {
     "socket": {"gethostname"},
     "subprocess": {"run", "DEVNULL", "TimeoutExpired"},
     "sys": {"argv", "exit", "modules", "platform", "stderr", "stdout", "version_info"},
+    # Threads that run git calls at once; the launcher still checks each program they start.
+    "threading": {"Thread"},
     "types": {"ModuleType"},
     "typing": {"Any"},
     "urllib.parse": {"quote", "unquote"},
@@ -906,7 +910,12 @@ def is_changing_call(node: ast.Call, runner: str | None, modules: Collection[str
         return not (runner == "run_git" or (runner == "run_gh" and runs_gh_graphql(node)))
     if name == "run_git":
         words = [str(a.value) for a in node.args[:2] if isinstance(a, ast.Constant)]
-        return not ({words[0] if words else "", " ".join(words)} & GIT_READS)
+        writes = any(
+            str(a.value).startswith(GIT_WRITING_OPTION)
+            for a in node.args
+            if isinstance(a, ast.Constant)
+        )
+        return writes or not ({words[0] if words else "", " ".join(words)} & GIT_READS)
     if name.startswith("importlib") and not name.startswith("importlib.util."):
         # What importlib.util offers is checked against REPORTING_NAMES.
         return True

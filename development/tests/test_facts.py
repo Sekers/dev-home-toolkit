@@ -1156,6 +1156,124 @@ def test_the_decisions_topic_says_where_each_drafts_file_stands(box: Sandbox) ->
 
 
 # ---------------------------------------------------------------------------------------------
+# The local-work topic (decision 0103).
+
+
+def slashes(path: Path) -> str:
+    return str(path).replace("\\", "/")
+
+
+def pushed_repo(box: Sandbox, name: str) -> Path:
+    """A project repo whose origin is a bare repo beside it, with main pushed, so its
+    remote-tracking branch has every commit made so far."""
+    origin = box.root / f"{name} origin.git"
+    git("init", "--quiet", "--bare", "-b", "main", str(origin))
+    repo = new_repo(box, name, origin=str(origin))
+    git("-C", str(repo), "push", "--quiet", "origin", "main")
+    return repo
+
+
+def test_the_local_work_topic_with_nothing_only_this_pc_has(box: Sandbox) -> None:
+    repo = pushed_repo(box, "Pushed Work")
+    result = facts(box, repo, "local-work")
+    assert result.lines == ["uncommitted: none", "stashes: 0", "unpushed: 0"], str(result)
+
+
+def test_the_local_work_topic_names_what_only_this_pc_has_in_every_worktree(
+    box: Sandbox,
+) -> None:
+    repo = pushed_repo(box, "Local Work")
+    write_text(repo / "tracked.txt", "one\n")
+    git("-C", str(repo), "add", "tracked.txt")
+    git("-C", str(repo), "commit", "--quiet", "-m", "test: tracked")
+    git("-C", str(repo), "push", "--quiet", "origin", "main")
+    # A stash, whose commits no remote has, though no commit of the work's is in them.
+    write_text(repo / "tracked.txt", "stashed\n")
+    git("-C", str(repo), "stash", "--quiet")
+    write_text(repo / "tracked.txt", "changed\n")
+    # A branch in a worktree of its own, with a commit and an untracked file.
+    feature = box.root / "Local Work feature"
+    git("-C", str(repo), "worktree", "add", "--quiet", "-b", "feature", str(feature))
+    git("-C", str(feature), "commit", "--quiet", "--allow-empty", "-m", "test: feature work")
+    write_text(feature / "new.txt", "new\n")
+    # A commit on a worktree's detached HEAD, which no branch has.
+    detached = box.root / "Local Work detached"
+    git("-C", str(repo), "worktree", "add", "--quiet", "--detach", str(detached))
+    git("-C", str(detached), "commit", "--quiet", "--allow-empty", "-m", "test: detached work")
+    # A worktree whose folder is gone, which git still lists until it's pruned.
+    gone = box.root / "Local Work gone"
+    git("-C", str(repo), "worktree", "add", "--quiet", "--detach", str(gone))
+    shutil.rmtree(gone)
+
+    detached_head = f"{short_head(detached)} (HEAD of {slashes(detached)})"
+    detached_commit = f"unpushed-commit: {detached_head}: test: detached work"
+    feature_commit = f"unpushed-commit: {short_head(feature)} (feature): test: feature work"
+    result = facts(box, repo, "local-work")
+    assert result.code == 0, str(result)
+    assert result.lines[:4] == [
+        f"uncommitted: {slashes(repo)} (main): 1 file",
+        f"uncommitted: {slashes(feature)} (feature): 1 file",
+        "stashes: 1",
+        "unpushed: 2",
+    ], str(result)
+    assert sorted(result.lines[4:]) == sorted([detached_commit, feature_commit]), str(result)
+
+    # From another worktree, the session's own comes first, and its HEAD is named the same.
+    result = facts(box, detached, "local-work")
+    assert result.lines[:3] == [
+        f"uncommitted: {slashes(repo)} (main): 1 file",
+        f"uncommitted: {slashes(feature)} (feature): 1 file",
+        "stashes: 1",
+    ], str(result)
+    assert detached_commit in result.lines, str(result)
+
+    # A commit on the main checkout's detached HEAD, seen from another worktree.
+    git("-C", str(repo), "switch", "--quiet", "--detach")
+    git("-C", str(repo), "commit", "--quiet", "--allow-empty", "-m", "test: main detached")
+    main = short_head(repo)
+    result = facts(box, feature, "local-work")
+    assert result.lines[0] == f"uncommitted: {slashes(feature)} (feature): 1 file", str(result)
+    assert f"uncommitted: {slashes(repo)} (detached at {main}): 1 file" in result.lines
+    assert result.facts["unpushed"] == "3", str(result)
+    expected = f"unpushed-commit: {main} (HEAD of {slashes(repo)}): test: main detached"
+    assert expected in result.lines, str(result)
+
+
+def test_the_local_work_topic_lists_at_most_ten_commits_no_remote_has(box: Sandbox) -> None:
+    # With no remote, every commit counts, so git is asked for only as many as are listed.
+    repo = new_repo(box, "No Remote", commits=tuple(f"commit {n}" for n in range(12)))
+    result = facts(box, repo, "local-work")
+    assert result.lines[:3] == ["uncommitted: none", "stashes: 0", "unpushed: more than 10"]
+    listed = result.lines[3:]
+    assert len(listed) == 10, str(result)
+    assert listed[0] == f"unpushed-commit: {short_head(repo)} (main): test: commit 11"
+
+
+def test_the_local_work_topic_outside_git_and_where_git_cant_read_a_worktree(
+    box: Sandbox,
+) -> None:
+    folder = box.root / "Plain Folder For Local Work"
+    folder.mkdir()
+    result = facts(box, folder, "local-work")
+    expected = ["uncommitted: none: this isn't a git checkout", "stashes: 0", "unpushed: 0"]
+    assert result.lines == expected, str(result)
+
+    # A worktree whose .git file points nowhere: that worktree can't be told, and the rest prints.
+    repo = pushed_repo(box, "Broken Worktree")
+    broken = box.root / "Broken Worktree linked"
+    git("-C", str(repo), "worktree", "add", "--quiet", "--detach", str(broken))
+    # Git marks the file hidden, and Windows won't open a hidden file to write it over.
+    (broken / ".git").unlink()
+    write_text(broken / ".git", f"gitdir: {slashes(box.root / 'nowhere')}\n")
+    result = facts(box, repo, "handoff", "local-work")
+    assert result.code == 0, str(result)
+    assert result.has_line(rf"^uncommitted: {re.escape(slashes(broken))}: can't tell: git: ")
+    assert result.facts["stashes"] == "0", str(result)
+    assert result.facts["unpushed"] == "0", str(result)
+    assert result.facts["service"] == "pcs", str(result)
+
+
+# ---------------------------------------------------------------------------------------------
 # The skill's stamp, and the options.
 
 

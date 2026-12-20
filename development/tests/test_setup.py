@@ -919,24 +919,33 @@ def test_a_second_run_changes_nothing_and_prints_nothing_else(box: Sandbox) -> N
     assert [line for line in result.lines if not line.startswith("TEST")] == [], str(result)
 
 
-def test_a_skills_stamp_follows_its_skill_file_only(box: Sandbox) -> None:
+def test_a_skills_stamp_follows_its_markdown_files_only(box: Sandbox) -> None:
+    # The text agents read: SKILL.md, and the skill's other Markdown files, such as the steps for
+    # update, audit, and issue, which a session reuses until a RELOAD (decision 0104). A script
+    # or a settings file isn't read as steps.
     folder = box.toolkit / "templates" / "skills" / "handoff"
-    skill, template = folder / "SKILL.md", folder / "template.md"
-    skill_bytes, template_bytes = skill.read_bytes(), template.read_bytes()
+    skill, steps = folder / "SKILL.md", folder / "update-audit-issue.md"
+    script = folder / "issue_status.py"
+    files = (skill, steps, script)
+    originals = {path: path.read_bytes() for path in files}
     stamp = stamps(box, "handoff")
     try:
-        append(template, "- A line added to the template.")
+        append(script, "# A comment added to the script.")
         setup(box)
-        after_template = stamps(box, "handoff")
+        after_script = stamps(box, "handoff")
+        append(steps, "A line added to the steps.")
+        setup(box)
+        after_steps = stamps(box, "handoff")
         append(skill, "A line added to the skill.")
         setup(box)
         after_skill = stamps(box, "handoff")
     finally:
-        skill.write_bytes(skill_bytes)
-        template.write_bytes(template_bytes)
+        for path, data in originals.items():
+            path.write_bytes(data)
     result = setup(box)
-    assert after_template == stamp
-    assert len(after_skill) == 1 and after_skill != stamp
+    assert after_script == stamp
+    assert len(after_steps) == 1 and after_steps != stamp
+    assert len(after_skill) == 1 and after_skill not in (stamp, after_steps)
     assert result.code == 0 and stamps(box, "handoff") == stamp, (
         "the stamp comes back with the text"
     )

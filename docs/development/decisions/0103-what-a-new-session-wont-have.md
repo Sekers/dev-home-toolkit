@@ -1,6 +1,6 @@
 # 0103: What a new session won't have
 
-**Built:** not yet.
+**Built:** yes.
 
 **Decision:** `/handoff update` and `/handoff audit` end by listing what a new session won't have,
 so the end user knows whether it's safe to start one. When nothing applies, they say a new session
@@ -13,22 +13,24 @@ agent can see, each with what to do first:
 - a scheduled job this session set up, such as a `/loop`: it stops when the session ends
 - a file in the session's own temporary folder that the work still needs
 - an offer nothing records, such as a knowledge candidate
-- from a new `facts.py` topic that only update and audit ask for, the project's uncommitted
-  changes in each of its worktrees, its stashes, and every commit it has that no remote has, on any
-  branch, a detached HEAD, or a tag: a new session on this PC still has them, but one on another PC
-  or in the cloud doesn't
+- from a new `facts.py` topic, `local-work`, that only update and audit ask for, the project's
+  uncommitted changes in each of its worktrees, its stashes, and every commit it has that no
+  remote has, on any branch, a detached HEAD, or a tag: a new session on this PC still has them,
+  but one on another PC or in the cloud doesn't
 
 When the answer to a later question changes the list, the agent says so. The topic reads each
 worktree's folder from git's own `worktrees/<id>/gitdir` files, with no git process, then runs at
 once, all writing nothing: `git --no-optional-locks status --porcelain=v2 --branch --show-stash` in
 the session's folder, `git --no-optional-locks status --porcelain=v2 --branch` in each other
-worktree, and one `git --no-optional-locks log --all --exclude=refs/stash --not --remotes`, which
-lists each commit that no remote-tracking ref has. A branch with no upstream raises nothing by
-itself. What a new session starts without in general, which the agent can't tell apart from saved
-settings, goes once in `docs/skills/handoff.md`, with how to return to an old session. The list's
-instructions live in the handoff skill's `update-audit-issue.md`
+worktree, and one `git --no-optional-locks log --exclude=refs/stash --all --not --remotes`, which
+lists each commit that no remote-tracking ref has. `--exclude` applies only to the `--all` or
+`--remotes` after it, so it comes first: after `--all`, a stash's commits showed as on no remote. A
+branch with no upstream raises nothing by itself. What a new session starts without in general,
+which the agent can't tell apart from saved settings, goes once in `docs/skills/handoff.md`, with
+how to return to an old session. The list's instructions live in the handoff skill's
+`update-audit-issue.md`
 ([0104: The handoff skill's steps file](0104-the-handoff-skills-steps-file.md)). Decided by the
-developer on 2026-12-19.
+developer on 2026-12-19, and changed on 2026-12-19 (`--exclude` before `--all`).
 
 **Why:** the developer often runs an update right before starting a new session, and asked for a
 check that starting one is safe (2026-12-19). An update already checks that the session's work has
@@ -61,10 +63,12 @@ looked at what's outside both:
 
 **Costs:** with the calls run at once, 58 ms per update and audit in this repo, with one other
 worktree, against 38 ms for the status call alone; 193 ms with eight other worktrees, against
-60 ms (medians of 8 runs from Python, on one PC, 2026-12-19). A local branch merged by squash and
-pruned, as above, is listed until it's deleted. About 110 words of instructions (estimated), read
-only by update, audit, and issue. A few fact lines on update and audit. The agent's review and the
-list itself, about 100 to 300 output tokens per update (estimated).
+60 ms (medians of 8 runs from Python, on one PC, 2026-12-19). As built, without
+`git worktree list`, the topic took 39 ms in this repo with one other worktree (median of 9, the
+same PC, 2026-12-19). A local branch merged by squash and pruned, as above, is listed until it's
+deleted. About 190 words of instructions, read only by update, audit, and issue: 156 for the
+list, and the rest where an update and an audit give it. A few fact lines on update and audit.
+The agent's review and the list itself, about 100 to 300 output tokens per update (estimated).
 
 **Options set aside:**
 

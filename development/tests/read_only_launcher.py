@@ -27,7 +27,19 @@ import sys
 from pathlib import PurePath
 
 # What git may be asked to do: the first word, or first two, of a git command that only reads.
-GIT_READS = {"rev-parse", "rev-list", "cat-file", "merge-base", "remote get-url"}
+# git status only with --no-optional-locks, without which it may refresh the index.
+GIT_READS = {
+    "rev-parse",
+    "rev-list",
+    "cat-file",
+    "merge-base",
+    "remote get-url",
+    "--no-optional-locks status",
+    "--no-optional-locks log",
+}
+# The start of a git option that makes a command in GIT_READS write a file: --output=<file>, which
+# git log and git rev-list take. A command with one never counts as a read.
+GIT_WRITING_OPTION = "--output"
 # The programs each script may start, by its file name. Only these scripts can be watched.
 PROGRAMS: dict[str, set[str]] = {"facts.py": {"git"}, "issue_status.py": {"git", "gh"}}
 # The Windows DLLs a script may load, and the functions it may call from them: none today.
@@ -188,7 +200,8 @@ def words_of(args: object) -> list[str]:
 
 def allowed_command(args: object, programs: set[str], executable: object = None) -> bool:
     """Whether a command is a program the script may start, doing only what it may ask: git with
-    a command in GIT_READS, or gh sending GitHub a GraphQL query that only reads, given in the
+    a command in GIT_READS and no option that writes a file, or gh sending GitHub a GraphQL query
+    that only reads, given in the
     command itself, as gh api graphql -f query=<the query>. executable is the program to start,
     when it isn't the command's first word."""
     words = words_of(args)
@@ -200,6 +213,8 @@ def allowed_command(args: object, programs: set[str], executable: object = None)
     if executable is not None and PurePath(words_of([executable])[0]).stem.lower() != name:
         return False
     if name == "git":
+        if any(word.startswith(GIT_WRITING_OPTION) for word in words[1:]):
+            return False
         return words[1] in GIT_READS or " ".join(words[1:3]) in GIT_READS
     if name == "gh":
         if len(words) != 5 or words[1:4] != ["api", "graphql", "-f"]:

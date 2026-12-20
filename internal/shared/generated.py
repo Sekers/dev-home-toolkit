@@ -47,14 +47,26 @@ def render(path: Path, values: Mapping[str, str]) -> Rendered:
 
 
 def skill_stamp(path: Path, values: Mapping[str, str]) -> str:
-    """A skill's stamp: s, then the start of a SHA-256 of its SKILL.md with this PC's paths filled
-    in, so it changes whenever the text an agent loads does. The skill's commands carry it, and
-    the skill scripts compare it with the stamp in the SKILL.md on disk (see facts.py). The stamp
-    is hashed as its placeholder, so it can't change its own value. The s keeps a stamp from
-    starting with a digit, which would stop Codex's command rules from matching the command on
-    Windows (decision 0013)."""
-    digest = hashlib.sha256(fill(read_text(path), values).encode("utf-8")).hexdigest()
-    return "s" + digest[:12]
+    """A skill's stamp: s, then the start of a SHA-256 of the text agents read from the skill,
+    with this PC's paths filled in: its SKILL.md, then each other Markdown file in its folder, by
+    its path from there, such as the handoff skill's steps for update, audit, and issue. So it
+    changes whenever any of that text does, and a session that read the earlier text is told to
+    load the skill again, while a change to a script or a settings file leaves it alone. A skill
+    with no other Markdown file has the stamp of its SKILL.md alone. The skill's commands carry
+    it, and the skill scripts compare it with the stamp in the SKILL.md on disk (see facts.py).
+    The stamp is hashed as its placeholder, so it can't change its own value. The s keeps a stamp
+    from starting with a digit, which would stop Codex's command rules from matching the command
+    on Windows (decision 0013)."""
+    folder = path.parent
+    digest = hashlib.sha256(fill(read_text(path), values).encode("utf-8"))
+    others = sorted(
+        (other for other in folder.rglob("*.md") if other != path),
+        key=lambda other: other.relative_to(folder).as_posix(),
+    )
+    for other in others:
+        name = other.relative_to(folder).as_posix()
+        digest.update(f"\0{name}\0{fill(read_text(other), values)}".encode())
+    return "s" + digest.hexdigest()[:12]
 
 
 def generated_items(

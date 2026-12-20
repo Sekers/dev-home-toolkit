@@ -10,6 +10,7 @@ Name the topics you want. It prints each topic's lines, as key: value, in the or
     decisions       whether each decision draft's file is on the project's default branch
     skills          each skill and its state on this PC: dev-home-toolkit's own, then the user's
     preferences     the running skill's preferences on this PC (one line each)
+    local-work      the project's uncommitted changes, stashes, and commits that no remote has
 
 It only reports, and only from this PC: it changes nothing and never uses the network, which is
 what lets a skill run it without asking first. Anything a skill needs done, rather than told,
@@ -26,9 +27,10 @@ THE SKILL'S STAMP
 
 A skill names itself and its stamp before the topics, as in --skill handoff --stamp s3f9c2ab1d0e4.
 Setup stamps each skill when it writes the skill's SKILL.md: the stamp is a fingerprint of the
-skill's text, written into the skill's own commands. An agent keeps the text of a skill it has
-loaded until the user runs the skill's command again, so when the stamp given differs from the
-one in that SKILL.md now, the agent is following steps that have changed since. Then this prints
+skill's text, its SKILL.md and its other Markdown files, written into the skill's own commands.
+An agent keeps the text of a skill it has loaded, and of the skill's files it has read, until
+the user runs the skill's command again, so when the stamp given differs from the one in that
+SKILL.md now, the agent is following steps that have changed since. Then this prints
 why, and no facts, and exits 1. Both options are for dev-home-toolkit's own skills.
 
 prepare.py runs this file's code inside its own process, after a sync that may have brought in a
@@ -210,6 +212,37 @@ saved to follow its default, or saved as a value that can't be used, prints the 
 setup's code reads it (a test checks the two agree); setup says when a value can't be used. A
 skill that declares no preferences gets no lines. It runs anywhere: no project folder is needed.
 
+THE LOCAL-WORK TOPIC
+
+Run it in the project's folder, like the handoff topic, which finds the git folder it reads. It
+reports the work in the project's repo that a new session on another PC can't get (decision 0103):
+
+    uncommitted: C:/Users/you/tool (main): 3 files
+    uncommitted: C:/Users/you/tool-work (detached at 1a2b3c4): 1 file
+    stashes: 1
+    unpushed: 2
+    unpushed-commit: 9d4e1b7 (feature): setup: skip a missing folder
+    unpushed-commit: 5a0c3e2 (HEAD of C:/Users/you/tool-work): docs: fix a link
+
+An uncommitted line names each worktree with changes not committed, untracked files included,
+with its branch, or says none. The worktrees are the session's own, the main checkout, and each
+one in the git folder's worktrees folder, found from its gitdir file with no git process; one
+whose folder is gone is left out. A main checkout made with --separate-git-dir is found only when
+the session is in it, since its git folder doesn't say where it is. stashes counts the repo's
+stashes. unpushed counts the commits that no remote-tracking branch has, on any branch, tag, or
+worktree's HEAD, but not a stash's, or says more than 10. One unpushed-commit line per commit
+follows, newest first, at most ten, with a ref that reaches it: git picks which, so a tag can
+stand for a branch.
+
+Every git call only reads, with --no-optional-locks so that git status doesn't refresh the index,
+and they run at once, each on a thread of its own. A call that fails gives "can't tell" and git's
+error for what it covers, and never stops the script, because the other topics matter more.
+Outside git it prints:
+
+    uncommitted: none: this isn't a git checkout
+    stashes: 0
+    unpushed: 0
+
 ALL TOPICS
 
 Every line is written as UTF-8, so an accented letter in a name, path, or commit subject reaches
@@ -237,10 +270,23 @@ from urllib.parse import quote, unquote
 
 # Every topic. To add one, add it here, to the description above, and to the topic functions in
 # collect, with a test for its lines.
-TOPICS = ("handoff", "environment", "newer-commits", "decisions", "skills", "preferences")
+TOPICS = (
+    "handoff",
+    "environment",
+    "newer-commits",
+    "decisions",
+    "skills",
+    "preferences",
+    "local-work",
+)
 
 # The most newer-commit lines the newer-commits topic prints. Its newer line has the full count.
 MAX_NEWER_COMMITS = 10
+
+# The most unpushed-commit lines the local-work topic prints. Its unpushed line has the count, or
+# says there are more, so that a repo with no remote, where every commit counts, asks git for no
+# more than that.
+MAX_UNPUSHED_COMMITS = 10
 
 # Hosting services by the host name in a repo's address. To add one, add its hosts here and its
 # path shape to service_parts, with a test for each address form it documents.
@@ -329,6 +375,17 @@ class HandoffPlace:
     handoff: str
     project_root: str
     in_repo: bool
+    # The repo's git folder, which its worktrees share, or empty outside git.
+    git_folder: str = ""
+
+
+@dataclass(frozen=True)
+class Worktree:
+    """One of the project's worktrees: its folder, with forward slashes, and the name git's
+    --source gives its HEAD."""
+
+    folder: str
+    head: str
 
 
 def parse_request(argv: Sequence[str]) -> Request:
@@ -395,9 +452,9 @@ def find_program(name: str) -> str | None:
     return None
 
 
-def run_git(*args: str, stdin: str = "") -> GitResult:
-    """Runs git in the current folder, reading its output as UTF-8. Git's messages are in
-    English, so "not a git repository" can be told apart from other failures. Only git's own
+def run_git(*args: str, stdin: str = "", cwd: str | None = None) -> GitResult:
+    """Runs git in the current folder, or in cwd, reading its output as UTF-8. Git's messages are
+    in English, so "not a git repository" can be told apart from other failures. Only git's own
     environment changes, since this may run inside prepare.py's process."""
     git = find_program("git") or "git"
     done = subprocess.run(
@@ -407,11 +464,34 @@ def run_git(*args: str, stdin: str = "") -> GitResult:
         encoding="utf-8",
         errors="replace",
         env=os.environ | {"LC_ALL": "C"},
+        cwd=cwd,
         check=False,
     )
     lines = [line.strip() for line in done.stdout.splitlines()]
     errors = [line.strip() for line in done.stderr.splitlines() if line.strip()]
     return GitResult(done.returncode, lines, errors[0] if errors else "")
+
+
+def run_together(calls: Sequence[Callable[[], GitResult]]) -> list[GitResult]:
+    """The results of the calls, in order, each run on a thread of its own, so that git calls in
+    different folders don't wait for each other. subprocess has already loaded threading, so this
+    loads nothing more."""
+    import threading
+
+    results = [GitResult(1, [], "it gave no answer")] * len(calls)
+
+    def run(index: int) -> None:
+        try:
+            results[index] = calls[index]()
+        except OSError as error:
+            results[index] = GitResult(1, [], str(error))
+
+    threads = [threading.Thread(target=run, args=(index,)) for index in range(len(calls))]
+    for thread in threads:
+        thread.start()
+    for thread in threads:
+        thread.join()
+    return results
 
 
 # A drive letter and a colon, as in C:\repos\tool, or C:repos, which git for Windows takes as a
@@ -697,6 +777,7 @@ def find_handoff_place() -> HandoffPlace:
         handoff=f"handoffs/{relative}/HANDOFF.md",
         project_root=project_root,
         in_repo=in_repo,
+        git_folder=common.line if in_repo else "",
     )
 
 
@@ -957,6 +1038,171 @@ def decision_lines(place: HandoffPlace) -> list[str]:
         else:
             state = f"not on {branch}"
         lines.append(f"decision: {name}: {state}")
+    return lines
+
+
+def forward(path: str) -> str:
+    """A path with forward slashes, as git writes them."""
+    return path.replace("\\", "/")
+
+
+def same_folder(one: str, other: str) -> bool:
+    """Whether two paths name the same folder, written either way, and on Windows in either
+    letter case."""
+    return os.path.normcase(os.path.normpath(one)) == os.path.normcase(os.path.normpath(other))
+
+
+def project_worktrees(place: HandoffPlace) -> tuple[Worktree | None, list[Worktree]]:
+    """The session's own worktree, when it's in one, and the project's other worktrees whose
+    folders are there: the main checkout, when the git folder is a .git inside it, then each one
+    in the git folder's worktrees folder, in name order. Each of those has a gitdir file naming
+    the .git file in its folder, so no git process is needed. Git writes that path in full,
+    unless worktree.useRelativePaths has it written from the gitdir file's own folder."""
+    git_folder = Path(place.git_folder)
+    found: list[Worktree] = []
+    if git_folder.name.lower() == ".git":
+        found.append(Worktree(forward(str(git_folder.parent)), "main-worktree/HEAD"))
+    try:
+        entries = sorted(
+            (entry for entry in (git_folder / "worktrees").iterdir() if entry.is_dir()),
+            key=lambda entry: entry.name,
+        )
+    except OSError:
+        entries = []
+    for entry in entries:
+        try:
+            named = (entry / "gitdir").read_text(encoding="utf-8").strip()
+        except (OSError, UnicodeDecodeError):
+            continue
+        if named:
+            # A full path after / replaces the folder before it, as it does in os.path.join.
+            dot_git = Path(os.path.normpath(entry / named))
+            found.append(Worktree(forward(str(dot_git.parent)), f"worktrees/{entry.name}/HEAD"))
+
+    # git's --source calls the session's own worktree's HEAD plain HEAD.
+    session: Worktree | None = None
+    others: list[Worktree] = []
+    for tree in found:
+        if session is None and same_folder(tree.folder, place.project_root):
+            session = Worktree(tree.folder, "HEAD")
+        elif Path(tree.folder).is_dir():
+            others.append(tree)
+    root = Path(place.project_root)
+    if session is None and ((root / ".git").is_file() or (root / ".git").is_dir()):
+        session = Worktree(forward(place.project_root), "HEAD")
+    return session, others
+
+
+def read_status(result: GitResult) -> tuple[str, int, int]:
+    """What git status --porcelain=v2 --branch printed: the branch, or "detached at" and the
+    commit; how many files have changes not committed, untracked ones included; and how many
+    stashes --show-stash counted."""
+    branch = commit = ""
+    files = stashes = 0
+    for line in result.lines:
+        if line.startswith("# branch.oid "):
+            commit = line[len("# branch.oid ") :][:7]
+        elif line.startswith("# branch.head "):
+            branch = line[len("# branch.head ") :]
+        elif line.startswith("# stash ") and re.fullmatch(r"\d+", line[len("# stash ") :]):
+            stashes = int(line[len("# stash ") :])
+        elif line[:2] in ("1 ", "2 ", "u ", "? "):
+            files += 1
+    if branch == "(detached)":
+        branch = f"detached at {commit}"
+    return branch, files, stashes
+
+
+def ref_label(source: str, heads: dict[str, str]) -> str:
+    """How an unpushed-commit line names the ref git's --source gave: a worktree's HEAD by the
+    worktree's folder, a branch by its name, and a tag as tag and its name."""
+    if source in heads:
+        return heads[source]
+    for prefix, label in (("refs/heads/", ""), ("refs/tags/", "tag ")):
+        if source.startswith(prefix):
+            return label + source[len(prefix) :]
+    return source
+
+
+def status_in(folder: str) -> Callable[[], GitResult]:
+    """A call of git status in another worktree, for run_together."""
+    return lambda: run_git(
+        "--no-optional-locks", "status", "--porcelain=v2", "--branch", cwd=folder
+    )
+
+
+def local_work_lines(place: HandoffPlace) -> list[str]:
+    """The local-work topic's lines. A git call that fails gives can't tell for what it covers,
+    and never stops the script, because the other topics matter more."""
+    if not place.in_repo:
+        return ["uncommitted: none: this isn't a git checkout", "stashes: 0", "unpushed: 0"]
+    session, others = project_worktrees(place)
+    trees = ([session] if session else []) + others
+
+    # Every call reads only. --no-optional-locks keeps git status from refreshing the index, and
+    # --exclude must come before the --all it applies to.
+    calls: list[Callable[[], GitResult]] = []
+    if session is not None:
+        own = session.folder
+        calls.append(
+            lambda: run_git(
+                "--no-optional-locks",
+                "status",
+                "--porcelain=v2",
+                "--branch",
+                "--show-stash",
+                cwd=own,
+            )
+        )
+    calls.extend(status_in(tree.folder) for tree in others)
+    calls.append(
+        lambda: run_git(
+            "--no-optional-locks",
+            "log",
+            "--exclude=refs/stash",
+            "--all",
+            "--not",
+            "--remotes",
+            "--source",
+            f"--max-count={MAX_UNPUSHED_COMMITS + 1}",
+            "--format=%h%x09%S%x09%s",
+            cwd=place.project_root,
+        )
+    )
+    *statuses, log = run_together(calls)
+
+    lines: list[str] = []
+    stashes = "stashes: can't tell: the session isn't in a worktree"
+    for tree, status in zip(trees, statuses, strict=True):
+        if status.code != 0:
+            why = f"can't tell: git: {status.error or 'it gave no answer'}"
+            lines.append(f"uncommitted: {tree.folder}: {why}")
+            if tree is session:
+                stashes = f"stashes: {why}"
+            continue
+        branch, files, count = read_status(status)
+        if tree is session:
+            stashes = f"stashes: {count}"
+        if files:
+            plural = "" if files == 1 else "s"
+            lines.append(f"uncommitted: {tree.folder} ({branch}): {files} file{plural}")
+    if not lines:
+        lines.append("uncommitted: none")
+    lines.append(stashes)
+
+    if log.code != 0:
+        lines.append(f"unpushed: can't tell: git: {log.error or 'it gave no answer'}")
+        return lines
+    commits = [line for line in log.lines if line]
+    if len(commits) > MAX_UNPUSHED_COMMITS:
+        lines.append(f"unpushed: more than {MAX_UNPUSHED_COMMITS}")
+    else:
+        lines.append(f"unpushed: {len(commits)}")
+    heads = {tree.head: f"HEAD of {tree.folder}" for tree in trees}
+    for line in commits[:MAX_UNPUSHED_COMMITS]:
+        commit, source, subject = [*line.split("\t", 2), "", ""][:3]
+        named = f"unpushed-commit: {commit} ({ref_label(source, heads)})"
+        lines.append(f"{named}: {subject}" if subject else named)
     return lines
 
 
@@ -1222,6 +1468,7 @@ def collect(topics: Sequence[str], skill: str | None = None) -> list[str]:
         "decisions": lambda: decision_lines(handoff_place()),
         "skills": skills_lines,
         "preferences": lambda: preferences_lines(skill),
+        "local-work": lambda: local_work_lines(handoff_place()),
     }
     lines: list[str] = []
     for topic in asked:

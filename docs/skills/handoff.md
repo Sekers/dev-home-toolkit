@@ -2,13 +2,14 @@
 
 These read and update the current project's handoff, which lives in your dev-home. The exact
 steps agents follow are in the skill itself:
-[`SKILL.md`](../../templates/skills/handoff/SKILL.md).
+[`SKILL.md`](../../templates/skills/handoff/SKILL.md), with the steps for `update`, `audit`, and
+`issue` in [`update-audit-issue.md`](../../templates/skills/handoff/update-audit-issue.md).
 
 | Command | What it does |
 | --- | --- |
 | `/handoff` | Syncs your dev-home, then summarizes this project's handoff, starting with Next up, with a link to the file. If the project has commits since the one the handoff last checked, it says how many and what they cover. If this copy of the project lacks commits that check had, it says to pull first. |
 | `/handoff <question>` | The same, then answers the question. |
-| `/handoff update` | Brings the whole handoff up to date, including what this session decided, built, changed, and learned, and lists where each went so you can spot a gap. Checks each commit since the last update against the handoff, and says which items each one changed. Removes from Next up what's finished, and quotes what it removed. Removes records a later session won't need from what it changes, and lists them. |
+| `/handoff update` | Brings the whole handoff up to date, including what this session decided, built, changed, and learned, and lists where each went so you can spot a gap. Checks each commit since the last update against the handoff, and says which items each one changed. Removes from Next up what's finished, and quotes what it removed. Removes records a later session won't need from what it changes, and lists them. Ends by listing what a new session won't have, such as work still running or commits no remote has (see [Starting a new session](#starting-a-new-session)). |
 | `/handoff update <text>` | The same, with your text worked in, in any words. The text can also set, add to, or clear Next up. |
 | `/handoff next` | Shows Next up. |
 | `/handoff next <text>` | Replaces Next up. Nothing else changes. |
@@ -69,8 +70,9 @@ is your go-ahead. Some examples:
   decided design that isn't in your project yet, such as one you said no to or asked to keep out
   for now, is drafted as a decision file beside the handoff. The agent offers it at each update
   until it's on your project's default branch, or you say no or where it's waiting, and again once
-  it's built. Say no once it's built, and it stays in the handoff, under Private notes. These are
-  the handoff skill's [`further-files.md`](../../templates/skills/handoff/further-files.md) rules.
+  it's built. Say no once it's built, and it stays in the handoff, under Private notes. These rules
+  are under "Further files" in the handoff skill's
+  [`update-audit-issue.md`](../../templates/skills/handoff/update-audit-issue.md).
 - **Every handoff has the same sections,** from `templates/skills/handoff/template.md`; the
   handoff skill says what goes in each. The State line at the top is one line: the date of the
   last update and the commit the handoff is up to date with. Check results, right after Next up,
@@ -140,9 +142,10 @@ do next, or why. It also lists records no later session needs, and text that bel
 project or that you haven't seen yet, in every item and further file. Your agent then checks each
 finding, fixes what the handoff or your project's files settle, removes those records, offers to
 move into your project what belongs there, cuts drafts you haven't seen down to what they'd
-change, commits, and lists what it changed. Then it asks what only you can answer, one question at
-a time. It never changes Next up with its fixes, and never rewords text the handoff keeps word for
-word, such as your own words or text you approved, even to remove part of it; it asks instead.
+change, commits, and lists what it changed, then what a new session won't have. Then it asks what
+only you can answer, one question at a time. It never changes Next up with its fixes, and never
+rewords text the handoff keeps word for word, such as your own words or text you approved, even to
+remove part of it; it asks instead.
 
 An update fixes what the current session changed, and an audit finds what earlier sessions left
 behind, so an audit does both. Neither can find something nobody wrote down. Nothing reminds you
@@ -174,6 +177,38 @@ prices may change this):
 
 No audit found every problem, and two identical audits found different ones, so a second audit
 often finds more.
+
+## Starting a new session
+
+**An update ends by listing what a new session won't have,** with what to do first, so you know
+whether it's safe to start one; an audit lists it after its report. It names only what applies:
+
+- work the session started that's still running, such as a subagent or a background command,
+  which stops, or reports back only to that session
+- a scheduled job, such as a `/loop`, which stops with the session
+- a file in the session's temporary folder that the work still needs
+- an offer nothing records yet, such as a knowledge candidate
+- from git, changes not committed in any of the project's worktrees, stashes, and commits that
+  no remote has, on any branch: a new session on the same PC still has them, but one on another
+  PC or in the cloud doesn't
+
+When nothing applies, it says a new session will have everything this one needs.
+
+**Some choices reset in every new session,** and the list can't tell them from your saved
+settings, so check them yourself. In Claude Code:
+
+- the permission mode: a new session in the terminal starts from your `defaultMode` setting, and
+  the VS Code extension keeps the last of Manual, Accept edits, or Auto, but not Plan or Bypass
+- permissions you gave for one session only, such as "allow all edits during this session"
+- a model or effort you picked for one session only, and max effort, unless an environment
+  variable sets it
+- folders added with `/add-dir` without remembering them
+- the session's scratchpad folder
+
+To go back to an earlier session, run `/resume` in Claude Code. It keeps sessions for 30 days,
+unless the `cleanupPeriodDays` setting says otherwise, and brings back the conversation, its
+model, and its scheduled jobs, but not its background commands or added folders. In Codex, run
+`codex resume`.
 
 ## Where handoffs are kept
 
