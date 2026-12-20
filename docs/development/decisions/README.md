@@ -125,3 +125,5 @@ file and link to the new one.
 - [0100: Kind first](0100-kind-first.md)
 - [0101: Research pages](0101-research-pages.md)
 - [0102: A skill for testing drafts](0102-a-skill-for-testing-drafts.md)
+- [0103: What a new session won't have](0103-what-a-new-session-wont-have.md)
+- [0104: The handoff skill's steps file](0104-the-handoff-skills-steps-file.md)

@@ -26,3 +26,4 @@ designs. A decision links the research it rests on.
 | [Why handoffs grow](handoff-growth.md) | Why handoffs keep records of finished work and earlier checks: one dev-home's handoffs measured, and five causes in the handoff skill's text. |
 | [Tests of what an update keeps](handoff-keeping-tests.md) | Fresh agents updating excerpts of two real handoffs under two drafts of the rules, an audit's sweep of the same excerpts, and cold reads of the skill text, with what each found. |
 | [Moving work to another PC](moving-work-to-another-pc.md) | Fresh agents reading a handoff as one PC under five wordings, in Claude Code and Codex, and the git calls that find work a new session elsewhere won't have, with what they flag and cost. |
+| [Handoff skill loads](handoff-skill-loads.md) | What each handoff command loads and costs in one PC's Claude Code logs, how updates reread `further-files.md`, and how often an update ran with background work still going, with the method. |
