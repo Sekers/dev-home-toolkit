@@ -1,0 +1,62 @@
+# Fresh agents' reads and reviews
+
+What fresh agents' reads of a change, and independent reviews, cost and found in this repo, as
+evidence for deciding when to offer one (AGENTS.md's "Clarity for agents", and
+[A fresh agent's read](../fresh-agent-reads.md) for how to run one). Each case comes from the
+session that ran it, from 2026-10-12 to 2026-12-20. Token counts are as each agent product
+reported them.
+
+## Reads that ran
+
+| Change | When | Agent | Material | Cost | Found |
+| --- | --- | --- | --- | --- | --- |
+| AGENTS.md's "AI usage" and "Clarity for agents" drafts | 2026-10-12 | Sonnet, xhigh | about 10,000 tokens: AGENTS.md, then about 32 KB, and the drafts | 79,164 tokens, about 2.5 minutes | 20 problems, most of them real |
+| The same drafts, a check of the fixes | 2026-10-12 | Sonnet, xhigh, the same agent | the fixed drafts | 89,183 tokens, about a minute | 5 new problems the rewording had introduced, and 4 only half fixed; a third round was declined |
+| The rules design's decision files | 2026-10-19, `4fb72ea` | Sonnet, xhigh | about 22,000 tokens: ten new files and the diff of nine updates | 139,515 tokens, 26 tool calls, about 5 minutes | 15 problems: 12 right as wording fixes, and 3 real gaps, which the developer then decided |
+| The glossary change | 2026-10-19, `f44447c` | Sonnet, xhigh | about 6,000 tokens: the glossary, its decision, and the diff of AGENTS.md, the operating rules, and the three skills; six scenarios | 73,887 tokens, 4 tool calls, about 1.8 minutes | 9 points: 2 real gaps the developer then decided, a wrong claim that uv is pinned, a word count understated by one, and wording fixes |
+| The rules work's part 6c | 2026-10-23, `331aa9e` | Sonnet, xhigh | about 4,000 tokens: the dev-home skill, a sample listing, and the changed lines; ten scenarios | 67,569 tokens, 3 tool calls, about 1.9 minutes | 10 points: 5 real, which led to new wording for two texts already approved, and 5 set aside as covered elsewhere or wrong |
+| The rules work's commit 7 | 2026-10-23, `3c46e7c` | Sonnet, xhigh | about 1,400 words: the operating rules as an agent gets them with both skills, each alone, and neither, and the two skills' descriptions; ten scenarios | 59,300 tokens, 2 tool calls, about 73 seconds | 9 points: 1 real, which led to a sentence the developer added, and 8 set aside as intended or about text the commit didn't change |
+| The recommended settings' listing for agents, asked for by the developer | 2026-10-28, before `b36adc1` | Sonnet, its default effort | two captured listings and the `dev-home` skill; ten scenarios | 79,445 tokens, 4 tool calls, about 2.7 minutes | 6 real points, all fixed in the commit, and the rest set aside as covered elsewhere or decided |
+| The handoff skill's steps file | 2026-12-19, before `f61e86c` | Opus 5.5, the session's effort | about 10,500 words: `SKILL.md`, `update-audit-issue.md`, and two sections of `facts.py`'s description; ten scenarios | 97,425 tokens, 4 tool calls, about 2.8 minutes | 8 points: 6 fixed before the commit, 1 older than the change and left for agent texts, and 1 minor count left |
+
+## Reviews and audits that ran
+
+| What | When | Agent | Cost | Found |
+| --- | --- | --- | --- | --- |
+| A bug review of the recommended settings' diff, beside the read above | 2026-10-28 | the session's model | 255,367 tokens | 6 real bugs, all fixed |
+| A bug review of `fcd4c2c` | 2026-10-28 | the session's model | 158,201 tokens, 44 tool calls, about 8 minutes | no bug in the new behavior; 3 smaller points, all fixed before the commit |
+| A bug review of `bc46971` | 2026-10-28 | the session's model | 148,567 tokens, 43 tool calls, about 4 minutes | no bug in the new behavior; 3 smaller points, all fixed before the commit |
+| `/handoff audit`'s second agent, on this repo's handoff and its 74 further files | 2026-12-20 | Opus 5.5, the session's effort | 298,551 tokens, 72 tool calls, about 11 minutes | 8 findings: 7 confirmed and fixed, and 1 that the file it cited disproved; and a list of records, most removed, with 6 left as uncertain |
+
+## Offered and not run, or not offered
+
+- Codex's Pylance entry for the decisions (2026-10-12): Codex offered a read, the developer didn't
+  follow what it was for and questioned the rule's scope, and no read ran.
+- The Pylance research page (`bd0cb15`): offered and declined by the developer, since the page
+  records findings rather than telling agents what to do.
+- Giving each decision its own file (`8abf5a6`): not offered, as a smaller change: word-for-word
+  moves, a list of links, and two short rule edits.
+- Part 6c's notes in six decisions (2026-10-20, `a5b3cb4`), two of them new "Changed on"
+  sections: offered, with the agent recommending against it for short records of choices made
+  that day; not run.
+
+## What the cases show
+
+- A read costs far more than the text it reads, because of the agent's own instructions,
+  reasoning, tool calls, and report: about 10,000 tokens of material took 79,164, and about
+  1,400 words took 59,300. For Codex's Pylance write-up, the material was about 1,470 tokens,
+  and the whole JSON about 9,080.
+- A second round on the same change found less and cost more, as the agent's context grew.
+- Every read that ran found at least one real problem; in two, most points were set aside.
+- A bug review costs about two to three times a read, and found real bugs in one of three.
+
+## Limits
+
+- Which points were real is the session's own judgment, each checked against the files.
+- Most reads ran on Sonnet at xhigh in October 2026; models, efforts, and prices have changed
+  since.
+- The cases are the ones sessions recorded, not every read or review that ran.
+
+## Add to it
+
+Each read or review that runs before the decision on when to offer one, as a row of its own.
