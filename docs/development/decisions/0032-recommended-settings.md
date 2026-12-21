@@ -5,16 +5,19 @@
 **Decision:** setup offers settings that dev-home-toolkit recommends for the agents, from a list in
 `internal/shared/recommended-settings.json` ([0100: Kind first](0100-kind-first.md)). Each entry
 has an id that is never reused, what it does, and the setting for each agent that has one, with
-any older form of it that the recommended value replaces. The first four are for Claude Code:
+any older form of it that the recommended value replaces. The first five are for Claude Code:
 `"attribution": {"commit": "", "pr": "", "sessionUrl": false}` (id `attribution-off`), which leaves
 commits and pull requests without a line naming the agent or a link to the session;
 `"feedbackSurveyRate": 0` (id `feedback-survey-off`), which stops the
 session quality survey and its request to upload the session's transcript;
 `"remoteControlAtStartup": true` (id `remote-control-at-startup`), which connects Remote Control
 when each interactive session starts, so the session can be picked up from claude.ai/code or the
-Claude app; and `"idleCompaction": false` (id `idle-compaction-off`), which stops Claude Code
+Claude app; `"idleCompaction": false` (id `idle-compaction-off`), which stops Claude Code
 from compacting a long conversation the person has stepped away from, so their next message sends
-the whole conversation rather than a summary.
+the whole conversation rather than a summary; and `"autoCompactWindow": 1000000` (id
+`auto-compact-window-1m`), which stops Claude Code from compacting a long conversation before
+about 1M tokens, or the model's limit if that's lower, on every model without a window of its own
+in `modelSettings`.
 
 - Setup offers one for each Claude folder set up whose `settings.json` doesn't already have the
   recommended value: the setting is missing, or set to something else. It offers none in a
@@ -22,13 +25,15 @@ the whole conversation rather than a summary.
   be written there.
 - Each offer asks in plain words, with no diff, in columns: the setting, by its key in
   `settings.json`; its value now; and the recommended value. Each value says what it means for
-  the person, not why it's recommended, starting with whether the feature is on or off, from the
-  list's text for each agent, where the agent's docs say what it means: the recommended value, a
+  the person, not why it's recommended, starting with whether the feature is on or off, or with
+  the size of the auto-compact window, from the list's text for each agent, where the agent's docs
+  say what it means: the recommended value, a
   missing setting, an older form, and any other value the list knows, such as Remote Control's
   `false`. A value of the kind a person writes for themselves (`customValues`) shows as "a custom
   value", with a text where the docs say what any such value means: a survey rate from 0 to 1
-  does, and an object of attribution lines doesn't, since the docs don't say what a partly filled
-  one does. Any other value, such as `null` or `"attribution": true`, shows as "an unknown
+  and an auto-compact window of at least 100,000 tokens have one, and an object of attribution
+  lines doesn't, since the docs don't say what a partly filled one does. Any other value, such as
+  `null` or `"attribution": true`, shows as "an unknown
   value", with no text: setup can't know what it means, or whether Claude Code accepts it. For
   `attribution-off`: when it's missing, attribution is on, so commits get a co-author line, pull
   requests get "Generated with Claude Code", and cloud and Remote Control sessions add a link to
@@ -90,7 +95,7 @@ the whole conversation rather than a summary.
   developer's PC (2026-10-28), and nothing once every one there is answered.
 - The settings menu has one row for them. For each Claude folder set up, it counts first the
   settings that have the recommended value, whatever their answer, a no included, or that will
-  have it once the work writes a yes given in this run: "all 4 as recommended", or "2 of 4 as
+  have it once the work writes a yes given in this run: "all 5 as recommended", or "2 of 5 as
   recommended". Then it counts each of the others by its answer: "changed since your yes", "no",
   "remind me", or "not answered yet". At a console, when a folder's counts don't fit on one
   line, they break after a comma, never inside a count or a folder's name, with each line after
@@ -104,8 +109,8 @@ offer's words, keeping only the last copy of a setting written more than once, a
 about a change made after a yes), by the developer on 2026-10-28 (each value shown, with what it
 means, in columns; the menu's one row), by the developer on 2026-11-09 (idle compaction off), and
 by the developer on 2026-11-11 (the `NEW` line names each setting waiting, the menu's row counts
-each setting by its value, and attribution is written as its three parts), and by the developer
-on 2026-12-02 (the list's folder).
+each setting by its value, and attribution is written as its three parts), by the developer
+on 2026-12-02 (the list's folder), and by the developer on 2026-12-21 (the auto-compact window).
 
 **Why:** these settings suit most people, but each changes the person's own file, so each needs
 their yes on each PC. Codex has neither of the first two: its commit and pull request attribution
@@ -157,7 +162,27 @@ which likely uses more than the compaction would have (not measured). Its offer 
 value means, so a person who prefers the summary can answer no. Since `true` is the default, the
 list gives it the same text as a missing setting, which names the auto-compact exception.
 
-The offers ask in plain words because each is an on-off choice whose effect words can say
+The 1M auto-compact window was added by the developer on 2026-12-21. By default, Claude Code
+compacts near 400K tokens on current models that hold 1M, so a summary replaces the conversation
+while more than half of the context window is still free. As with idle compaction, details the
+person comes back for can be gone. The cost: each request in a longer conversation sends more
+tokens, and Claude Code calls its default "strongly recommended for the best cost and
+performance". The offer's texts name that cost, so a person who prefers the default can answer no.
+The setting goes at the top of `settings.json` because a window under a model in `modelSettings`
+covers that model alone. Claude Code 2.1.354 made Opus 5.6 its default Opus model, and a window
+saved for Opus 5.5 didn't carry over (its changelog). In that version (tested 2026-12-21), the
+value at the top set the window to 1M on Opus 5.6 and Sonnet 5.6, a model's own window won over
+it, `"auto"` included, and a model that holds 200K capped it there. The default of 400K is from
+the same test, and from Claude Code's model configuration page (read 2026-12-21). Setup reads only
+the value at the top, while `/autocompact` and `/config` save a window under the current model, so
+the offer and the menu's count don't show a model's own window: the menu can say "as recommended"
+while one model compacts sooner.
+
+With auto-compact off, the window does nothing. Its texts leave that out, unlike idle
+compaction's: a draft that began "Unless auto-compact is off" led the developer, whose idle
+compaction was off, to ask whether auto-compact was off too.
+
+The offers ask in plain words because each is one yes-or-no choice whose effect words can say
 exactly, as Claude Code's own `/config` changes such settings with no diff. A diff would turn a
 first setup's one Enter ([0033: Prompts for optional lists](0033-prompts-for-optional-lists.md))
 into reading JSON, and cost tokens in chat. The backup, the `SET` line, and `--what-if` show the
@@ -200,6 +225,10 @@ since a break at any space could split a folder's name that has a space in it.
   `false` as an older form (no compatibility before 1.0.0); a text of its own for `false` (not
   needed yet); and taking out the two-part older form (setup would call it a custom value with no
   text, and Enter would keep it, leaving the session link on for the people this setting is for).
+- For the auto-compact window (2026-12-21): a window for each model in `modelSettings`, as
+  `/autocompact` saves (each new model would start without one); and turning auto-compact off
+  (at the model's limit, messages then fail until the person runs `/compact` or `/clear`, where
+  auto-compact would have gone on with a summary).
 - Turning off telemetry: in Claude Code it also stops feature flags, which can make Remote
   Control unavailable, so it's not a safe default for everyone.
 - Turning off Claude Code's built-in git instructions (`"includeGitInstructions": false`): the
@@ -262,5 +291,7 @@ since a break at any space could split a folder's name that has a space in it.
 
 **Look again if:** Claude Code adds, removes, or changes a part of `attribution`, which changes
 what the three parts, the two-part form's text, and `false` mean; Codex gains a local setting for
-attribution or a survey; Claude Code's settings start syncing between machines; or Claude Code
-lets a program see whether Remote Control can work for an account.
+attribution or a survey; Claude Code's settings start syncing between machines; Claude Code
+lets a program see whether Remote Control can work for an account; or Claude Code's default
+auto-compact window, which the list's text gives as about 400K tokens, changes, or a model holds
+more than 1M.

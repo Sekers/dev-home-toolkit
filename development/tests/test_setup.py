@@ -1773,7 +1773,7 @@ def test_claude_code_folders_out_of_order_are_shown_and_put_in_order(
     )
     assert listing.has_line(folders), str(listing)
     nine = next(i for i, line in enumerate(listing.lines) if re.match(r"^  9\s", line))
-    assert listing.lines[nine].endswith("~/.claude: all 4 as recommended;"), str(listing)
+    assert listing.lines[nine].endswith("~/.claude: all 5 as recommended;"), str(listing)
     assert listing.lines[nine + 1].strip().startswith("~/.claude-second: "), str(listing)
     assert result.code == 0 and not result.has_line(r"^SET\s+This PC's settings"), str(result)
     order = ["~/.claude", "~/.claude-gone", "~/.claude-second"]
@@ -3071,7 +3071,7 @@ def test_configure_alone_shows_the_settings_and_how_to_change_them(
     assert result.has_line(pattern), str(result)
     # The recommended settings, which the sandbox's folder has already, so the list has nothing
     # more about them.
-    pattern = r"^\s+9\s+Recommended Claude Code settings\s+~/\.claude: all 4 as recommended$"
+    pattern = r"^\s+9\s+Recommended Claude Code settings\s+~/\.claude: all 5 as recommended$"
     assert result.has_line(pattern), str(result)
     assert not result.has_line(r"^Recommended Claude Code settings$"), str(result)
     pattern = r"^\s+claudeCode\.recommendedSettings\.<id>\+=<folder>@<fingerprint>$"
@@ -3346,6 +3346,7 @@ def test_the_recommended_settings_are_the_ones_decided(box: Sandbox) -> None:
         "feedback-survey-off",
         "remote-control-at-startup",
         "idle-compaction-off",
+        "auto-compact-window-1m",
     ]
     claude = {name: entry.agents["claudeCode"] for name, entry in entries.items()}
     assert all(list(entry.agents) == ["claudeCode"] for entry in entries.values())
@@ -3363,11 +3364,18 @@ def test_the_recommended_settings_are_the_ones_decided(box: Sandbox) -> None:
     assert idle.value is False and not idle.older_forms and not idle.older_place
     assert [known.value for known in idle.other_values] == [True]
     assert idle.other_values[0].when == idle.when_missing
+    # The window for every model, at the top of the file, and any other size Claude Code takes,
+    # which is at least 100,000 tokens.
+    window = claude["auto-compact-window-1m"]
+    assert window.value == 1_000_000 and not window.older_forms and not window.older_place
+    custom = window.custom_values
+    assert (custom.kind, custom.minimum, custom.maximum) == ("number", 100_000, None)
     assert module.keys_for("claudeCode") == [
         "attribution",
         "feedbackSurveyRate",
         "remoteControlAtStartup",
         "idleCompaction",
+        "autoCompactWindow",
     ]
 
 

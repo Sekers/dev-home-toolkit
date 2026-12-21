@@ -58,6 +58,20 @@
           }
         ]
       }
+    },
+    "auto-compact-window-1m": {
+      "summary": "Stop Claude Code from compacting a long conversation before 1M tokens",
+      "claudeCode": {
+        "key": "autoCompactWindow",
+        "value": 1000000,
+        "whenRecommended": "The auto-compact window is 1M tokens: Claude Code compacts a long conversation only at about 1M tokens, or at the model's limit if that's lower, so it keeps the details longer but uses more tokens. A model you gave its own window with /autocompact keeps it.",
+        "whenMissing": "The auto-compact window is Claude Code's default: it compacts a long conversation at about 400K tokens, or sooner on smaller models, and your next message then sends a summary instead of the whole conversation.",
+        "customValues": {
+          "kind": "number",
+          "min": 100000,
+          "when": "The auto-compact window is that size: Claude Code compacts a long conversation at about that many tokens, or at the model's limit if that's lower."
+        }
+      }
     }
   }
 }

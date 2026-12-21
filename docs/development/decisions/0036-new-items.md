@@ -60,7 +60,7 @@ once per skill on each PC
 setting is named with its summary for the same reason: a count alone didn't say what was waiting,
 so the person needed another round, through `/dev-home configure`, to find out. In the usual
 case, one new setting, the name costs about 10 words more than the count did, and each further
-setting about 10 more, such as about 43 for all four waiting in a folder just set up. The agent
+setting about 10 more, such as about 55 for all five waiting in a folder just set up. The agent
 reads those words on every skill command until the person answers.
 
 The skills share one bullet for these lines: `UPDATE` already repeated on every sync while commits

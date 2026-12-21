@@ -4152,6 +4152,7 @@ ATTRIBUTION = r"^Leave Claude Code's name out of your commits and pull requests\
 SURVEY = r"^Turn off Claude Code's session quality survey\? "
 REMOTE = r"^Connect Remote Control when each Claude Code session starts\? "
 IDLE = r"^Stop Claude Code from compacting a long conversation while you're away\? "
+WINDOW = r"^Stop Claude Code from compacting a long conversation before 1M tokens\? "
 SET_AGAIN = rf"{ATTRIBUTION}'y' to set it again, 'n', or Enter to keep it as it is \[y/n/Enter\]: $"
 # Claude Code's attribution all off, as a yes writes it, and as a SET line names that.
 OFF = {"commit": "", "pr": "", "sessionUrl": False}
@@ -4230,23 +4231,26 @@ def test_a_run_by_hand_offers_the_recommended_settings_and_enter_takes_the_recom
     assert re.search(remote, out, re.M), out
     pattern = (
         rf"^SET\s+Claude Code settings in \.claude: {SET_OFF}, "
-        r"feedbackSurveyRate to 0, and idleCompaction to false, and added dev-home-toolkit to "
-        r"permissions\.additionalDirectories in .*settings\.json\. Backup of the old file: "
+        r"feedbackSurveyRate to 0, idleCompaction to false, and autoCompactWindow to 1000000, and "
+        r"added dev-home-toolkit to permissions\.additionalDirectories in .*settings\.json\. "
+        r"Backup of the old file: "
     )
     assert re.search(pattern, out, re.M), out
     assert len(set(waiting.parent.glob("settings.json.bak-*")) - backups) == 1, out
     assert written["attribution"] == OFF and written["feedbackSurveyRate"] == 0, written
     assert written["remoteControlAtStartup"] is False and written["idleCompaction"] is False
+    assert written["autoCompactWindow"] == 1_000_000, written
     assert len(written["permissions"]["additionalDirectories"]) == 2, written
     assert recommended_answers(settings) == {
         "attribution-off": True,
         "feedback-survey-off": True,
         "remote-control-at-startup": False,
         "idle-compaction-off": True,
+        "auto-compact-window-1m": True,
     }
     # The menu, after the questions, counts the yeses the work then writes as recommended, as the
     # Skills row counts a skill by what setup will do.
-    row = r"^\s+9\s+Recommended Claude Code settings\s+~/\.claude: 3 of 4 as recommended, 1 no$"
+    row = r"^\s+9\s+Recommended Claude Code settings\s+~/\.claude: 4 of 5 as recommended, 1 no$"
     assert re.search(row, out, re.M), out
 
 
@@ -4258,6 +4262,7 @@ def test_each_recommended_setting_can_be_answered_skipped_or_given_a_reminder(
     capsys: pytest.CaptureFixture[str],
 ) -> None:
     person.answers.update({RECOMMENDED: "e", ATTRIBUTION: "y", SURVEY: "7", REMOTE: "s", IDLE: "n"})
+    person.answers[WINDOW] = "y"
     returned = setup_here(box)
     out = capsys.readouterr().out
     assert returned == 0, out
@@ -4267,12 +4272,14 @@ def test_each_recommended_setting_can_be_answered_skipped_or_given_a_reminder(
         "attribution-off": True,
         "feedback-survey-off": reminder,
         "idle-compaction-off": False,
+        "auto-compact-window-1m": True,
     }
     assert recommended_answers(settings) == expected
     written = json.loads(waiting.read_text(encoding="utf-8"))
     assert written["attribution"] == OFF, written
     assert "feedbackSurveyRate" not in written and "remoteControlAtStartup" not in written, written
     assert "idleCompaction" not in written, written
+    assert written["autoCompactWindow"] == 1_000_000, written
     # Skip saved nothing, so the next run asks about that one alone: its folder and what it is
     # first, then its own question.
     person.asked.clear()
@@ -4302,7 +4309,7 @@ def test_no_answer_to_the_recommended_settings_gives_the_new_line_a_sync_gives(
     assert returned == 0, out
     assert any(re.search(RECOMMENDED, asked) for asked in person.asked), person.asked
     pattern = (
-        r"^NEW\s+Setup has no answer yet about 4 settings dev-home-toolkit recommends for Claude "
+        r"^NEW\s+Setup has no answer yet about 5 settings dev-home-toolkit recommends for Claude "
         r"Code in ~/\.claude: 'attribution-off' \(.*\)\. It leaves them as they are\. "
     )
     assert re.search(pattern, out, re.M), out
@@ -4335,10 +4342,12 @@ def test_the_work_leaves_out_a_yes_whose_value_changed_after_the_answer(
     assert written["attribution"] == {"commit": "Changed meanwhile"}, written
     assert written["feedbackSurveyRate"] == 0 and written["remoteControlAtStartup"] is True
     assert written["idleCompaction"] is False, written
+    assert written["autoCompactWindow"] == 1_000_000, written
     assert recommended_answers(settings) == {
         "feedback-survey-off": True,
         "remote-control-at-startup": True,
         "idle-compaction-off": True,
+        "auto-compact-window-1m": True,
     }
 
 
@@ -4362,9 +4371,9 @@ def test_the_work_leaves_out_each_yes_in_a_settings_file_it_wont_rewrite_any_mor
     assert returned == 0, out
     pattern = (
         r"^NEW\s+Claude Code settings in \.claude: left attribution, feedbackSurveyRate, "
-        r"remoteControlAtStartup, and idleCompaction as they are in .*settings\.json, since setup "
-        r"won't change the "
-        r"file now: it is not plain JSON .*\. Setup asks again\.$"
+        r"remoteControlAtStartup, idleCompaction, and autoCompactWindow as they are in "
+        r".*settings\.json, since setup won't change the file now: it is not plain JSON .*\. "
+        r"Setup asks again\.$"
     )
     assert re.search(pattern, out, re.M), out
     assert "// mine" in waiting.read_text(encoding="utf-8")
@@ -4379,13 +4388,14 @@ def test_the_menu_keeps_a_yes_whose_value_changed_at_enter_and_sets_it_again_at_
     capsys: pytest.CaptureFixture[str],
 ) -> None:
     # Setup never changes it back by itself: the menu shows the value, Enter keeps it as it is,
-    # and only a y writes it again. The three the folder has already aren't asked about.
+    # and only a y writes it again. The four the folder has already aren't asked about.
     with_keys(
         waiting,
         attribution={"commit": "Mine"},
         feedbackSurveyRate=0,
         remoteControlAtStartup=True,
         idleCompaction=False,
+        autoCompactWindow=1_000_000,
     )
     saved = json.loads(settings.read_text(encoding="utf-8"))
     saved["claudeCode"]["folders"]["~/.claude"]["recommendedSettings"] = {"attribution-off": True}
@@ -4395,9 +4405,9 @@ def test_the_menu_keeps_a_yes_whose_value_changed_at_enter_and_sets_it_again_at_
     out = capsys.readouterr().out
     attribution = json.loads(waiting.read_text(encoding="utf-8"))["attribution"]
     assert kept == 0 and attribution == {"commit": "Mine"}, out
-    # The three the folder has already count as recommended, whether or not they have an answer.
+    # The four the folder has already count as recommended, whether or not they have an answer.
     # Past the console's width, the counts break after a comma, with the rest set in.
-    row = r"^\s+9\s+Recommended Claude Code settings\s+~/\.claude: 3 of 4 as recommended,$"
+    row = r"^\s+9\s+Recommended Claude Code settings\s+~/\.claude: 4 of 5 as recommended,$"
     lines = out.splitlines()
     nine = next(index for index, line in enumerate(lines) if re.search(row, line))
     column = lines[nine].index("~/.claude:")
@@ -4424,7 +4434,13 @@ def test_a_yes_that_replaced_a_no_and_is_left_out_takes_the_no_back_so_it_asks_a
 ) -> None:
     # The person's last answer was a yes, which couldn't be written, so the no it replaced goes
     # too, and the offer comes back, as the NEW line says.
-    with_keys(waiting, feedbackSurveyRate=0, remoteControlAtStartup=True, idleCompaction=False)
+    with_keys(
+        waiting,
+        feedbackSurveyRate=0,
+        remoteControlAtStartup=True,
+        idleCompaction=False,
+        autoCompactWindow=1_000_000,
+    )
     saved = json.loads(settings.read_text(encoding="utf-8"))
     saved["claudeCode"]["folders"]["~/.claude"]["recommendedSettings"] = {"attribution-off": False}
     write_text(settings, json.dumps(saved, indent=2) + "\n")

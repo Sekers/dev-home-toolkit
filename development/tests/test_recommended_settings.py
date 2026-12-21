@@ -29,7 +29,13 @@ pytestmark = pytest.mark.xdist_group("recommended")
 
 # Every recommended setting for Claude Code, by its id, in the list's order, and those left once
 # attribution-off has an answer, or the recommended value already.
-ALL = ("attribution-off", "feedback-survey-off", "remote-control-at-startup", "idle-compaction-off")
+ALL = (
+    "attribution-off",
+    "feedback-survey-off",
+    "remote-control-at-startup",
+    "idle-compaction-off",
+    "auto-compact-window-1m",
+)
 BUT_ATTRIBUTION = ALL[1:]
 # Claude Code's attribution all off, as a yes writes it, and as a SET line names that.
 OFF = {"commit": "", "pr": "", "sessionUrl": False}
@@ -58,7 +64,7 @@ def box(request: pytest.FixtureRequest) -> Iterator[Sandbox]:
 
 @pytest.fixture
 def claude(box: Sandbox) -> Iterator[Path]:
-    """~/.claude's settings.json, with none of the recommended settings in it, so all four wait
+    """~/.claude's settings.json, with none of the recommended settings in it, so all five wait
     for an answer. It's put back afterwards, with local-settings.json, ~/.claude.json, and their
     backups removed."""
     path = box.profile / ".claude" / "settings.json"
@@ -148,12 +154,14 @@ def test_the_new_line_names_settings_that_wait_in_the_same_folders_together(
     ), one
     mixed = new_text([("~/.claude", [by_id[each] for each in ALL]), ("~/.claude-second", [idle])])
     assert mixed.startswith(
-        "Setup has no answer yet about 4 settings dev-home-toolkit recommends for Claude Code: in "
+        "Setup has no answer yet about 5 settings dev-home-toolkit recommends for Claude Code: in "
         "~/.claude, 'attribution-off' (Leave Claude Code's name out of your commits and pull "
-        "requests), 'feedback-survey-off' (Turn off Claude Code's session quality survey), and "
+        "requests), 'feedback-survey-off' (Turn off Claude Code's session quality survey), "
         "'remote-control-at-startup' (Connect Remote Control when each Claude Code session "
-        "starts); and in ~/.claude and ~/.claude-second, 'idle-compaction-off' (Stop Claude Code "
-        "from compacting a long conversation while you're away). It leaves them as they are. "
+        "starts), and 'auto-compact-window-1m' (Stop Claude Code from compacting a long "
+        "conversation before 1M tokens); and in ~/.claude and ~/.claude-second, "
+        "'idle-compaction-off' (Stop Claude Code from compacting a long conversation while you're "
+        "away). It leaves them as they are. "
     ), mixed
 
 
@@ -195,12 +203,10 @@ def test_configure_alone_lists_the_recommended_settings_waiting_with_their_comma
     assert off in shown, shown
     assert "      Setting:      idleCompaction, in settings.json\n" in shown, shown
     assert "      Recommended:  false\n                    Idle compaction is off:" in shown, shown
-    for setting_id in (
-        "attribution-off",
-        "feedback-survey-off",
-        "remote-control-at-startup",
-        "idle-compaction-off",
-    ):
+    assert "      Setting:      autoCompactWindow, in settings.json\n" in shown, shown
+    window = "The auto-compact window is 1M tokens:"
+    assert f"      Recommended:  1000000\n                    {window}" in shown, shown
+    for setting_id in ALL:
         pattern = (
             rf"^      Yes:\s+--configure 'claudeCode\.recommendedSettings\.{setting_id}\+="
             r"~/\.claude@[0-9a-f]{12}'$"
@@ -216,7 +222,7 @@ def test_configure_alone_lists_the_recommended_settings_waiting_with_their_comma
     assert "--configure 'claudeCode.recommendedSettings-=~/.claude'" in shown, shown
     assert "--configure 'claudeCode.recommendedSettings?=~/.claude@<days>'" in shown, shown
     # The settings show the count, and the list for an agent sends it to the section above.
-    row = r"^\s+9\s+Recommended Claude Code settings\s+~/\.claude: 4 not answered yet$"
+    row = r"^\s+9\s+Recommended Claude Code settings\s+~/\.claude: 5 not answered yet$"
     assert result.has_line(row), str(result)
     pattern = r"^  ~/\.claude, attribution-off: not answered yet \(see Waiting for your answer\)\.$"
     assert result.has_line(pattern), str(result)
@@ -241,8 +247,8 @@ def test_the_settings_row_puts_each_folder_on_a_line_of_its_own(box: Sandbox, cl
     index = next(i for i, line in enumerate(result.lines) if line.startswith(first.rstrip()))
     row = result.lines[index : index + 2]
     column = row[0].index("~/.claude:")
-    assert row[0].endswith("~/.claude: 4 not answered yet;"), str(result)
-    second_row = "~/.claude-second: 1 of 4 as recommended, 3 not answered yet"
+    assert row[0].endswith("~/.claude: 5 not answered yet;"), str(result)
+    second_row = "~/.claude-second: 1 of 5 as recommended, 4 not answered yet"
     assert row[1] == " " * column + second_row, str(result)
 
 
@@ -257,6 +263,7 @@ def test_the_settings_row_counts_each_setting_by_the_value_the_folder_has(
         attribution={"commit": "Mine"},
         remoteControlAtStartup=True,
         idleCompaction=False,
+        autoCompactWindow=1_000_000,
     )
     path = box.toolkit / "local-settings.json"
     saved = settings_of(path)
@@ -269,7 +276,7 @@ def test_the_settings_row_counts_each_setting_by_the_value_the_folder_has(
     write_text(path, json.dumps(saved, indent=2) + "\n")
     result = configure(box)
     row = (
-        r"^\s+9\s+Recommended Claude Code settings\s+~/\.claude: 2 of 4 as recommended, "
+        r"^\s+9\s+Recommended Claude Code settings\s+~/\.claude: 3 of 5 as recommended, "
         r"1 changed since your yes, 1 remind me$"
     )
     assert result.code == 0 and result.has_line(row), str(result)
@@ -278,7 +285,7 @@ def test_the_settings_row_counts_each_setting_by_the_value_the_folder_has(
     assert result.has_line(r"^  ~/\.claude, remote-control-at-startup: no\. For yes: "), str(result)
     # With every one recommended, the row says all of them.
     with_keys(claude, attribution=OFF, feedbackSurveyRate=0)
-    pattern = r"^\s+9\s+Recommended Claude Code settings\s+~/\.claude: all 4 as recommended$"
+    pattern = r"^\s+9\s+Recommended Claude Code settings\s+~/\.claude: all 5 as recommended$"
     again = configure(box)
     assert again.has_line(pattern), str(again)
 
@@ -389,7 +396,7 @@ def test_all_recommended_in_chat_takes_the_recommended_ones_and_keeps_a_value_so
     assert result.code == 0, str(result)
     pattern = (
         rf"^SET\s+Claude Code settings in \.claude: {SET_OFF}, "
-        r"feedbackSurveyRate to 0, and idleCompaction to false in "
+        r"feedbackSurveyRate to 0, idleCompaction to false, and autoCompactWindow to 1000000 in "
     )
     assert result.has_line(pattern), str(result)
     assert len(list(claude.parent.glob(claude.name + ".bak-*"))) == 1
@@ -397,11 +404,13 @@ def test_all_recommended_in_chat_takes_the_recommended_ones_and_keeps_a_value_so
     assert written["attribution"] == OFF and written["feedbackSurveyRate"] == 0, written
     assert written["remoteControlAtStartup"] is False, written
     assert written["idleCompaction"] is False, written
+    assert written["autoCompactWindow"] == 1_000_000, written
     assert answers(box) == {
         "attribution-off": True,
         "feedback-survey-off": True,
         "remote-control-at-startup": False,
         "idle-compaction-off": True,
+        "auto-compact-window-1m": True,
     }
     # This PC's settings got one backup, for the no and the yeses together.
     settings = box.toolkit / "local-settings.json"
@@ -432,7 +441,7 @@ def test_a_no_or_a_reminder_in_chat_is_saved_and_a_reminder_never_replaces_an_an
         "attribution-off": False,
         "feedback-survey-off": {"$state": "remind", "on": on},
     }
-    assert sync(box).has_line(waiting("remote-control-at-startup", "idle-compaction-off"))
+    assert sync(box).has_line(waiting(*ALL[2:]))
     refused = configure(box, f"{name}.attribution-off?=~/.claude@3")
     pattern = r"^PROBLEM\s+attribution-off in ~/\.claude already has an answer, no, and a reminder"
     assert refused.code == 1 and refused.has_line(pattern), str(refused)
@@ -441,6 +450,7 @@ def test_a_no_or_a_reminder_in_chat_is_saved_and_a_reminder_never_replaces_an_an
     assert none.code == 0, str(none)
     assert answers(box)["remote-control-at-startup"] is False
     assert answers(box)["idle-compaction-off"] is False
+    assert answers(box)["auto-compact-window-1m"] is False
     assert answers(box)["feedback-survey-off"] == {"$state": "remind", "on": on}
     assert "attribution" not in settings_of(claude)
     assert not sync(box).has_line(r"^NEW\s")
@@ -468,7 +478,7 @@ def test_a_value_in_claude_json_counts_where_settings_json_has_none(
     # needs nothing, and a false there is a value someone chose.
     older = box.profile / ".claude.json"
     write_text(older, json.dumps({"remoteControlAtStartup": True, "projects": {}}) + "\n")
-    but_remote = ("attribution-off", "feedback-survey-off", "idle-compaction-off")
+    but_remote = [each for each in ALL if each != "remote-control-at-startup"]
     assert sync(box).has_line(waiting(*but_remote))
     write_text(older, json.dumps({"remoteControlAtStartup": False}) + "\n")
     listing = configure(box)
@@ -507,7 +517,7 @@ def test_a_yes_whose_value_changed_later_is_shown_and_can_be_set_again(
     )
     assert listing.has_line(pattern), str(listing)
     row = r"^\s+9\s+Recommended Claude Code settings\s+~/\.claude: 1 changed since your yes, "
-    assert listing.has_line(row + r"3 not answered yet$"), str(listing)
+    assert listing.has_line(row + r"4 not answered yet$"), str(listing)
     again = configure(box, command(listing, "claudeCode.recommendedSettings.attribution-off"))
     assert again.code == 0 and settings_of(claude)["attribution"] == OFF, str(again)
     # Taken out, as /config's default does, it's named as missing, not as a value.
@@ -610,8 +620,8 @@ def test_the_menu_removes_a_gone_folders_answers_to_its_recommended_settings(
 def test_a_sync_reads_claude_json_only_for_a_setting_that_can_wait(
     box: Sandbox, claude: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    # Remote Control is answered, so only attribution and idle compaction are judged, which never
-    # need .claude.json.
+    # Remote Control is answered, so only attribution, idle compaction, and the auto-compact window
+    # are judged, which never need .claude.json.
     path = box.toolkit / "local-settings.json"
     saved = settings_of(path)
     saved["claudeCode"]["folders"]["~/.claude"]["recommendedSettings"] = {
@@ -631,6 +641,7 @@ def test_a_sync_reads_claude_json_only_for_a_setting_that_can_wait(
     assert [offer.setting.id for _, _, offers in found for offer in offers] == [
         "attribution-off",
         "idle-compaction-off",
+        "auto-compact-window-1m",
     ]
 
 
@@ -667,6 +678,7 @@ def test_a_folder_with_every_recommended_setting_answered_costs_a_sync_no_reads(
         "feedback-survey-off": False,
         "remote-control-at-startup": {"$state": "remind", "on": on},
         "idle-compaction-off": True,
+        "auto-compact-window-1m": True,
     }
     write_text(path, json.dumps(saved, indent=2) + "\n")
     run = shared_module(box, "setup").Setup(quiet=True, what_if=False)
@@ -716,6 +728,14 @@ def test_a_recommended_settings_plan_sets_each_value_in_its_place_or_last(box: S
         ("idle-compaction-off", True, "", "Idle compaction is on, unless auto-compact is off:"),
         ("idle-compaction-off", None, ", an unknown value", ""),
         ("idle-compaction-off", "false", ", an unknown value", ""),
+        ("auto-compact-window-1m", 500_000, ", a custom value", "The auto-compact window is that"),
+        ("auto-compact-window-1m", 100_000, ", a custom value", "The auto-compact window is that"),
+        # Claude Code takes no size under 100,000 at the top of the file, and its docs give
+        # "auto" only for a model's own window.
+        ("auto-compact-window-1m", 99_999, ", an unknown value", ""),
+        ("auto-compact-window-1m", "auto", ", an unknown value", ""),
+        ("auto-compact-window-1m", True, ", an unknown value", ""),
+        ("auto-compact-window-1m", None, ", an unknown value", ""),
     ],
 )
 def test_a_value_setup_doesnt_recommend_says_what_it_means_only_where_known(
