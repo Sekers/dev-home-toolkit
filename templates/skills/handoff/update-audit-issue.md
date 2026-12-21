@@ -29,6 +29,16 @@ Follow "Changing the handoff". While updating:
     `knowledge` skill is available, offer it as a knowledge candidate, as the always-on rules say.
   - Work left unfinished: its item says what's done, what's next, and the files or branch
     involved.
+  - A step another environment must take before work goes on there because of this session's
+    work, or of a newer commit: its own `Before work here:` bullet at the end of that
+    environment's subsection in `HANDOFF.md`, never in the environment's file, for each
+    environment that needs it and has a subsection. That work or commit is the evidence rule 6
+    asks for, but only to add these bullets and to fix or remove older ones it makes wrong: leave
+    the facts the step will change, such as where a program is, as they are until it's done there.
+  - A `Before work here:` step done in its environment, on evidence as rule 6 says: remove its
+    bullet, and update the facts the step changed in that environment's subsection and file. Keep
+    a finished step's bullet only when every session there needs the step, such as in a cloud
+    environment made new each time.
   - Anything that lives only in this session, such as a plan file that only this PC keeps, the
     scratchpad, or auto memory: carry into the handoff whatever the work still needs from it,
     apart from what the end of "Sections" keeps out.
@@ -359,7 +369,8 @@ reads them only when its work needs them. These rules hold for every handoff.
 - An environment's subsection moves the same way once it passes about 100 words: its facts go
   to its own file. Under its heading stays a summary of at most about 40 words, naming what a
   session running something there needs most, plus every rule a session must always follow
-  there.
+  there. Each `Before work here:` bullet stays under the heading too, whole, after the summary,
+  and never goes in the file.
 
 ### The file
 

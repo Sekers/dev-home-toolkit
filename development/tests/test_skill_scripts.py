@@ -562,6 +562,30 @@ def test_handoff_environment_edits_follow_evidence_not_session_location() -> Non
     assert "current environment's subsection" in words
 
 
+def test_an_update_writes_an_environments_steps_where_a_read_there_looks() -> None:
+    # A read gives only the steps under this environment's heading in HANDOFF.md that start with
+    # the words an update writes, so the skill's two files must agree on both. Decision 0105 says
+    # what each limit on what an update writes, changes, and keeps is for.
+    folder = SKILLS / "handoff"
+    read = " ".join((folder / "SKILL.md").read_text(encoding="utf-8").split())
+    update = " ".join((folder / "update-audit-issue.md").read_text(encoding="utf-8").split())
+    assert "its own bullet in that environment's subsection, starting `Before work here:`" in read
+    assert (
+        "Next, give each item starting `Before work here:` in the current environment's"
+        " subsection under Environments, and no other environment's." in read
+    )
+    assert "because of this session's work, or of a newer commit: its own" in update
+    assert (
+        "its own `Before work here:` bullet at the end of that environment's subsection in"
+        " `HANDOFF.md`, never in the environment's file, for each environment that needs it"
+        in update
+    )
+    assert "Each `Before work here:` bullet stays under the heading too, whole" in update
+    assert "only to add these bullets and to fix or remove older ones it makes wrong" in update
+    assert "leave the facts the step will change, such as where a program is, as they are" in update
+    assert "Keep a finished step's bullet only when every session there needs the step" in update
+
+
 def test_the_dev_home_skill_changes_settings_only_through_setup() -> None:
     # The person's yes in chat to the exact preview is the approval, as for a commit.
     text = (SKILLS / "dev-home" / "SKILL.md").read_text(encoding="utf-8")

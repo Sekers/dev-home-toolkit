@@ -164,6 +164,9 @@ change the label.
   as a test tenant or a staging server. Each item says which system, whether it's production, and
   what the work needs.
 - **Environments:** facts true in only one environment, each in its own subsection (see rule 6).
+  A step an environment must take before work goes on there, such as rebuilding a program after a
+  change made elsewhere, gets its own bullet in that environment's subsection, starting
+  `Before work here:`.
 
 Keep out of the handoff anything still true once the current work is done: rules for working on
 the project belong in its AGENTS.md, how it works in its README or docs, and its decisions, built
@@ -253,7 +256,9 @@ is.
    - `PROBLEM`: show it. When it's about syncing dev-home, say the handoff may be behind. Then
      continue, unless it says `facts.py` stopped (see "Find this project's handoff").
 3. Find this project's handoff (see above), read it, and summarize where things stand. Start
-   with Next up, as written, if it isn't empty. Then, from the facts:
+   with Next up, as written, if it isn't empty. Next, give each item starting `Before work here:`
+   in the current environment's subsection under Environments, and no other environment's. Then,
+   from the facts:
    - `newer` above 0: say in one line how many commits the project has had since the State
      line's commit, and what they cover, from the `newer-commit` lines. The handoff may not
      reflect them yet.

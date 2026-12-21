@@ -3,7 +3,7 @@
 What fresh agents' reads of a change, and independent reviews, cost and found in this repo, as
 evidence for deciding when to offer one (AGENTS.md's "Clarity for agents", and
 [A fresh agent's read](../fresh-agent-reads.md) for how to run one). Each case comes from the
-session that ran it, from 2026-10-12 to 2026-12-20. Token counts are as each agent product
+session that ran it, from 2026-10-12 to 2026-12-21. Token counts are as each agent product
 reported them.
 
 ## Reads that ran
@@ -18,6 +18,7 @@ reported them.
 | The rules work's commit 7 | 2026-10-23, `3c46e7c` | Sonnet, xhigh | about 1,400 words: the operating rules as an agent gets them with both skills, each alone, and neither, and the two skills' descriptions; ten scenarios | 59,300 tokens, 2 tool calls, about 73 seconds | 9 points: 1 real, which led to a sentence the developer added, and 8 set aside as intended or about text the commit didn't change |
 | The recommended settings' listing for agents, asked for by the developer | 2026-10-28, before `b36adc1` | Sonnet, its default effort | two captured listings and the `dev-home` skill; ten scenarios | 79,445 tokens, 4 tool calls, about 2.7 minutes | 6 real points, all fixed in the commit, and the rest set aside as covered elsewhere or decided |
 | The handoff skill's steps file | 2026-12-19, before `f61e86c` | Opus 5.5, the session's effort | about 10,500 words: `SKILL.md`, `update-audit-issue.md`, and two sections of `facts.py`'s description; ten scenarios | 97,425 tokens, 4 tool calls, about 2.8 minutes | 8 points: 6 fixed before the commit, 1 older than the change and left for agent texts, and 1 minor count left |
+| The steps an environment needs first, in the handoff skill ([0105](../decisions/0105-what-a-pc-needs-before-work-there.md)) | 2026-12-21, before its commit | Opus 5.6, the session's effort | about 11,700 words: `SKILL.md`, `update-audit-issue.md`, and decisions 0105 and 0008; eleven scenarios | 96,401 tokens, 4 tool calls, about 2 minutes | 9 points: 5 real, which led to new wording and another round of update tests before the commit, and 4 set aside; and 3 places where 0105 didn't match the skill, fixed |
 
 ## Reviews and audits that ran
 

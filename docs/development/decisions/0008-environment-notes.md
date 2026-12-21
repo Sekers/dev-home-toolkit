@@ -6,7 +6,11 @@
 text. A session may edit any environment's subsection only when it has reliable evidence about
 that environment: direct inspection, a fact from the end user, output from there, or a project-wide
 change that makes an item plainly obsolete. Facts learned locally belong to the current
-environment by default, and a session never infers one environment's state from another.
+environment by default, and a session never infers one environment's state from another. A session's
+own work, or a newer commit, is evidence for one thing more, the steps another environment must
+take first
+([0105: What a PC needs before work there](0105-what-a-pc-needs-before-work-there.md)). Changed on
+2026-12-21 (those steps).
 
 **Why:** limiting a session to its current environment prevents guesses about another one, but
 it also blocks corrections the end user supplies, facts checked remotely, retiring or

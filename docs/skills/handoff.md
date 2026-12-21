@@ -7,7 +7,7 @@ steps agents follow are in the skill itself:
 
 | Command | What it does |
 | --- | --- |
-| `/handoff` | Syncs your dev-home, then summarizes this project's handoff, starting with Next up, with a link to the file. If the project has commits since the one the handoff last checked, it says how many and what they cover. If this copy of the project lacks commits that check had, it says to pull first. |
+| `/handoff` | Syncs your dev-home, then summarizes this project's handoff, starting with Next up, with a link to the file. Right after Next up, it gives any step this PC needs before you work there, such as rebuilding a program after a change made on another PC. If the project has commits since the one the handoff last checked, it says how many and what they cover. If this copy of the project lacks commits that check had, it says to pull first. |
 | `/handoff <question>` | The same, then answers the question. |
 | `/handoff update` | Brings the whole handoff up to date, including what this session decided, built, changed, and learned, and lists where each went so you can spot a gap. Checks each commit since the last update against the handoff, and says which items each one changed. Removes from Next up what's finished, and quotes what it removed. Removes records a later session won't need from what it changes, and lists them. Ends by listing what a new session won't have, such as work still running or commits no remote has (see [Starting a new session](#starting-a-new-session)). |
 | `/handoff update <text>` | The same, with your text worked in, in any words. The text can also set, add to, or clear Next up. |
@@ -66,7 +66,8 @@ is your go-ahead. Some examples:
   a file of their own beside `HANDOFF.md`, and the item keeps a short summary ending in a
   `details` link, so a session reads the details only when it needs them. The summary keeps any
   rule that must always be followed. A long environment section moves the same way, to
-  `environment-<name>.md`. In a project whose AGENTS.md says where it records its decisions, a
+  `environment-<name>.md`, but any step that environment needs first stays in `HANDOFF.md`. In a
+  project whose AGENTS.md says where it records its decisions, a
   decided design that isn't in your project yet, such as one you said no to or asked to keep out
   for now, is drafted as a decision file beside the handoff. The agent offers it at each update
   until it's on your project's default branch, or you say no or where it's waiting, and again once
@@ -84,6 +85,14 @@ is your go-ahead. Some examples:
   but it can update another environment when it has reliable evidence about it, such as your
   report, output from there, direct inspection, or a project-wide change. It never infers one
   environment's state from another.
+- **Steps a PC needs first.** When a session's work, or a commit made since the last update, means
+  that another PC, or any other environment, must do something before you work there, such as
+  rebuild a program, the update writes that step in that environment's notes, starting
+  `Before work here:`. It also corrects or removes an older step that the work or commit made wrong.
+  `/handoff` there gives the step right after Next up. Once the step is done there, the next update
+  there removes it and corrects the notes the step changed. A step that every session needs, such as
+  in a cloud environment made new each time, stays. An update writes these steps only for
+  environments the handoff already has notes for.
 - **Issues.** After an update, the agent may suggest one item as an issue, only when filing one
   really makes sense: a bug, a feature, or an improvement to the project's own files, such as
   tests or docs, never a decision still to make. A bug comes first. When more items qualify, it
