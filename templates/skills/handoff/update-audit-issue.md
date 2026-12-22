@@ -74,9 +74,17 @@ Follow "Changing the handoff". While updating:
   and dropping runs made once to show a change works, and its other facts into the items they
   serve, or Private notes when none fits. Ask before
   removing an item because the project's own files already say it, or before moving one into
-  them, such as a lasting decision or trap. To move an item into the
-  project's files, show the exact text and where it goes, and edit those files only after a
-  yes; committing them follows the project's own rules. Say what you moved and why.
+  them, such as a lasting decision or trap.
+- To move an item into the project's files, draft the text without asking first whether to, unless
+  that takes more reading than the rest of the update. Before showing it, check each claim against
+  what it's based on, and look for what it makes wrong or incomplete elsewhere in the project, such
+  as an index. Then show the exact text and where it goes, with anything you couldn't check. Edits
+  that belong in one commit count as one question, which names each of them. The question also says
+  what the handoff will then keep of the item, and that you'll commit and push that. When the user
+  turns down one edit, drop it, check the rest again, and show it again if that changes it. Edit
+  those files only after a yes. Then run the checks the project asks for, and ask to commit and push
+  as one follow-up, the way the project's own rules and the user's own rules say, showing anything
+  that changed since the yes. Say what you moved and why.
 - Next up: if the user's text says what to do with it, do that. Otherwise, remove from it what's
   finished, even when that's only part of a step: what this session finished, or confirmed
   finished from the project itself, such as in commits it brought in, the code, or an issue
@@ -136,10 +144,10 @@ After committing, list what this session decided, built, changed, and learned, a
 unfinished, each with where it went, so the user can spot a gap. Apart from that list, say which
 items each newer commit changed, in one line for the commits that changed none, and in one line per
 file or section what you removed as no longer needed. Then list what a new session won't have, as
-"What a new session won't have" below says. Then ask the questions waiting, one per
-message as its last line, each after the last is answered: about closed issues first, then offers
-and questions about moving text into the project, then an issue candidate, only if one qualifies
-(see "Issue candidates"); most updates have none. File none without a yes.
+"What a new session won't have" below says. Then ask the questions waiting, as "Asking the
+questions waiting" below says: about closed issues first, then offers and questions about moving
+text into the project, then any others, then an issue candidate, only if one qualifies (see "Issue
+candidates"); most updates have none. File none without a yes.
 
 ### What a new session won't have
 
@@ -160,6 +168,25 @@ you can see, each with what to do first:
 When nothing applies, say a new session will have everything this one needs. When a later answer
 changes the list, say so.
 
+### Asking the questions waiting
+
+Before an update or audit asks the user anything, count every question waiting for them, whatever
+it's about: its own, each offer, such as a knowledge candidate, and any question but an offer that
+this session asked earlier and that's still unanswered. Each command has its own count. Then ask one
+per message, as its last line, each after the last is answered:
+
+- Above each question, and above anything the user needs to answer it, put this line, even when
+  it's the only question: `**Question <n> of <total>**`.
+- Ask questions that belong together one after another, such as two about the same item, and ask
+  one that others depend on before them, even where that changes the order a step gives. Make two
+  into one question only when one answer settles both.
+- A question asked again keeps its number, and so does a follow-up its answer brings, such as
+  approving exact text or a commit: `**Question 2 of 4, follow-up**`.
+- When the total changes, such as when an answer settles a later question or the second agent's
+  report adds some, say so, and count on with the new total, never from 1 again.
+- When the user turns to something else, do that, then go on with the questions. Ask the open one
+  again, unless it's an offer, which is never asked twice in a session.
+
 ## Audit
 
 `/handoff audit` first brings the handoff up to date, then has a second agent, with no context
@@ -171,10 +198,10 @@ and 2 run once, and these steps for the edit:
    either order, such as `/handoff audit sonnet xhigh`. If anything else follows, treat it as a
    question: answer it, and ask before starting an audit.
 2. Do a full update, as in "Update", and commit it, holding back its list of what a new session
-   won't have, which step 7 gives, and its questions, such as whether to move an item into the
-   project's own files, and their changes. Once step 4 has started the second agent, ask those
-   questions one at a time, each as the last line, and commit each answer's change; in Codex, whose chat waits, ask
-   after step 7.
+   won't have, which step 7 gives, and its questions, such as the exact text of an item to move
+   into the project's own files, and their changes. Once step 4 has started the second agent, ask
+   those questions as "Asking the questions waiting" says, adding that the audit may bring more,
+   and commit each answer's change; in Codex, whose chat waits, step 7 asks them.
 3. Tell the user, word for word: "I'm having a fresh agent read the handoff the way a new session
    would, and list anything that's out of date, contradictory, missing a next step, or no longer
    needed. This can
@@ -236,10 +263,10 @@ and 2 run once, and these steps for the edit:
 7. Commit as in "Changing the handoff". Then tell the user each change and why, in one line
    each, but removals in one line per file or section. When nothing is wrong, say so, and commit
    nothing. Then list what a new session won't have, as "What a new session won't have" says.
-   Then ask, one per message as its last line, each after the last is answered: first
-   each held question with no answer yet, asking again one you asked while the second agent ran,
-   then each thing only the user can answer, such as a missing reason, saying first how many are
-   coming. Make each answer's change and commit it as in "Changing the handoff".
+   Then ask, as "Asking the questions waiting" says: first each held question with no answer yet,
+   asking again one you asked while the second agent ran, then each thing only the user can
+   answer, such as a missing reason. Make each answer's change and commit it as in "Changing the
+   handoff".
 
 ## GitHub issues
 

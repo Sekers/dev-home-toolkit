@@ -40,10 +40,17 @@ is your go-ahead. Some examples:
   never later ones, and "save it" saves without committing. A plan you approved, or a passing
   remark, never changes the handoff.
 - **Commits cover only the handoff.** If an update moves an item into your project's own files,
-  such as a decision into its AGENTS.md, the agent shows you the text first. Your project's own
-  rules, and your own rules, decide how those files are committed; for a decision, the agent asks
-  right after your yes to get it onto your project's default branch, and keeps its draft in the
-  handoff until it's there.
+  such as a decision into its AGENTS.md, the agent checks the text, then shows it to you with
+  anything it couldn't check, and edits nothing before your yes. Edits for the same commit come as
+  one question. Then it asks once to commit and push. Your project's own rules, and your own rules,
+  decide how those files are committed; for a decision, the agent asks right after your yes to get
+  it onto your project's default branch, and keeps its draft in the handoff until it's there.
+- **Questions come one at a time, numbered.** An update or an audit asks one question per
+  message, under a line such as **Question 2 of 4**, so you know how many are coming. Questions
+  that belong together come one after another. A follow-up your answer brings, such as approving
+  exact text, keeps its question's number. When the total changes, such as when an audit's second
+  agent finds more to ask, the agent says so. When you turn to something else, it does
+  that first, then goes on with the questions.
 - **Only you add to Next up or reword it.** An update removes what's finished, even part of a
   step, whether the session did it or found it done in the project, such as in commits it pulled.
   It leaves anything it isn't sure of, and its report quotes what it removed; `/handoff next`
@@ -142,8 +149,8 @@ is your go-ahead. Some examples:
 
 **`/handoff audit` brings the handoff up to date, then has a second agent read it as a new session
 would.** The update goes first, as `/handoff update` does, so the audit checks the handoff as it
-stands, this session's work included. Its questions, such as whether to move an item into the
-project's own files, come while the second agent works; in Codex, after it. The second agent
+stands, this session's work included. Its questions, such as the text of an item to move into
+the project's own files, come while the second agent works; in Codex, after it. The second agent
 knows nothing about your sessions. It reads the whole handoff, its further files, and the project
 files its items point to, then reports every item a new session couldn't act on without asking you: one that's out of
 date, one that contradicts another item or your project's files, or one that doesn't say what to

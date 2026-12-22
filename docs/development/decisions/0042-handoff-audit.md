@@ -17,9 +17,10 @@ didn't fit in its report of at most 1,000 words. The session checks each finding
 handoff or the project's files settle, removes that text from every item, or offers to move into
 the project what belongs there, as 0096 says, commits, and asks about the rest. It never changes
 Next up or rewords text the handoff keeps word for word (0096), which removing part of it does.
-The update's own questions, such as whether to move an item into the project's own files, wait
+The update's own questions, such as the text of an item to move into the project's own files, wait
 until the second agent is running, and are then asked one at a time, each answer's change
 committed on its own; in Codex, whose chat waits for the second agent, they come after the audit.
+[0106](0106-questions-from-an-update-or-audit.md) says how both sets are counted and numbered.
 After its report, the audit lists what a new session won't have, which its update holds back
 ([0103: What a new session won't have](0103-what-a-new-session-wont-have.md)), then asks one
 question per message: first each held question still waiting, then each thing only the person can
@@ -31,8 +32,8 @@ session's model and effort, unless the command names a model or effort, such as
 for either. Changed by the developer on 2026-10-23 (the update first, and when its questions are
 asked), 2026-11-07 (the example of a held question, the report's ending, and further files),
 2026-12-05 (text no session needs, and its questions one per message), 2026-12-15 (text that
-belongs in the project or that the person hasn't seen), and 2026-12-19 (what a new session won't
-have).
+belongs in the project or that the person hasn't seen), 2026-12-19 (what a new session won't
+have), and 2026-12-21 (numbered questions).
 
 **Why:**
 

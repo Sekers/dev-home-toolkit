@@ -586,6 +586,36 @@ def test_an_update_writes_an_environments_steps_where_a_read_there_looks() -> No
     assert "Keep a finished step's bullet only when every session there needs the step" in update
 
 
+def test_an_update_and_an_audit_number_their_questions_by_one_rule() -> None:
+    # Three steps ask a series of questions: an update's ending, and an audit's while its second
+    # agent runs and after its report. Decision 0106 has each follow the one section that says how
+    # to count, order, and number them, so none says it a second way.
+    text = (SKILLS / "handoff" / "update-audit-issue.md").read_text(encoding="utf-8")
+    title = "Asking the questions waiting"
+    before, section = text.split(f"### {title}\n")
+    section, after = section.split("\n## Audit\n")
+    rule, update, audit = (" ".join(part.split()) for part in (section, before, after))
+    assert f'Then ask the questions waiting, as "{title}" below says:' in update
+    assert (
+        f'ask those questions as "{title}" says, adding that the audit may bring more, and'
+        " commit each answer's change" in audit
+    )
+    assert f'Then ask, as "{title}" says: first each held question' in audit
+    assert "ask one per message, as its last line, each after the last is answered" in rule
+    assert "`**Question <n> of <total>**`" in rule
+    assert "`**Question 2 of 4, follow-up**`" in rule
+    assert "count on with the new total, never from 1 again" in rule
+    for steps in (update, audit):
+        assert "one per message" not in steps and "how many are coming" not in steps
+    # Text for the project is checked before it's shown, in a bullet that covers every move.
+    assert (
+        "- To move an item into the project's files, draft the text without asking first" in update
+    )
+    assert "Before showing it, check each claim against what it's based on" in update
+    assert "Edits that belong in one commit count as one question" in update
+    assert "ask to commit and push as one follow-up" in update
+
+
 def test_the_dev_home_skill_changes_settings_only_through_setup() -> None:
     # The person's yes in chat to the exact preview is the approval, as for a commit.
     text = (SKILLS / "dev-home" / "SKILL.md").read_text(encoding="utf-8")

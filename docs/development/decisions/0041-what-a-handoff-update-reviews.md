@@ -21,7 +21,8 @@ than the ten `facts.py` lists. After committing, apart from the session's own li
 items each commit changed, in one line for those that changed none. A decision found only in a
 commit the session doesn't remember isn't recorded as the session's without asking. Then, before
 its first question, it lists what a new session won't have
-([0103: What a new session won't have](0103-what-a-new-session-wont-have.md)). Changed on
+([0103: What a new session won't have](0103-what-a-new-session-wont-have.md)), and
+[0106](0106-questions-from-an-update-or-audit.md) says how it asks its questions. Changed on
 2026-12-05 (commits the session doesn't remember), 2026-12-15 (decisions not built yet),
 2026-12-19 (what a new session won't have), and 2026-12-21 (steps another environment needs).
 
