@@ -129,3 +129,4 @@ file and link to the new one.
 - [0104: The handoff skill's steps file](0104-the-handoff-skills-steps-file.md)
 - [0105: What a PC needs before work there](0105-what-a-pc-needs-before-work-there.md)
 - [0106: Questions from an update or audit](0106-questions-from-an-update-or-audit.md)
+- [0107: pre-commit-change-check](0107-pre-commit-change-check.md)

@@ -771,6 +771,7 @@ def test_asks_each_question_whose_answer_isnt_saved_yet_then_never_again(
         },
         "knowledge": default,
         "mine": default,
+        "pre-commit-change-check": default,
         "think-it-through": default,
     }, written
     assert re.search(rf"^Claude Code folder: {re.escape(str(later))}$", out, re.M), out
@@ -1179,6 +1180,7 @@ def test_at_a_console_settings_in_the_older_layout_are_set_aside_and_asked_again
             "handoff": unanswered,
             "knowledge": unanswered,
             "mine": unanswered,
+            "pre-commit-change-check": unanswered,
             "think-it-through": unanswered,
         },
     }, written
@@ -1984,7 +1986,7 @@ def test_the_skills_row_opens_each_skill_and_preference_and_changes_the_one_pick
     person.answers.update(
         {
             MENU: ["10", ""],
-            SKILLS_MENU: ["1", "9", "2", "6", ""],
+            SKILLS_MENU: ["1", "9", "2", "7", ""],
             add_question("handoff"): "n",
             rf"^{WITH_DEFAULT}": "n",
         }
@@ -2001,7 +2003,7 @@ def test_the_skills_row_opens_each_skill_and_preference_and_changes_the_one_pick
         f"{prompt}1\n"
         "dev-home is always added to your agents, so there's nothing to change.\n"
         f"{prompt}9\n"
-        "Type a number from 1 to 6, or 'a', or press Enter to go back.\n"
+        "Type a number from 1 to 7, or 'a', or press Enter to go back.\n"
         f"{prompt}2\n"
     )
     assert exchange in out, out
@@ -2009,35 +2011,37 @@ def test_the_skills_row_opens_each_skill_and_preference_and_changes_the_one_pick
     # Shown when it opens, then after each of the two questions.
     assert lines.count("dev-home-toolkit settings: Skills") == 3, out
     for pattern in (
-        r"^\s+10\s+Skills >\s+5 added, 1 preference$",
+        r"^\s+10\s+Skills >\s+6 added, 1 preference$",
         r"^\s+11\s+Copies of dev-home in active use\s",
         r"^dev-home-toolkit settings: Skills$",
         r"^Skills added to your agents on this PC$",
-        r"^  1  dev-home          always$",
+        r"^  1  dev-home                 always$",
         r"^     Sync your dev-home with GitHub, list your skills, and change settings$",
-        r"^  2  handoff           not answered yet \(defaults to yes\)$",
+        r"^  2  handoff                  not answered yet \(defaults to yes\)$",
         r"^     Keep a private note for each project: where the work stands and what's next$",
-        r"^  4  think-it-through  not answered yet \(defaults to yes\)$",
+        r"^  4  pre-commit-change-check  not answered yet \(defaults to yes\)$",
+        r"^     Check a change, and what it affects elsewhere, before asking you to commit$",
+        r"^  5  think-it-through         not answered yet \(defaults to yes\)$",
         r"^     Think a decision through before recommending, or have fresh agents test it$",
-        r"^  5  mine              not answered yet \(defaults to yes\)$",
+        r"^  6  mine                     not answered yet \(defaults to yes\)$",
         r"^handoff skill preferences$",
-        r"^  6  Include security bugs in GitHub issue offers   not answered yet \(defaults to "
+        r"^  7  Include security bugs in GitHub issue offers   not answered yet \(defaults to "
         r"yes\)$",
         r"^dev-home is always added to your agents, so there's nothing to change\.$",
-        r"^Type a number from 1 to 6, or 'a', or press Enter to go back\.$",
+        r"^Type a number from 1 to 7, or 'a', or press Enter to go back\.$",
         # Each question has the setting's help above it, after a blank line.
         r"^Whether setup adds the skill to each Claude Code folder and Codex home it sets up on "
         r"this PC\.$",
         r"^Whether the handoff skill includes security bugs in its GitHub issue offers, with a ",
         rf"^{re.escape(SECURITY_BUGS)}$",
         # Shown again after the changes: the main menu counts the no.
-        r"^  2  handoff           no$",
-        r"^  6  Include security bugs in GitHub issue offers   no$",
-        r"^\s+10\s+Skills >\s+4 added, 1 not added, 1 preference$",
+        r"^  2  handoff                  no$",
+        r"^  7  Include security bugs in GitHub issue offers   no$",
+        r"^\s+10\s+Skills >\s+5 added, 1 not added, 1 preference$",
     ):
         assert any(re.search(pattern, line) for line in lines), (pattern, out)
     # mine has no summary, so nothing is under its row.
-    mine = lines.index("  5  mine              not answered yet (defaults to yes)")
+    mine = lines.index("  6  mine                     not answered yet (defaults to yes)")
     assert lines[mine + 1] == "", out
     assert saved["skills"]["handoff"] == {
         "addToAgents": False,
@@ -2058,7 +2062,9 @@ def test_a_in_the_skills_section_goes_through_each_setting_it_can_change(
             add_question("knowledge"): "n",
             add_question("think-it-through"): "",
             add_question("mine"): "",
-            rf"^{WITH_DEFAULT}": "y",
+            # A question too long for its line goes above the keys: this skill's, whose name is
+            # long, then the preference's.
+            rf"^{WITH_DEFAULT}": ["", "y"],
         }
     )
     returned = setup_here(box, "--configure")
@@ -2066,15 +2072,17 @@ def test_a_in_the_skills_section_goes_through_each_setting_it_can_change(
     saved = json.loads(backups_removed.read_text(encoding="utf-8"))
     assert returned == 0, out
     assert not any(re.search(add_question("dev-home"), asked) for asked in person.asked), out
+    assert "Add the pre-commit-change-check skill to your agents?" in out.splitlines(), out
     default = {"$state": "default"}
     assert saved["skills"]["handoff"] == {
         "addToAgents": default,
         "preferences": {"includeSecurityBugsInIssueOffers": True},
     }, saved
     assert saved["skills"]["knowledge"] == {"addToAgents": False}, saved
+    assert saved["skills"]["pre-commit-change-check"] == {"addToAgents": default}, saved
     assert saved["skills"]["think-it-through"] == {"addToAgents": default}, saved
     assert saved["skills"]["mine"] == {"addToAgents": default}, saved
-    assert re.search(r"^  2  handoff           yes \(the default\)$", out, re.M), out
+    assert re.search(r"^  2  handoff                  yes \(the default\)$", out, re.M), out
 
 
 def test_the_menus_a_goes_through_the_skills_section_too(
@@ -2148,30 +2156,28 @@ def test_the_skills_section_shows_what_keeps_a_skill_off_each_agent_or_this_pc(
     lines = out.splitlines()
     one_agent = next(i for i, line in enumerate(lines) if re.match(r"^  \d+  one-agent  ", line))
     pattern = (
-        r"^  \d+  one-agent {9}not answered yet \(defaults to yes\), but added to your agents "
+        r"^  \d+  one-agent {16}not answered yet \(defaults to yes\), but added to your agents "
     )
     assert re.match(pattern, lines[one_agent]) and len(lines[one_agent]) <= 100, out
     # The rest of a long value goes under the value column.
-    assert re.fullmatch(r" {23}\S.* works only in Claude Code", lines[one_agent + 1]), out
+    assert re.fullmatch(r" {30}\S.* works only in Claude Code", lines[one_agent + 1]), out
     # Not supported: no number, no way to change it, and none of its preferences.
-    far = lines.index(f"     far               not supported: works only on {shown}")
+    far = lines.index(f"     far                      not supported: works only on {shown}")
     assert lines[far + 1] == "     Work far away", out
     assert "(far skill)" not in out and "far skill preferences" not in out, out
     assert not any(re.search(add_question("far"), asked) for asked in person.asked), out
     # A yes wouldn't add it either, until it's renamed.
-    pattern = (
-        r"^  \d+  synced {12}no; has a name Claude Code keeps for the skills it downloads from "
-        r"claude\.ai$"
-    )
-    assert any(re.search(pattern, line) for line in lines), out
+    pattern = r"  \d+  synced {19}no; has a name Claude Code keeps for the skills it downloads from"
+    synced = next(i for i, line in enumerate(lines) if re.fullmatch(pattern, line))
+    assert lines[synced + 1] == " " * 30 + "claude.ai", out
     # The no shows at once, and the main menu counts each state.
-    assert any(re.fullmatch(r"  \d+  one-agent {9}no", line) for line in lines), out
+    assert any(re.fullmatch(r"  \d+  one-agent {16}no", line) for line in lines), out
     pattern = (
-        r"^\s+10\s+Skills >\s+5 added, 1 added to some agents, 1 not added, 1 not supported, "
+        r"^\s+10\s+Skills >\s+6 added, 1 added to some agents, 1 not added, 1 not supported, "
         r"1 preference$"
     )
     assert any(re.search(pattern, line) for line in lines), out
-    pattern = r"^\s+10\s+Skills >\s+5 added, 2 not added, 1 not supported, 1 preference$"
+    pattern = r"^\s+10\s+Skills >\s+6 added, 2 not added, 1 not supported, 1 preference$"
     assert any(re.search(pattern, line) for line in lines), out
 
 
@@ -2196,7 +2202,7 @@ def test_the_skills_section_offers_no_answer_for_a_skill_whose_name_has_a_dot(
             if link_target(box.profile / skills / "my.notes") is not None:
                 remove_link(box.profile / skills / "my.notes")
         shutil.rmtree(folder)
-    assert re.search(r"^     my\.notes {10}not answered yet \(defaults to yes\)$", out, re.M), out
+    assert re.search(r"^     my\.notes {17}not answered yet \(defaults to yes\)$", out, re.M), out
     assert "Be loud" not in out and "my.notes skill preferences" not in out, out
     assert not any("my.notes" in asked for asked in person.asked), person.asked
     assert "my" not in saved["skills"] and "my.notes" not in saved["skills"], saved
@@ -2220,13 +2226,15 @@ def test_a_run_by_hand_lists_what_has_no_answer_and_enter_saves_each_default(
         "These have no answer yet, so each follows its default:",
         "",
         "Skills added to your agents on this PC",
-        "  handoff           yes (the default)",
+        "  handoff                  yes (the default)",
         "    Keep a private note for each project: where the work stands and what's next",
-        "  knowledge         yes (the default)",
+        "  knowledge                yes (the default)",
         "    Keep a private knowledge base of what you learn in coding and AI work",
-        "  think-it-through  yes (the default)",
+        "  pre-commit-change-check  yes (the default)",
+        "    Check a change, and what it affects elsewhere, before asking you to commit",
+        "  think-it-through         yes (the default)",
         "    Think a decision through before recommending, or have fresh agents test it",
-        "  mine              yes (the default)",
+        "  mine                     yes (the default)",
         "",
         "handoff skill preferences",
         "  Include security bugs in GitHub issue offers   yes (the default)",
@@ -2241,7 +2249,7 @@ def test_a_run_by_hand_lists_what_has_no_answer_and_enter_saves_each_default(
         "addToAgents": default,
         "preferences": {"includeSecurityBugsInIssueOffers": default},
     }, saved
-    for name in ("knowledge", "mine", "think-it-through"):
+    for name in ("knowledge", "mine", "pre-commit-change-check", "think-it-through"):
         assert saved["skills"][name] == {"addToAgents": default}, saved
     assert not any(re.search(CHANGE_SKILLS, p) for p in person.asked[len(asked) :]), person.asked
 
@@ -2303,7 +2311,7 @@ def test_a_skill_that_cant_be_answered_here_never_asks_about_skills(
         folders.append(folder)
 
     def answered(data: dict[str, Any]) -> None:
-        for name in ("handoff", "knowledge", "mine", "think-it-through"):
+        for name in ("handoff", "knowledge", "mine", "pre-commit-change-check", "think-it-through"):
             data["skills"][name]["addToAgents"] = True
         data["skills"]["handoff"]["preferences"] = {"includeSecurityBugsInIssueOffers": True}
 

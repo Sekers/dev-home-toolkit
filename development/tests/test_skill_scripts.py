@@ -394,6 +394,23 @@ def test_think_it_through_is_only_typed_and_hints_at_fresh() -> None:
     assert fields["argument-hint"] == '"[fresh] [what to think through]"'
 
 
+def test_the_pre_commit_change_check_runs_only_when_asked_and_reports_in_fixed_words() -> None:
+    # Having the skill doesn't decide that every commit gets a check: a rule of the end user's
+    # does, and names the report, as the skill's page gives it (decision 0107).
+    name, report = "pre-commit-change-check", "Pre-commit change check"
+    text = (SKILLS / name / "SKILL.md").read_text(encoding="utf-8")
+    description = frontmatter(SKILLS / name)["description"]
+    assert "Use when the user, or a rule of theirs, asks for this check" in description
+    rules = REPO_ROOT / "templates" / "operating-rules" / "operating-rules.md"
+    assert name not in rules.read_text(encoding="utf-8")
+    assert f"**{report}: full**" in text and '"fixes only"' in text and '"skipped"' in text
+    page = (REPO_ROOT / "docs" / "skills" / f"{name}.md").read_text(encoding="utf-8")
+    assert f"With the `{name}` skill available, run it before" in page
+    assert f'without its "{report}" report' in page
+    for word in ("full", "fixes only", "skipped"):
+        assert f"**{report}: {word}**" in page, word
+
+
 @pytest.mark.parametrize("skill", skills_that_sync(), ids=lambda p: p.name)
 def test_each_skill_that_syncs_pre_approves_its_sync_commands_for_both_tools(skill: Path) -> None:
     # A commit message differs every time, so these end in a wildcard.

@@ -52,6 +52,7 @@ NEW_SKILLS = {
     "handoff": UNANSWERED,
     "knowledge": UNANSWERED,
     "mine": UNANSWERED,
+    "pre-commit-change-check": UNANSWERED,
     "think-it-through": UNANSWERED,
 }
 
