@@ -68,6 +68,20 @@ def real_path(path: str | Path) -> str:
     return os.path.normcase(comparable(os.path.realpath(without_long_prefix(str(path)))))
 
 
+def true_case(path: str | Path) -> str:
+    """The full path in the letter case the disk has it in, so a folder reads the same however a
+    program was started from it: Windows takes c:\\ for C:\\, and any case after it. A path with a
+    link, a mapped drive, or a short name on the way keeps its own spelling but for its drive
+    letter, since the disk's would name another path. A drive's root keeps its slash, unlike in
+    comparable: C: alone means the current folder on that drive."""
+    full = os.path.abspath(without_long_prefix(str(path)))
+    real = without_long_prefix(os.path.realpath(full))
+    if os.path.normcase(real) == os.path.normcase(full):
+        return real
+    drive, rest = os.path.splitdrive(full)
+    return (drive.upper() if len(drive) == 2 else drive) + rest
+
+
 def is_inside(path: str | Path, folder: str | Path) -> bool:
     """Whether path is folder itself or somewhere in it, not just a path that starts the same
     way, such as C:/dev-home-old for C:/dev-home."""

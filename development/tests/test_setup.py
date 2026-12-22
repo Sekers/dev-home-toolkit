@@ -36,6 +36,7 @@ from helpers import (
     profile_kept,
     remove_link,
     remove_sandbox,
+    run,
     run_command,
     run_python,
     shared_module,
@@ -918,6 +919,43 @@ def test_a_second_run_changes_nothing_and_prints_nothing_else(box: Sandbox) -> N
     result = setup(box)
     assert result.code == 0, str(result)
     assert [line for line in result.lines if not line.startswith("TEST")] == [], str(result)
+
+
+@pytest.mark.skipif(os.name != "nt", reason="only Windows ignores the case of a folder's name")
+@pytest.mark.parametrize("changed", ["the drive letter", "every letter"])
+def test_a_run_by_its_path_in_another_case_changes_nothing(box: Sandbox, changed: str) -> None:
+    # A terminal can open a folder as c:\\..., as VS Code sometimes does, and setup writes its own
+    # folder's path into the skills, the rules files, and Codex's command rules.
+    script = str(box.toolkit / "setup.py")
+    script = script.swapcase() if changed == "every letter" else script[0].swapcase() + script[1:]
+    stamp = stamps(box, "handoff")
+    result = run(box, [sys.executable, "-I", script, "--quiet"], cwd=box.root)
+    after = stamps(box, "handoff")
+    setup(box)
+    assert result.code == 0, str(result)
+    assert [line for line in result.lines if not line.startswith("TEST")] == [], str(result)
+    assert after == stamp
+
+
+@pytest.mark.skipif(os.name != "nt", reason="only Windows has drives")
+def test_a_drives_root_keeps_its_slash_in_its_true_case(box: Sandbox) -> None:
+    # Setup refuses to run from a drive's root, so it has to see it as one: C: alone is another
+    # folder.
+    root = box.root.anchor
+    assert shared_module(box, "paths").true_case(root.lower()) == root
+
+
+@pytest.mark.skipif(os.name != "nt", reason="only Windows ignores the case of a folder's name")
+def test_a_path_through_a_link_keeps_its_name_but_for_the_drive_letter(box: Sandbox) -> None:
+    # Following the link would put another folder's path in what agents read.
+    paths = shared_module(box, "paths")
+    link = box.root / "Linked-Toolkit"
+    make_junction(link, box.toolkit)
+    try:
+        spelled = paths.true_case(str(link)[0].lower() + str(link)[1:])
+    finally:
+        remove_link(link)
+    assert spelled == str(link)
 
 
 def test_a_skills_stamp_follows_its_markdown_files_only(box: Sandbox) -> None:

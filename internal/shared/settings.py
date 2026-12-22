@@ -19,11 +19,12 @@ from datetime import date
 from pathlib import Path
 from typing import Any
 
-from .paths import comparable, forward, resolve_home, same_path
+from .paths import comparable, forward, resolve_home, same_path, true_case
 from .requirements import LISTS, Requirement, parse_list, unknown_field
 
-# dev-home-toolkit's folder: this file is in internal/shared/, two folders below it.
-TOOLKIT_ROOT = Path(__file__).parent.parent.parent
+# dev-home-toolkit's folder: this file is in internal/shared/, two folders below it. Setup writes
+# this path into what agents read, so it's always spelled the same (see true_case).
+TOOLKIT_ROOT = Path(true_case(Path(__file__).parent.parent.parent))
 SETTINGS_PATH = TOOLKIT_ROOT / "local-settings.json"
 # dev-home's own settings, in its root: for now, only multiMachine, whether more than one copy is
 # in active use.
