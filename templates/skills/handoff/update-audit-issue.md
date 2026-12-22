@@ -29,16 +29,21 @@ Follow "Changing the handoff". While updating:
     `knowledge` skill is available, offer it as a knowledge candidate, as the always-on rules say.
   - Work left unfinished: its item says what's done, what's next, and the files or branch
     involved.
-  - A step another environment must take before work goes on there because of this session's
-    work, or of a newer commit: its own `Before work here:` bullet at the end of that
-    environment's subsection in `HANDOFF.md`, never in the environment's file, for each
-    environment that needs it and has a subsection. That work or commit is the evidence rule 6
-    asks for, but only to add these bullets and to fix or remove older ones it makes wrong: leave
-    the facts the step will change, such as where a program is, as they are until it's done there.
-  - A `Before work here:` step done in its environment, on evidence as rule 6 says: remove its
-    bullet, and update the facts the step changed in that environment's subsection and file. Keep
-    a finished step's bullet only when every session there needs the step, such as in a cloud
-    environment made new each time.
+  - A step another environment must take, or may have to, before work goes on there because of this
+    session's work, or of a newer commit: its own `Before work here:` bullet at the end of that
+    environment's subsection in `HANDOFF.md`, never in the environment's file, for each environment
+    that needs it or may need it and has a subsection. When its notes don't say whether it's needed,
+    write the step as a check first: what to look at there, and what to do if it's needed. That work
+    or commit is the evidence rule 6 asks for, but only to add these bullets and to fix or remove
+    older ones it makes wrong: leave the facts the step will change, such as where a program is, as
+    they are until it's done there.
+  - A `Before work here:` step done in its environment, or found not needed there, on evidence as
+    rule 6 says: remove its bullet, and update the facts the step changed or showed in that
+    environment's subsection and file. Keep a finished step's bullet only when every session there
+    needs the step, such as in a cloud environment made new each time.
+  - When this environment has no subsection, add its heading, named as rule 6 says, even with
+    nothing under it yet, so that updates elsewhere can leave it a step. Skip this when its name
+    won't last, such as a container's ID.
   - Anything that lives only in this session, such as a plan file that only this PC keeps, the
     scratchpad, or auto memory: carry into the handoff whatever the work still needs from it,
     apart from what the end of "Sections" keeps out.

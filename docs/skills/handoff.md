@@ -95,11 +95,13 @@ is your go-ahead. Some examples:
 - **Steps a PC needs first.** When a session's work, or a commit made since the last update, means
   that another PC, or any other environment, must do something before you work there, such as
   rebuild a program, the update writes that step in that environment's notes, starting
-  `Before work here:`. It also corrects or removes an older step that the work or commit made wrong.
-  `/handoff` there gives the step right after Next up. Once the step is done there, the next update
-  there removes it and corrects the notes the step changed. A step that every session needs, such as
-  in a cloud environment made new each time, stays. An update writes these steps only for
-  environments the handoff already has notes for.
+  `Before work here:`. When it can't tell whether that PC needs the step, it writes what to check
+  there first. It also corrects or removes an older step that the work or commit made wrong.
+  `/handoff` there gives the step right after Next up. Once the step is done there, or turns out
+  not to be needed, the next update there removes it and corrects the notes. A step that every
+  session needs, such as in a cloud environment made new each time, stays. An update writes these
+  steps only for environments that have a section in the handoff. Each PC gets one at its first
+  update there, even with nothing to note yet.
 - **Issues.** After an update, the agent may suggest one item as an issue, only when filing one
   really makes sense: a bug, a feature, or an improvement to the project's own files, such as
   tests or docs, never a decision still to make. A bug comes first. When more items qualify, it

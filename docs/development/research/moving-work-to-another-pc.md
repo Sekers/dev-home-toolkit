@@ -160,12 +160,41 @@ tokens each, at least 92% of them cached, and took 2.3 to 4.3 minutes each.
 **Limits:** one small made-up project and one kind of step; one model in each agent product; and
 Codex got the work and the update in one prompt. Not run: round 4's wording on round 5's two new
 cases, so its gaps there come from reading the text; round 6's wording in Codex, or on the remove
-and standing-step cases; a step half done; an environment that doesn't need the step; a cloud
-environment whose computer name changes each session; and a subsection that moves to its own file
-during the update with a step already in it.
+and standing-step cases; a step half done; an environment that doesn't need the step (run since,
+below); a cloud environment whose computer name changes each session; and a subsection that moves
+to its own file during the update with a step already in it.
 
 **Redo when:** the update steps on these bullets change, a new model or agent product is supported,
 or real updates misplace, copy, or keep a step.
+
+## Steps that may not be needed, and a PC with no subsection
+
+**What was tested:** a seventh wording, which has an update write a step as a check first when an
+environment's notes don't say whether it's needed, remove one found not needed, and add the heading
+of the environment it runs in when it's missing.
+
+**How:** like the update tests above, with these differences: `claude -p` 2.1.354 on Opus 5.6 at its
+default effort, `--tools Read,Edit,Write,Grep,Glob,Bash`, a made-up project whose build starts to
+need Node 22, and a stand-in `node` that only prints a version. The work was one turn, and the
+update the next, through `--resume`. What each run had to do was written down first.
+
+| Case | What the update had to do | What it did |
+| --- | --- | --- |
+| PC-B's notes don't mention Node | Write PC-B a step that starts with a check | Did |
+| PC-B's notes say it has Node 24.12 | Write PC-B nothing | Did, and said why |
+| The session only fixes a typo | Write PC-B nothing | Did |
+| Environments has no subsections | Add PC-A's heading, and no other PC's | Did |
+| On PC-B, the step's check finds Node 22.11 | Remove the step, and note the version | Did |
+
+A sixth run, whose notes gave PC-B Node 22.11, isn't counted: it wrote PC-B a check, rightly, since
+that version needs a flag to load the module the build uses, so the case was wrong.
+
+**Cost:** $3.32 at API prices for the six runs, each 25 to 64 seconds.
+
+**Limits:** one run a case, in one agent product, on one kind of need. Two of the five updates also
+gave PC-A, where they ran, a step of its own, about the stand-in `node`.
+
+**Redo when:** as for the update tests above.
 
 ## Finding work a new session elsewhere won't have
 

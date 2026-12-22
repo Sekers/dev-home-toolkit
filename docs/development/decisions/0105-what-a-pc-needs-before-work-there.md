@@ -10,21 +10,25 @@ Environments, starting `Before work here:`.
   environment's.
 - **Writing.** When its session's work, or a commit newer than the handoff's State line, leaves such
   a step for another environment, an update writes the bullet at the end of that environment's
-  subsection, for each environment that needs the step and has a subsection. That work or commit is
-  the evidence [0008](0008-environment-notes.md) asks for, but only to add these bullets and to fix
-  or remove older ones it makes wrong: the update leaves the facts the step will change, such as
-  where a program is, as they are until the step is done there.
-- **Finishing.** Once the step is done there, on the evidence 0008 asks for, an update removes the
-  bullet and corrects the facts the step changed. A finished step's bullet stays only when every
-  session there needs the step, such as in a cloud environment made new each time.
+  subsection, for each environment that needs the step or may need it and has a subsection. When the
+  environment's notes don't say whether it's needed, the step starts with what to check there. That
+  work or commit is the evidence [0008](0008-environment-notes.md) asks for, but only to add these
+  bullets and to fix or remove older ones it makes wrong: the update leaves the facts the step will
+  change, such as where a program is, as they are until the step is done there.
+- **Finishing.** Once the step is done there, or found not needed, on the evidence 0008 asks for, an
+  update removes the bullet and corrects the facts the step changed or showed. A finished step's
+  bullet stays only when every session there needs the step, such as in a cloud environment made new
+  each time.
 - **Further files.** When an environment's subsection has moved to a file of its own
   ([0091](0091-further-files.md)), its bullets stay under its heading, whole, after the summary, and
   never go in the file.
 - **Several environments.** A step that several need is a bullet in each.
+- **A subsection for each.** An update adds the heading of the environment it runs in when it's
+  missing, even with nothing under it, unless its name won't last, such as a container's ID.
 
 Decided by the developer on 2026-12-19, and changed on 2026-12-21 (what evidence lets an update
-write a step or fix an older one, where the bullet goes, the facts a step changes, and which steps
-stay).
+write a step or fix an older one, where the bullet goes, the facts a step changes, which steps
+stay, a step that may not be needed, and a subsection for each environment).
 
 **Why:**
 
@@ -55,15 +59,35 @@ stay).
   because one that a change made wrong, such as by moving the script it runs, sends that PC to a
   command that fails. Without its limit to these bullets, 3 of 8 Sonnet updates also wrote that the
   other PC's development environment had already moved.
+- A step that may not be needed: "for each environment that needs it" alone, read literally, has an
+  update that can't tell write nothing, so the other PC never learns of the step. A check costs that
+  PC a moment, and guesses at nothing, as 0008 asks. In five test cases, one run each, updates
+  wrote another PC a check only where its notes didn't say, and removed one found not needed (the
+  research page above).
+- A subsection for each: a step needs one, and facts of its own alone gave an environment one, so an
+  ordinary PC could never be left a step. Of 22 handoffs in one dev-home on 2026-12-21, one had no
+  subsection at all. Another 12 had only one, and no commit that names its PC showed work on them
+  from a second PC. So that end user hasn't missed a step this way, but someone whose PCs have
+  nothing to note would miss every one.
 
-**Costs:** 52 words in the part of the handoff skill every command reads, and 174 in the update
-steps. A step several environments need is written once for each. A read syncs, and installs any
-dev-home-toolkit update, before it reads the handoff, so a bullet can't warn about a step needed
-before that sync, such as one an update of dev-home-toolkit itself needs; before 1.0.0 those stay
-hand steps.
+**Costs:** 52 words in the part of the handoff skill every command reads, and 258 in the update
+steps. Some subsections are only a heading. A step several environments need is written once for
+each. A read syncs, and installs any dev-home-toolkit update, before it reads the handoff, so a
+bullet can't warn about a step needed before that sync, such as one an update of dev-home-toolkit
+itself needs; before 1.0.0 those stay hand steps.
 
 **Options set aside:**
 
+- Every step written as a check: longer steps where the need is certain, and rule 4 already has a
+  session verify a fact before acting on it.
+- Asking the end user whether the other environment needs a step: a question on every such update,
+  and they may not know either.
+- An update telling the end user about a step for an environment with no subsection: it would come
+  up in every handoff worked on from one PC, and be lost with the chat.
+- A subsection for any other PC: nobody can tell when its steps are done, and every read would have
+  to give them.
+- Finding other PCs from dev-home's commits, which name the PC: another git call on every update,
+  and all it adds is a PC with no subsection that hasn't updated since this was built.
 - `facts.py` printing the steps as fact lines: code and tests, and an opening the update must write
   exactly, for no gain in the read tests, where it matched the skill text on Sonnet (4 of 4).
 - A Needed section under Next up, each need numbered and naming the To do items that need it (the

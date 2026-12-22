@@ -594,9 +594,12 @@ def test_an_update_writes_an_environments_steps_where_a_read_there_looks() -> No
     assert "because of this session's work, or of a newer commit: its own" in update
     assert (
         "its own `Before work here:` bullet at the end of that environment's subsection in"
-        " `HANDOFF.md`, never in the environment's file, for each environment that needs it"
-        in update
+        " `HANDOFF.md`, never in the environment's file, for each environment that needs it or may"
+        " need it and has a subsection" in update
     )
+    assert "write the step as a check first: what to look at there" in update
+    assert "step done in its environment, or found not needed there" in update
+    assert "When this environment has no subsection, add its heading" in update
     assert "Each `Before work here:` bullet stays under the heading too, whole" in update
     assert "only to add these bullets and to fix or remove older ones it makes wrong" in update
     assert "leave the facts the step will change, such as where a program is, as they are" in update
