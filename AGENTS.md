@@ -18,6 +18,14 @@ There are two roles, and you work for a developer:
 Design for end users. Weigh each decision by what they would want and expect, not by a
 developer's own setup.
 
+Never assume an end user has the developer's own rules or skills, even though your session likely
+has them loaded. When you weigh options for anything dev-home-toolkit ships, such as a skill, an
+operating rule, or a built-in rule, write everything it needs to work into what ships, never count
+a change to the developer's own rules or skills as the fix for end users (suggesting one for the
+developer is fine), and never take a session that had them loaded as proof that it works without
+them. Do read them for ideas to build on, and for conflicts with what you propose. Talk a conflict
+over with the developer in chat, and never mention it in this repo's files.
+
 Every file is written for one audience, and each audience has fixed words for the two roles. Use
 them in everything you write here, code comments and commit messages included:
 
