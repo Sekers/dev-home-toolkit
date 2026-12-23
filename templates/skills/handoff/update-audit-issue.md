@@ -301,9 +301,8 @@ It follows "Changing the handoff", with these steps before the edit:
    - If the project has issue templates in `.github/ISSUE_TEMPLATE/`, follow the one that fits.
    - Keep double quotes, backticks, and dollar signs out of the title.
 4. Show the draft, and file it only after the user says yes to that exact text. If you change
-   it, show it again. For a security bug (see "Issue candidates"), whatever
-   `includeSecurityBugsInIssueOffers` says, put the warning that "Issue candidates" gives above
-   the draft.
+   it, show it again. For a security bug, put the warning that "Issue candidates" gives above the
+   draft.
 5. Write the body to `{{CONTENT_DIR}}/<draft>`, which git ignores, then run
    `gh issue create --repo <owner>/<repo> --title "<title>" --body-file "{{CONTENT_DIR}}/<draft>" --label "<label>"`,
    with one `--label` for each label. If it fails, show the error and change nothing.
@@ -321,6 +320,8 @@ doesn't link to, such as a related issue that holds part of what's known, end th
 After an update, suggest filing an item only when it really makes sense. It must pass every
 test:
 
+- `omitFromIssueOffers` from the facts doesn't leave it out: `bug` leaves out every item from
+  Bugs, `feature` every item from To do, `security` every security bug, and `all` everything.
 - This session added or changed it, or it carries a reminder that's due: `(Issue: remind me)`,
   or `(Issue: remind me from <date>)` with that date today or earlier.
 - This session hasn't suggested it already.
@@ -335,12 +336,11 @@ test:
 - It can be written without anything private.
 - It's likely to stay open beyond the next session or two.
 - It doesn't link to an issue yet, and it isn't marked "Not for a GitHub issue".
-- It isn't a security bug while `includeSecurityBugsInIssueOffers` from the facts is `false`. A
-  security bug is one that could let someone else read, change, or do what they shouldn't, or
-  stop it working with crafted input: such as a leak of private data or secrets, an injection
-  (including text that steers an AI agent), or a way around a sign-in or a permission check.
-  When you're unsure whether an item is one, offer it anyway, with the warning below, and say it
-  may be a security bug, even while security bugs are left out of offers.
+
+A security bug is one that could let someone else read, change, or do what they shouldn't, or
+stop it working with crafted input: such as a leak of private data or secrets, an injection
+(including text that steers an AI agent), or a way around a sign-in or a permission check. When
+you're unsure whether an item is one, `security` doesn't leave it out.
 
 Suggest only items from To do or Bugs, and at most one per update: a bug when one qualifies, and
 of those that are left to choose from, the one likely to stay open longest. Most updates have
@@ -350,10 +350,11 @@ none. Put each of these lines in your message in this order, so the question com
    /handoff issue lists them.`
 2. For a security bug: `This is a security bug: a public issue tells everyone about the hole
    before it's fixed. GitHub's draft security advisories keep it private until a fix is out.`
-   (When you're unsure, start it `This may be a security bug:` instead.) Then: `Don't want
-   security bugs offered? Turn off "Include security bugs in GitHub issue offers" with
-   /dev-home configure. Other offers continue.`
-3. The question, as the last line: `Issue candidate: <section>: <item>. The item stays in the
+   (When you're unsure, start it `This may be a security bug:` instead.)
+3. For every offer: `You can stop issue offers for bugs, or altogether, with /dev-home configure
+   (the "Leave out of GitHub issue offers" setting).` In place of `bugs`, say `features and other
+   to-dos` for an item from To do, but `security bugs` for any item you're sure is one.
+4. The question, as the last line: `Issue candidate: <section>: <item>. The item stays in the
    handoff either way, as a link to the issue if you create one, and I'll commit and push any
    change your answer makes. Create a GitHub issue for it, skip (no reminder), remind me next
    session (or in N days), or no (never ask again)?`
@@ -374,11 +375,9 @@ No answer changes nothing, so a due reminder stays, and a later session asks aga
 change the answer calls for, if any, then commit as in "Changing the handoff".
 
 `/handoff issue` with nothing after it lists every item that qualifies by the tests and sections
-above, ignoring the first two tests, with the warning above before each security bug. After the
-list, say that decisions still to make aren't listed, and when `includeSecurityBugsInIssueOffers`
-left a security bug out, say that too: `/handoff issue <item>` still files any item the user
-names. When the list has a security bug, add the line about stopping these offers once. Then ask
-which to file, as the last line.
+above, ignoring the first three tests, with the warning above before each security bug. After the
+list, say that decisions still to make aren't listed, and that `/handoff issue <item>` still
+files any item the user names. Then ask which to file, as the last line.
 
 ## Further files
 

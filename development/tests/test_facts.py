@@ -397,7 +397,7 @@ def test_the_skills_topic_without_skills_of_the_users_own(box: Sandbox) -> None:
 # The preferences topic, which reads the sandbox's local-settings.json and the handoff skill's
 # dev-home-skill.json. It needs no project.
 
-SECURITY_BUGS = "includeSecurityBugsInIssueOffers"
+LEFT_OUT = "omitFromIssueOffers"
 
 
 def preference_facts(box: Sandbox, text: str) -> Run:
@@ -414,13 +414,15 @@ def preference_facts(box: Sandbox, text: str) -> Run:
 @pytest.mark.parametrize(
     ("value", "printed"),
     [
-        (None, "true"),
-        (False, "false"),
-        (True, "true"),
-        ({"$state": "default"}, "true"),
-        ("no", "true"),
+        (None, "none"),
+        ([], "none"),
+        (["all"], "all"),
+        # In the order the skill declares them, leaving out what isn't one of them.
+        (["feature", "secuirty", "bug"], "bug, feature"),
+        ({"$state": "default"}, "none"),
+        ("security", "none"),
     ],
-    ids=["unset", "false", "true", "following the default", "not true or false"],
+    ids=["unset", "none", "one", "two and a typo", "following the default", "not a list"],
 )
 def test_the_preferences_topic_prints_each_preference_or_its_default(
     box: Sandbox, value: object, printed: str
@@ -429,10 +431,10 @@ def test_the_preferences_topic_prints_each_preference_or_its_default(
     data.pop("skills", None)
     if value is not None:
         # A skill's name matches without case, as its folder's does.
-        data["skills"] = {"Handoff": {"preferences": {SECURITY_BUGS: value}}}
+        data["skills"] = {"Handoff": {"preferences": {LEFT_OUT: value}}}
     result = preference_facts(box, json.dumps(data, indent=2) + "\n")
     assert result.code == 0, str(result)
-    assert result.lines == [f"{SECURITY_BUGS}: {printed}"], str(result)
+    assert result.lines == [f"{LEFT_OUT}: {printed}"], str(result)
 
 
 def test_the_preferences_topic_with_settings_it_cant_read_prints_the_defaults(
@@ -441,7 +443,7 @@ def test_the_preferences_topic_with_settings_it_cant_read_prints_the_defaults(
     for text in ("{ not json", "[]"):
         result = preference_facts(box, text)
         assert result.code == 0, str(result)
-        assert result.lines == [f"{SECURITY_BUGS}: true"], str(result)
+        assert result.lines == [f"{LEFT_OUT}: none"], str(result)
 
 
 def test_the_preferences_topic_needs_a_skill(box: Sandbox) -> None:
@@ -456,17 +458,56 @@ def test_the_preferences_topic_reads_saved_values_as_setup_does(box: Sandbox) ->
     # facts.py can't load setup's code, so each reads a saved preference its own way.
     module = facts_module(box, "facts_values")
     settings = shared_module(box, "settings")
-    for default in (True, False):
-        setting = settings.Preference("handoff", "x", default, "X", "").setting
-        for saved in (None, True, False, {"$state": "default"}, {"$state": "unanswered"}, "no", 1):
+    options = (settings.Option("a"), settings.Option("b"))
+    entries: dict[str, Any] = {}
+    defaults: tuple[object, ...] = (True, False, [], ["b"])
+    for default in defaults:
+        entry: dict[str, Any] = {"default": default}
+        several = isinstance(default, list)
+        if several:
+            entry["options"] = {"a": {}, "b": {}}
+        setting = settings.Preference(
+            "handoff",
+            "x",
+            default,
+            "X",
+            "",
+            type="multi-select" if several else "yes-no",
+            options=options if several else (),
+        ).setting
+        for saved in (
+            None,
+            True,
+            False,
+            {"$state": "default"},
+            {"$state": "unanswered"},
+            "no",
+            1,
+            [],
+            ["b", "a", "c", 1],
+        ):
             setup_reads = settings.read_value(settings.MISSING if saved is None else saved, setting)
-            assert module.preference_value(saved, default) == setup_reads[0], (saved, default)
+            facts_reads = module.preference_value(saved, entry)
+            assert facts_reads == setup_reads[0], (saved, default)
+            # And says it as setup does, but for a yes or a no, which the skills know as JSON.
+            words = settings.value_text(setting, setup_reads[0])
+            said = module.preference_text(facts_reads)
+            assert said == {"yes": "true", "no": "false"}.get(words, words), (saved, default)
     # And the two use the same declarations: here, a personal skill's, one of each kind.
     good = {"default": True, "label": "Good"}
+    several_good = {
+        "type": "multi-select",
+        "default": ["a"],
+        "options": {"a": {}, "B-2": {"help": "The second."}},
+        "label": "Good",
+    }
     entries = {
         "good": good,
         "withHelp": {**good, "help": "Why."},
         "renamed": {**good, "formerNames": ["old"]},
+        "typed": {**good, "type": "yes-no"},
+        "several": several_good,
+        "severalNone": {**several_good, "default": []},
         "noLabel": {"default": True},
         "blankLabel": {"default": True, "label": " "},
         "textDefault": {"default": "yes", "label": "X"},
@@ -474,7 +515,23 @@ def test_the_preferences_topic_reads_saved_values_as_setup_does(box: Sandbox) ->
         "badFormer": {**good, "formerNames": "old"},
         "with.dot": good,
         "notAnObject": True,
+        "otherType": {**good, "type": "single-select"},
+        "listType": {**good, "type": ["yes-no"]},
+        "optionsNoType": {"default": [], "options": {"a": {}}, "label": "X"},
+        "optionsYesNo": {**good, "type": "yes-no", "options": {"a": {}}},
+        "severalNoOptions": {"type": "multi-select", "default": [], "label": "X"},
+        "severalEmptyOptions": {**several_good, "default": [], "options": {}},
+        "severalListOptions": {**several_good, "options": ["a"]},
+        "severalTextDefault": {**several_good, "default": "a"},
+        "severalOtherDefault": {**several_good, "default": ["c"]},
+        "severalNoLabel": {**several_good, "label": ""},
+        "severalNamedNone": {**several_good, "options": {"a": {}, "None": {}}},
+        "severalNamedNumber": {**several_good, "options": {"a": {}, "2nd": {}}},
+        "severalNamedWithComma": {**several_good, "options": {"a": {}, "b,c": {}}},
+        "severalTextOption": {**several_good, "options": {"a": "The first."}},
+        "severalNumberHelp": {**several_good, "options": {"a": {"help": 1}}},
     }
+    usable = {"good", "withHelp", "renamed", "typed", "several", "severalNone"}
     skill = box.content / "skills" / "mine" / "dev-home-skill.json"
     write_text(skill, json.dumps({"preferences": entries}) + "\n")
     try:
@@ -482,7 +539,7 @@ def test_the_preferences_topic_reads_saved_values_as_setup_does(box: Sandbox) ->
     finally:
         skill.unlink()
     facts_takes = {name for name, entry in entries.items() if module.usable_preference(name, entry)}
-    assert facts_takes == setup_takes == {"good", "withHelp", "renamed"}, (facts_takes, setup_takes)
+    assert facts_takes == setup_takes == usable, (facts_takes, setup_takes)
 
 
 def test_two_topics_print_in_the_order_asked(box: Sandbox, sample: Path) -> None:

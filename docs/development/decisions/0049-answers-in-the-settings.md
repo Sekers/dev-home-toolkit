@@ -38,8 +38,11 @@ Changed on 2026-10-14, 2026-10-16, and 2026-10-17.
 A form a setting doesn't accept, or a plain value of the wrong type, is a `PROBLEM`, and the
 setting counts as missing.
 
-- A question about a setting with a default takes yes, no, or default. Yes and no save plain
-  values, and default saves `{"$state": "default"}`. `--configure '<name>=default'` does the same.
+- A question about a setting with a default takes yes, no, or default, or, for a preference with
+  options, any of them, none, or default
+  ([0109: Preferences with options](0109-preferences-with-options.md)). Yes, no, and the options
+  picked are saved as plain values, and default saves `{"$state": "default"}`.
+  `--configure '<name>=default'` does the same.
   At any question, Enter keeps the saved answer, a plain value or the default alike, and means
   default only when nothing is answered yet.
 - A skill's preferences are saved as `skills.<name>.preferences.<preference>`, beside

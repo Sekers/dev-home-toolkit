@@ -78,9 +78,8 @@ rust-v0.161.0:
 - `addToAgents` and `alwaysAddedToAgents`: "install" already means installing dev-home-toolkit
   updates, and "add" alone could read as adding to dev-home. `addToAgents` is the end user's
   answer, so it names what a yes does, as every other yes-or-no answer in `local-settings.json`
-  does, such as `installAutomatically`, a folder's `setUp`, and the handoff skill's
-  `includeSecurityBugsInIssueOffers`. The skill's state can differ from the answer, such as a
-  skill added in Claude Code but not in Codex.
+  does, such as `installAutomatically` and a folder's `setUp`. The skill's state can differ from
+  the answer, such as a skill added in Claude Code but not in Codex.
   `alwaysAddedToAgents` describes the skill, as the other fields of `dev-home-skill.json` do,
   such as `recommended` and `supportedOn`.
 

@@ -36,7 +36,7 @@ FACT_KEYS = [
     "checked",
     "newer",
     "behind",
-    "includeSecurityBugsInIssueOffers",
+    "omitFromIssueOffers",
 ]
 
 

@@ -1636,7 +1636,7 @@ def test_update_by_hand_says_which_defaults_it_changed_that_this_pc_follows(
     write_text(definitions, json.dumps(declared, indent=2) + "\n")
     skill = box.upstream / "templates" / "skills" / "handoff" / "dev-home-skill.json"
     preferences = json.loads(skill.read_text(encoding="utf-8"))
-    preferences["preferences"]["includeSecurityBugsInIssueOffers"]["default"] = False
+    preferences["preferences"]["omitFromIssueOffers"]["default"] = ["security", "feature"]
     write_text(skill, json.dumps(preferences, indent=2) + "\n")
     # And whether a skill is added to the agents, which this PC hasn't answered either.
     knowledge = box.upstream / "templates" / "skills" / "knowledge" / "dev-home-skill.json"
@@ -1649,8 +1649,8 @@ def test_update_by_hand_says_which_defaults_it_changed_that_this_pc_follows(
     # The piped answer isn't echoed, so the line starts with the question.
     notice = (
         r"Pulled \d+ commits?\. It changed the default of settings this PC follows: Check "
-        r"GitHub for dev-home's changes is now every 6 hours; Include security bugs in GitHub "
-        r"issue offers is now no; Add the knowledge skill to your agents is now no\. To choose "
+        r"GitHub for dev-home's changes is now every 6 hours; Leave out of GitHub issue offers is "
+        r"now security, feature; Add the knowledge skill to your agents is now no\. To choose "
         r"your own value: /dev-home configure\.$"
     )
     assert result.has_line(notice), str(result)

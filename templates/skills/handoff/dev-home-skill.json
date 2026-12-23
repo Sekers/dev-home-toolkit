@@ -1,10 +1,17 @@
 {
   "summary": "Keep a private note for each project: where the work stands and what's next",
   "preferences": {
-    "includeSecurityBugsInIssueOffers": {
-      "default": true,
-      "label": "Include security bugs in GitHub issue offers",
-      "help": "Whether the handoff skill includes security bugs in its GitHub issue offers, with a warning first. Other items are offered either way, and nothing is filed without your yes."
+    "omitFromIssueOffers": {
+      "type": "multi-select",
+      "default": [],
+      "options": {
+        "bug": { "help": "every item from Bugs, security bugs included" },
+        "security": { "help": "security bugs only" },
+        "feature": { "help": "every item from To do" },
+        "all": { "help": "nothing is offered" }
+      },
+      "label": "Leave out of GitHub issue offers",
+      "help": "Kinds of items the handoff skill doesn't suggest filing as GitHub issues after an update. /handoff issue still lists and files them, and nothing is filed without your yes."
     }
   }
 }

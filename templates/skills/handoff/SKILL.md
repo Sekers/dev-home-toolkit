@@ -202,8 +202,7 @@ is.
    - `behind`: how many commits `checked` has that this checkout doesn't, or `unknown`.
    - `newer-commit`: one line for each newer commit, newest first and at most ten, with its short
      hash and subject.
-   - `includeSecurityBugsInIssueOffers`: `true` or `false`, this PC's preference for whether
-     issue candidates include security bugs (see "Issue candidates").
+   - `omitFromIssueOffers`: see "Issue candidates".
    - `decision`: one line for each decision draft beside the handoff that names its file in the
      project, saying whether that file is on the project's default branch, as this checkout last
      fetched it; no lines when no draft does (see "Decisions not in the project yet").

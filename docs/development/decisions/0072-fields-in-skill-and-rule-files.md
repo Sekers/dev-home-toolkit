@@ -5,8 +5,8 @@
 **Decision:** a skill's `dev-home-skill.json` and a built-in rule's `dev-home-rule.json` use the
 same fields for the same facts, read by one reader in `internal/shared/`. Each file holds only what
 its skill or rule needs, and neither has a schema version. Decided by the developer on 2026-10-18,
-and changed on 2026-10-21 and 2026-11-09 (where `summary` shows, and its form), before any
-release.
+and changed on 2026-10-21, 2026-11-09 (where `summary` shows, and its form), and 2026-12-22 (what
+`preferences` takes), before any release.
 
 | Field | Skills | Rules | What it says |
 | --- | --- | --- | --- |
@@ -15,7 +15,7 @@ release.
 | `supportedOn` | yes | yes | Where it works: an `os` entry and an `agent` entry, each with `anyOf` listing one or more names |
 | `formerNames` | yes | yes | Its earlier names, so each PC's answers move to the new one |
 | `dependsOn` | yes | no | What it uses: a `program` (`name`, and `usedFor`) or a `python` minimum (`atLeast`) |
-| `preferences` | yes | no | Its own yes-or-no settings: `default`, `label`, `help`, `formerNames` |
+| `preferences` | yes | no | Its own settings: `type`, `default`, `options`, `label`, `help`, `formerNames` ([0109: Preferences with options](0109-preferences-with-options.md)) |
 | `alwaysAddedToAgents` | built-in skills only | no | Added everywhere, with no answer to change; only `dev-home` uses it |
 
 - **Every OS:** a skill or rule for every operating system has no `os` entry. An `os` entry with an

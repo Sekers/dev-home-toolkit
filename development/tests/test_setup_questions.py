@@ -313,7 +313,7 @@ def test_a_long_prompt_breaks_at_a_space_and_keeps_its_answers_whole(
     # One line when it fits.
     assert console.prompt_lines("Install updates?", answers) == [f"Install updates? {answers}"]
     # Otherwise the question, then the answers on a line of their own, where the answer is typed.
-    question = "handoff skill: Include security bugs in GitHub issue offers?"
+    question = "tracker skill: Include issues that were closed in the last week?"
     assert console.prompt_lines(question, answers) == [question, answers]
     # A longer question breaks only at spaces, and the answers go on its last line when they fit.
     words = " ".join(f"word{number}" for number in range(20))
@@ -325,6 +325,51 @@ def test_a_long_prompt_breaks_at_a_space_and_keeps_its_answers_whole(
     monkeypatch.setattr(shared_module(box, "output"), "use_color", lambda: True)
     keys = f"{console.key('y')}, {console.key('n')}, or {console.key('d')}"
     assert len(console.prompt_lines("x" * 50, f"{keys} for the default [y/n/D]: ")) == 1
+
+
+@pytest.mark.parametrize(
+    ("enter", "hint", "typed", "picked"),
+    [
+        ("default", "D", "", "default"),
+        ([], "N", "", []),
+        (["b", "c"], "2,3", "", ["b", "c"]),
+        ("default", "D", "2", ["b"]),
+        # In the options' own order, each once, with spaces or commas between the numbers.
+        ("default", "D", " 3, 1 3 ", ["a", "c"]),
+        (["b"], "2", "n", []),
+        (["b"], "2", "None", []),
+        (["b"], "2", "d", "default"),
+    ],
+)
+def test_a_multi_select_takes_numbers_none_or_the_default(
+    box: Sandbox,
+    person: Person,
+    enter: list[str] | str,
+    hint: str,
+    typed: str,
+    picked: list[str] | str,
+) -> None:
+    person.answers.update({r".": typed})
+    chosen = shared_module(box, "console").choose_options("Pick?", ["a", "b", "c"], "none", enter)
+    assert chosen == picked
+    assert person.asked == [
+        "Pick? Numbers such as '2' or '2,3', 'n' for none, or 'd' for the default (none) "
+        f"[{hint}]: "
+    ]
+
+
+def test_a_multi_select_asks_again_after_an_answer_it_cant_take(
+    box: Sandbox, person: Person, capsys: pytest.CaptureFixture[str]
+) -> None:
+    console = shared_module(box, "console")
+    person.answers.update({r".": ["4", "0", "1,x", "n,1", ",", "a", "1,2"]})
+    assert console.choose_options("Pick?", ["a", "b"], "a", []) == ["a", "b"]
+    said = capsys.readouterr().out.splitlines()
+    assert said == ["Type numbers from 1 to 2, separated by commas, 'n', or 'd'."] * 6, said
+    # Its examples are numbers it takes.
+    assert person.asked[0].startswith("Pick? Numbers such as '1' or '1,2', 'n' for none, or 'd'")
+    console.choose_options("Pick?", ["a"], "none", [])
+    assert person.asked[-1].startswith("Pick? Numbers such as '1', 'n' for none, or 'd'")
 
 
 def test_text_in_colored_parts_wraps_at_spaces_with_each_part_in_its_color(
@@ -767,7 +812,7 @@ def test_asks_each_question_whose_answer_isnt_saved_yet_then_never_again(
     assert written["skills"] == {
         "handoff": {
             **default,
-            "preferences": {"includeSecurityBugsInIssueOffers": {"$state": "default"}},
+            "preferences": {"omitFromIssueOffers": {"$state": "default"}},
         },
         "knowledge": default,
         "mine": default,
@@ -1970,7 +2015,12 @@ CHANGE_SKILLS = r"^Change any of these\? \[y/N\]: $"
 # The answers a question about a setting with a default takes, which go on a line of their own
 # after a question too long to share one.
 WITH_DEFAULT = r"'y', 'n', or 'd' for the default \((yes|no)\) \[[yY]/[nN]/[dD]\]: $"
-SECURITY_BUGS = "handoff skill: Include security bugs in GitHub issue offers?"
+# The handoff skill's preference, a multi-select, and the answers it takes.
+LEFT_OUT = "handoff skill: Leave out of GitHub issue offers?"
+WITH_OPTIONS = (
+    r"^Numbers such as '2' or '2,3', 'n' for none, or 'd' for the default \(none\) "
+    r"\[(D|N|[\d,]+)\]: $"
+)
 
 
 def add_question(skill: str) -> str:
@@ -1988,7 +2038,7 @@ def test_the_skills_row_opens_each_skill_and_preference_and_changes_the_one_pick
             MENU: ["10", ""],
             SKILLS_MENU: ["1", "9", "2", "7", ""],
             add_question("handoff"): "n",
-            rf"^{WITH_DEFAULT}": "n",
+            WITH_OPTIONS: "2,3",
         }
     )
     person.echo = True
@@ -2025,27 +2075,41 @@ def test_the_skills_row_opens_each_skill_and_preference_and_changes_the_one_pick
         r"^     Think a decision through before recommending, or have fresh agents test it$",
         r"^  6  mine                     not answered yet \(defaults to yes\)$",
         r"^handoff skill preferences$",
-        r"^  7  Include security bugs in GitHub issue offers   not answered yet \(defaults to "
-        r"yes\)$",
+        r"^  7  Leave out of GitHub issue offers   not answered yet \(defaults to none\)$",
         r"^dev-home is always added to your agents, so there's nothing to change\.$",
         r"^Type a number from 1 to 7, or 'a', or press Enter to go back\.$",
         # Each question has the setting's help above it, after a blank line.
         r"^Whether setup adds the skill to each Claude Code folder and Codex home it sets up on "
         r"this PC\.$",
-        r"^Whether the handoff skill includes security bugs in its GitHub issue offers, with a ",
-        rf"^{re.escape(SECURITY_BUGS)}$",
         # Shown again after the changes: the main menu counts the no.
         r"^  2  handoff                  no$",
-        r"^  7  Include security bugs in GitHub issue offers   no$",
+        r"^  7  Leave out of GitHub issue offers   security, feature$",
         r"^\s+10\s+Skills >\s+5 added, 1 not added, 1 preference$",
     ):
         assert any(re.search(pattern, line) for line in lines), (pattern, out)
     # mine has no summary, so nothing is under its row.
     mine = lines.index("  6  mine                     not answered yet (defaults to yes)")
     assert lines[mine + 1] == "", out
+    # A multi-select lists its options between its help and its question.
+    shown = [
+        "",
+        "Kinds of items the handoff skill doesn't suggest filing as GitHub issues after an update. "
+        "/handoff",
+        "issue still lists and files them, and nothing is filed without your yes.",
+        "",
+        "  1  bug        every item from Bugs, security bugs included",
+        "  2  security   security bugs only",
+        "  3  feature    every item from To do",
+        "  4  all        nothing is offered",
+        "",
+        LEFT_OUT,
+        "Numbers such as '2' or '2,3', 'n' for none, or 'd' for the default (none) [D]: 2,3",
+    ]
+    start = lines.index(LEFT_OUT) - shown.index(LEFT_OUT)
+    assert lines[start : start + len(shown)] == shown, out
     assert saved["skills"]["handoff"] == {
         "addToAgents": False,
-        "preferences": {"includeSecurityBugsInIssueOffers": False},
+        "preferences": {"omitFromIssueOffers": ["security", "feature"]},
     }, saved
 
 
@@ -2063,8 +2127,9 @@ def test_a_in_the_skills_section_goes_through_each_setting_it_can_change(
             add_question("think-it-through"): "",
             add_question("mine"): "",
             # A question too long for its line goes above the keys: this skill's, whose name is
-            # long, then the preference's.
-            rf"^{WITH_DEFAULT}": ["", "y"],
+            # long, and the preference's.
+            rf"^{WITH_DEFAULT}": "",
+            WITH_OPTIONS: "4",
         }
     )
     returned = setup_here(box, "--configure")
@@ -2076,7 +2141,7 @@ def test_a_in_the_skills_section_goes_through_each_setting_it_can_change(
     default = {"$state": "default"}
     assert saved["skills"]["handoff"] == {
         "addToAgents": default,
-        "preferences": {"includeSecurityBugsInIssueOffers": True},
+        "preferences": {"omitFromIssueOffers": ["all"]},
     }, saved
     assert saved["skills"]["knowledge"] == {"addToAgents": False}, saved
     assert saved["skills"]["pre-commit-change-check"] == {"addToAgents": default}, saved
@@ -2237,7 +2302,7 @@ def test_a_run_by_hand_lists_what_has_no_answer_and_enter_saves_each_default(
         "  mine                     yes (the default)",
         "",
         "handoff skill preferences",
-        "  Include security bugs in GitHub issue offers   yes (the default)",
+        "  Leave out of GitHub issue offers   none (the default)",
         "",
     ]
     lines = out.splitlines()
@@ -2247,7 +2312,7 @@ def test_a_run_by_hand_lists_what_has_no_answer_and_enter_saves_each_default(
     default = {"$state": "default"}
     assert saved["skills"]["handoff"] == {
         "addToAgents": default,
-        "preferences": {"includeSecurityBugsInIssueOffers": default},
+        "preferences": {"omitFromIssueOffers": default},
     }, saved
     for name in ("knowledge", "mine", "pre-commit-change-check", "think-it-through"):
         assert saved["skills"][name] == {"addToAgents": default}, saved
@@ -2273,9 +2338,7 @@ def test_a_yes_opens_the_skills_section_and_leaving_it_saves_the_default_of_the_
     default = {"$state": "default"}
     assert saved["skills"]["knowledge"] == {"addToAgents": False}, saved
     assert saved["skills"]["mine"] == {"addToAgents": default}, saved
-    assert saved["skills"]["handoff"]["preferences"] == {
-        "includeSecurityBugsInIssueOffers": default
-    }, saved
+    assert saved["skills"]["handoff"]["preferences"] == {"omitFromIssueOffers": default}, saved
 
 
 @pytest.mark.parametrize("where", ["at the question", "in the Skills section"])
@@ -2313,7 +2376,7 @@ def test_a_skill_that_cant_be_answered_here_never_asks_about_skills(
     def answered(data: dict[str, Any]) -> None:
         for name in ("handoff", "knowledge", "mine", "pre-commit-change-check", "think-it-through"):
             data["skills"][name]["addToAgents"] = True
-        data["skills"]["handoff"]["preferences"] = {"includeSecurityBugsInIssueOffers": True}
+        data["skills"]["handoff"]["preferences"] = {"omitFromIssueOffers": []}
 
     edit(settings, answered)
     person.answers.update({MENU: ""})

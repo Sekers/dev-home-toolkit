@@ -13,7 +13,7 @@ path, as in git config and Codex's `-c`:
   "updates": { "installAutomatically": false, "checkEveryHours": 24 },
   "claudeCode": { "folders": { "~/.claude-second": { "setUp": true } } },
   "codex": { "homes": { "~/.codex": { "setUp": true } } },
-  "skills": { "handoff": { "preferences": { "includeSecurityBugsInIssueOffers": true } } }
+  "skills": { "handoff": { "preferences": { "omitFromIssueOffers": ["security"] } } }
 }
 ```
 
@@ -60,9 +60,10 @@ path, as in git config and Codex's `-c`:
   these from dev-home-toolkit's skills and from the person's own, and a preference is saved, and
   set with `--configure`, as `skills.<skill>.preferences.<name>`
   ([0049: Answers in the settings](0049-answers-in-the-settings.md)).
-  Only yes-or-no preferences for now.
+  One may have options instead of a yes or a no
+  ([0109: Preferences with options](0109-preferences-with-options.md)).
 
-Changed on 2026-10-13, 2026-10-14, 2026-10-15, and 2026-10-18.
+Changed on 2026-10-13, 2026-10-14, 2026-10-15, 2026-10-18, and 2026-12-22.
 
 **Why:**
 

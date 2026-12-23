@@ -290,6 +290,8 @@ from .settings import (
     local_settings_data,
     local_settings_text,
     order_folders,
+    picked,
+    picked_text,
     put,
     put_folder_state,
     put_recommended,
@@ -842,6 +844,21 @@ class Setup:
         saved = get(data, setting.path, MISSING)
         enter: bool | str = saved if isinstance(saved, bool) else console.DEFAULT
         answer = console.choose_or_default(question, bool(setting.default), enter)
+        return MISSING if answer is None else saved_answer(answer)
+
+    def choose_options(self, question: str, setting: Setting, data: dict[str, Any]) -> object:
+        """Asks about a multi-select setting, saved in data: any of its options, by the numbers
+        the list above the question gives them, none, or follow the default. Returns the answer
+        as choose_or_default does. Enter keeps the options saved, and otherwise follows the
+        default."""
+        if not self.can_ask:
+            return MISSING
+        saved = get(data, setting.path, MISSING)
+        enter: list[str] | str = (
+            picked(saved, setting) if isinstance(saved, list) else console.DEFAULT
+        )
+        names = [option.name for option in setting.options]
+        answer = console.choose_options(question, names, picked_text(setting.default), enter)
         return MISSING if answer is None else saved_answer(answer)
 
     def explain(self, *paragraphs: str) -> None:

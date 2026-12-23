@@ -14,14 +14,14 @@ import functools
 import json
 import os
 import re
-from collections.abc import Callable, Mapping
+from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass, field, replace
 from datetime import date
 from pathlib import Path
 from typing import Any
 
 from .paths import comparable, forward, resolve_home, same_path, true_case
-from .requirements import LISTS, Requirement, parse_list, unknown_field
+from .requirements import LISTS, Requirement, advice, closest, parse_list, unknown_field
 
 # dev-home-toolkit's folder: this file is in internal/shared/, two folders below it. Setup writes
 # this path into what agents read, so it's always spelled the same (see true_case).
@@ -49,7 +49,18 @@ SKILL_FIELDS = (
     "preferences",
     "formerNames",
 )
-PREFERENCE_FIELDS = ("default", "label", "help", "formerNames")
+PREFERENCE_FIELDS = ("type", "default", "options", "label", "help", "formerNames")
+# The types a preference can have, by what its type field says. One with no type is yes-or-no.
+# A multi-select is saved as a list of the options picked, by name.
+YES_NO = "yes-no"
+MULTI_SELECT = "multi-select"
+PREFERENCE_TYPES = (YES_NO, MULTI_SELECT)
+OPTION_FIELDS = ("help",)
+# An option's name: a letter first, so it's never taken for the number setup's question gives it,
+# then only what --configure takes in a command. None is called one of the other two answers.
+OPTION_NAME = re.compile(r"[A-Za-z][A-Za-z0-9-]*")
+NONE = "none"
+OTHER_ANSWERS = (NONE, "default")
 # A summary's longest length (decision 0072): the recommended settings' reader refuses a longer
 # one, and a test checks dev-home-toolkit's own skills. An end user's longer one is shown whole.
 SUMMARY_LIMIT = 80
@@ -74,6 +85,7 @@ TYPE_TEXT = {
     "yes-no": "true or false",
     "hours": "a whole number of hours, 0 or more",
     "kib": "a whole number of KiB, 0 or more",
+    MULTI_SELECT: "a list of its options' names",
 }
 # The unit of each kind of setting that holds a whole number, 0 or more.
 UNITS = {"hours": "hours", "kib": "KiB"}
@@ -84,12 +96,22 @@ KeyPath = tuple[str, ...]
 
 
 @dataclass(frozen=True)
+class Option:
+    """One of the options a multi-select setting offers: its name, which is what's saved, and its
+    help, one line saying what picking it does, or "" for none."""
+
+    name: str
+    help: str = ""
+
+
+@dataclass(frozen=True)
 class Setting:
     """A setting with a single value: one of dev-home-toolkit's own, or a skill's preference. type
     is "folder", "yes-no", "hours" (a whole number of hours, 0 or more, where 0 means every time),
-    or "kib" (a whole number of KiB, 0 or more, whose help says what 0 means). has_default says
-    whether default means anything; asked, whether setup asks about it. former_names are the names
-    it was saved under before."""
+    "kib" (a whole number of KiB, 0 or more, whose help says what 0 means), or, for a preference
+    only, "multi-select" (a list naming any of options, or none). has_default says whether default
+    means anything; asked, whether setup asks about it. former_names are the names it was saved
+    under before."""
 
     path: str
     type: str
@@ -99,13 +121,17 @@ class Setting:
     label: str = ""
     help: str = ""
     former_names: tuple[str, ...] = ()
+    options: tuple[Option, ...] = ()
 
 
 def is_valid(kind: str, value: object) -> bool:
     if kind == "folder":
         return isinstance(value, str)
-    if kind == "yes-no":
+    if kind == YES_NO:
         return isinstance(value, bool)
+    if kind == MULTI_SELECT:
+        # Whether each name in it is one of the options is checked on its own (see picked).
+        return isinstance(value, list)
     # In Python, true and false are numbers too.
     return isinstance(value, int) and not isinstance(value, bool) and value >= 0
 
@@ -280,7 +306,8 @@ def accepted_states(setting: Setting) -> list[str]:
 def read_value(value: object, setting: Setting) -> tuple[Any, bool, bool]:
     """What a saved value counts as, whether it's an answer, and whether it could be used. Missing,
     unanswered, and default count as the setting's default, or None with none; so does a value the
-    setting can't use, such as a state it doesn't accept."""
+    setting can't use, such as a state it doesn't accept. A list counts as the options it names
+    (see picked)."""
     fallback = setting.default if setting.has_default else None
     if value is MISSING:
         return fallback, False, True
@@ -288,14 +315,23 @@ def read_value(value: object, setting: Setting) -> tuple[Any, bool, bool]:
         if value[STATE] in accepted_states(setting):
             return fallback, value[STATE] == "default", True
         return fallback, False, False
+    if setting.type == MULTI_SELECT and isinstance(value, list):
+        return picked(value, setting), True, True
     if is_valid(setting.type, value):
         return value, True, True
     return fallback, False, False
 
 
-def saved_answer(answer: bool | str) -> object:
-    """How the answer to a yes-or-no question about a setting with a default is saved: yes or
-    no as the plain value, and "default" as the default state, so it follows the default."""
+def picked(names: Sequence[object], setting: Setting) -> list[str]:
+    """The options a list names, in the order the setting declares them, each once. A name that
+    isn't one of them is left out, so a misspelled one doesn't undo the rest."""
+    return [option.name for option in setting.options if option.name in names]
+
+
+def saved_answer(answer: bool | str | list[str]) -> object:
+    """How the answer to a question about a setting with a default is saved: yes, no, or the
+    options picked as the plain value, and "default" as the default state, so it follows the
+    default."""
     return {STATE: "default"} if answer == "default" else answer
 
 
@@ -305,14 +341,29 @@ def setting_value(data: dict[str, Any], path: str) -> tuple[Any, bool, bool]:
 
 
 def value_text(setting: Setting, value: Any) -> str:
-    """A setting's value in words, such as "every 12 hours", "32 KiB", or "yes"."""
+    """A setting's value in words, such as "every 12 hours", "32 KiB", "yes", or the options
+    picked."""
     if setting.type == "hours":
         return hours_text(int(value))
     if setting.type == "kib":
         return f"{value} KiB"
-    if setting.type == "yes-no":
+    if setting.type == YES_NO:
         return "yes" if value else "no"
+    if setting.type == MULTI_SELECT:
+        return picked_text(value)
     return str(value)
+
+
+def picked_text(names: Sequence[str]) -> str:
+    """The options picked, in words: "security, feature", or "none"."""
+    return ", ".join(names) or NONE
+
+
+def one_of(names: Sequence[str]) -> str:
+    """Names to choose from, in a sentence: a, a or b, or a, b, or c."""
+    if len(names) < 3:
+        return " or ".join(names)
+    return f"{', '.join(names[:-1])}, or {names[-1]}"
 
 
 def counts_as_text(setting: Setting) -> str:
@@ -323,6 +374,8 @@ def counts_as_text(setting: Setting) -> str:
         return hours_text(int(setting.default))
     if setting.type == "kib":
         return f"{setting.default} KiB, its default"
+    if setting.type == MULTI_SELECT:
+        return f"{picked_text(setting.default)}, its default"
     return f"{json.dumps(setting.default)}, its default"
 
 
@@ -530,28 +583,32 @@ def remove_folder_entry(data: dict[str, Any], path: str, entry: str) -> None:
 
 @dataclass(frozen=True)
 class Preference:
-    """A yes-or-no preference a skill declares in its dev-home-skill.json, saved at
-    skills.<skill>.preferences.<name>."""
+    """A preference a skill declares in its dev-home-skill.json, saved at
+    skills.<skill>.preferences.<name>: yes-or-no, or a multi-select, with its options, whose
+    default is a list of their names."""
 
     skill: str
     name: str
-    default: bool
+    default: bool | list[str]
     label: str
     help: str
     former_names: tuple[str, ...] = ()
+    type: str = YES_NO
+    options: tuple[Option, ...] = ()
 
     @property
     def setting(self) -> Setting:
         """The preference as a setting with a default, which setup asks about."""
         return Setting(
             f"skills.{self.skill}.preferences.{self.name}",
-            "yes-no",
+            self.type,
             self.default,
             True,
             True,
             self.label,
             self.help,
             self.former_names,
+            self.options,
         )
 
 
@@ -623,6 +680,72 @@ class SkillDeclarations:
         return self.complete and not self.mistaken and find_skill(self.skills, skill) is None
 
 
+def preference_mistake(name: str, entry: object) -> str:
+    """Why setup can't use a preference a skill declares, worded to follow "the preference
+    <name>", or "" when it can. facts.py has a copy of these checks, without the words, and a
+    test checks that the two agree."""
+    fields = entry if isinstance(entry, dict) else {}
+    kind = fields.get("type", YES_NO)
+    if kind not in PREFERENCE_TYPES:
+        meant = closest(kind, PREFERENCE_TYPES) if isinstance(kind, str) else ""
+        said = (
+            f"was skipped: {json.dumps(kind)} is a type of preference this dev-home-toolkit "
+            "doesn't know."
+        )
+        update = "update dev-home-toolkit to a newer version."
+        return advice(said, meant, update, f"use {one_of(PREFERENCE_TYPES)}, or {update}")
+    if "options" in fields and kind != MULTI_SELECT:
+        if "type" in fields:
+            return f"was skipped: only a {MULTI_SELECT} takes options."
+        return f'was skipped: it has options but no type. Add "type": "{MULTI_SELECT}".'
+    label, former = fields.get("label"), fields.get("formerNames", [])
+    named = (
+        bool(name.strip())
+        and "." not in name
+        and isinstance(label, str)
+        and label.strip() != ""
+        and isinstance(fields.get("help", ""), str)
+        and isinstance(former, list)
+        and all(isinstance(old, str) and old.strip() for old in former)
+    )
+    default = fields.get("default")
+    if kind == YES_NO:
+        if named and isinstance(default, bool):
+            return ""
+        return (
+            "needs a name with no dots, a default of true or false, a label, and formerNames, if "
+            "any, as a list of names, so it was skipped."
+        )
+    if not named:
+        return (
+            "needs a name with no dots, a label, and formerNames, if any, as a list of names, so "
+            "it was skipped."
+        )
+    options = fields.get("options")
+    if (
+        not isinstance(options, dict)
+        or not options
+        or not isinstance(default, list)
+        or any(option not in list(options) for option in default)
+    ):
+        return (
+            f"was skipped: a {MULTI_SELECT} needs options, and a default that's a list of their "
+            "names, such as [] for none."
+        )
+    for option, declared in options.items():
+        if not OPTION_NAME.fullmatch(option) or option.lower() in OTHER_ANSWERS:
+            return (
+                f'was skipped: its option "{option}" needs a name that starts with a letter, has '
+                f"only letters, digits, and hyphens, and isn't {one_of(OTHER_ANSWERS)}."
+            )
+        if not isinstance(declared, dict) or not isinstance(declared.get("help", ""), str):
+            return (
+                f'was skipped: its option "{option}" needs to be an object, with its help, if '
+                'any, as text, such as {"help": "what picking it does"}.'
+            )
+    return ""
+
+
 def read_skill_file(folder: Path, *, own: bool) -> tuple[Skill | None, list[str]]:
     """What the dev-home-skill.json in a skill's folder declares (see Skill), and a problem for
     each part of it that can't be used, which counts as left out. None, with its problem, when the
@@ -680,26 +803,19 @@ def read_skill_file(folder: Path, *, own: bool) -> tuple[Skill | None, list[str]
         former_names = []
     preferences: dict[str, Preference] = {}
     for key, entry in declared.items():
-        former = entry.get("formerNames", []) if isinstance(entry, dict) else None
-        usable = (
-            isinstance(entry, dict)
-            and isinstance(entry.get("default"), bool)
-            and isinstance(entry.get("label"), str)
-            and entry["label"].strip() != ""
-            and isinstance(entry.get("help", ""), str)
-            and isinstance(former, list)
-            and all(isinstance(name, str) and name.strip() for name in former)
-        )
-        if not usable or "." in key or not key.strip():
-            problems.append(
-                f"{path}: the preference {key} needs a name with no dots, a default of true or "
-                "false, a label, and formerNames, if any, as a list of names, so it was skipped."
-            )
+        mistake = preference_mistake(key, entry)
+        if mistake:
+            problems.append(f"{path}: the preference {key} {mistake}")
             continue
+        options = entry.get("options", {})
         problems += [
-            f"{path}: {unknown_field(name, PREFERENCE_FIELDS)}"
-            for name in entry
-            if name not in PREFERENCE_FIELDS
+            f"{path}: {unknown_field(name, known)}"
+            for fields, known in (
+                (entry, PREFERENCE_FIELDS),
+                *((option, OPTION_FIELDS) for option in options.values()),
+            )
+            for name in fields
+            if name not in known
         ]
         preferences[key] = Preference(
             folder.name,
@@ -707,7 +823,9 @@ def read_skill_file(folder: Path, *, own: bool) -> tuple[Skill | None, list[str]
             entry["default"],
             entry["label"],
             entry.get("help", ""),
-            tuple(former or ()),
+            tuple(entry.get("formerNames", ())),
+            entry.get("type", YES_NO),
+            tuple(Option(name, option.get("help", "")) for name, option in options.items()),
         )
     skill = Skill(
         folder.name,
@@ -1031,6 +1149,18 @@ def check_settings(
     def check_value(path: str, value: object, setting: Setting) -> None:
         if not read_value(value, setting)[2]:
             wrong(path, value, TYPE_TEXT[setting.type], counts_as_text(setting))
+        elif isinstance(value, list):
+            names = [option.name for option in setting.options]
+            for name in value:
+                if name in names:
+                    continue
+                meant = closest(name, names) if isinstance(name, str) else ""
+                problems.append(
+                    f"{path} in {file} lists {json.dumps(name)}, which isn't one of "
+                    f"{one_of(names)}, so setup ignores it. "
+                    + (f'Did you mean "{meant}"? ' if meant else "")
+                    + "Fix it there."
+                )
 
     def check_group(key: str, value: dict[str, Any]) -> None:
         for name, inner in list(value.items()):

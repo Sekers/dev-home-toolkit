@@ -185,6 +185,50 @@ def choose_or_default(question: str, default: bool, enter: bool | str) -> bool |
         print(f"Type {key('y')}, {key('n')}, or {key('d')}.", flush=True)
 
 
+def choose_options(
+    question: str, options: Sequence[str], default: str, enter: Sequence[str] | str
+) -> list[str] | str | None:
+    """The options picked, any number of them, by the numbers the list above the question gives
+    them, from 1; an empty list for none; and DEFAULT to follow the setting's default, which the
+    question names in default's words. enter is what Enter gives, as for choose_or_default: the
+    options saved, which the hint shows by their numbers, or N for none, or DEFAULT, shown as D.
+    None when input ends without an answer."""
+    numbers = {str(number): option for number, option in enumerate(options, 1)}
+    saved = [number for number, option in numbers.items() if option in enter]
+    hint = "D" if enter == DEFAULT else ",".join(saved) or "N"
+    first = 2 if len(options) > 2 else 1
+    examples = key(str(first))
+    if len(options) > 1:
+        examples += f" or {key(f'{first},{first + 1}')}"
+    offered = (
+        f"Numbers such as {examples}, {key('n')} for none, or {key('d')} for the default "
+        f"({default})"
+    )
+    *above, last = prompt_lines(question, f"{offered} [{hint}]: ")
+    while True:
+        for line in above:
+            print(line, flush=True)
+        try:
+            answer = input(last)
+        except EOFError:
+            return None
+        text = answer.strip().lower()
+        if not text:
+            return enter if isinstance(enter, str) else list(enter)
+        if text in ("n", "none"):
+            return []
+        if text in ("d", "default"):
+            return DEFAULT
+        typed = [part for part in re.split(r"[,\s]+", text) if part]
+        if typed and all(part in numbers for part in typed):
+            return [option for number, option in numbers.items() if number in typed]
+        print(
+            f"Type numbers from 1 to {len(options)}, separated by commas, {key('n')}, or "
+            f"{key('d')}.",
+            flush=True,
+        )
+
+
 def choose(question: str, default: bool | None = None) -> bool | None:
     """True for yes and False for no. Enter gives the default, shown as the capital letter; with
     no default, Enter says to type y or n and asks again, as any other answer does. None when

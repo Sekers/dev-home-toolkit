@@ -3346,9 +3346,10 @@ def test_configure_alone_shows_the_settings_and_how_to_change_them(
     assert result.has_line(pattern), str(result)
     # A skill names a preference by its label, so the agent finds it here, with its name.
     pattern = (
-        r"^\s+Include security bugs in GitHub issue offers \(handoff skill\): not answered yet "
-        r"\(defaults to yes\)\. To change it: "
-        r"skills\.handoff\.preferences\.includeSecurityBugsInIssueOffers="
+        r"^\s+Leave out of GitHub issue offers \(handoff skill\): not answered yet \(defaults to "
+        r"none\)\. To change it: skills\.handoff\.preferences\.omitFromIssueOffers=<names>\|none\|"
+        r"default, where <names> is one or more of bug, security, feature, all, separated by "
+        r"commas, which replace any set now$"
     )
     assert result.has_line(pattern), str(result)
     assert not result.has_line("All checks passed"), str(result)
@@ -3956,6 +3957,24 @@ def test_the_dev_home_skills_configure_commands_work_as_written(
         ("skills.nobody.preferences.tidy=true", r"No skill named nobody declares preferences\."),
         ("skills.nobody.addToAgents=true", r"There is no skill named nobody\."),
         (
+            "skills.handoff.preferences.omitFromIssueOffers=bug,secuirty",
+            r"skills\.handoff\.preferences\.omitFromIssueOffers takes bug, security, feature, "
+            r"all, none, or default, not secuirty\. Did you mean security\?",
+        ),
+        (
+            "skills.handoff.preferences.omitFromIssueOffers=true",
+            r"skills\.handoff\.preferences\.omitFromIssueOffers takes .*, not true\.",
+        ),
+        (
+            "skills.handoff.preferences.omitFromIssueOffers=bug,",
+            r"skills\.handoff\.preferences\.omitFromIssueOffers takes .*, not a blank\.",
+        ),
+        (
+            "skills.handoff.preferences.omitFromIssueOffers=bug,none",
+            r"skills\.handoff\.preferences\.omitFromIssueOffers takes .*, not bug,none: none goes "
+            r"alone\.",
+        ),
+        (
             "skills.dev-home.addToAgents=false",
             r"The dev-home skill is always added to your agents\.",
         ),
@@ -4330,6 +4349,117 @@ def test_skill_preferences_are_read_checked_and_set(box: Sandbox, settings_kept:
     assert tidied["skills"]["mine"] == mine and tidied["skills"]["nobody"] == {}, tidied
     pattern = r"The mine skill declares no preference named broken\. It declares: tidyOutput\."
     assert refused.code == 1 and refused.has_line(pattern), str(refused)
+
+
+def test_a_multi_select_is_set_checked_and_read(box: Sandbox, settings_kept: Path) -> None:
+    name = "skills.handoff.preferences.omitFromIssueOffers"
+    before = read(settings_kept)
+
+    def saved_by(value: str) -> object:
+        result = setup_configure(box, f"{name}={value}")
+        assert result.code == 0, str(result)
+        return json.loads(read(settings_kept))["skills"]["handoff"]["preferences"][
+            "omitFromIssueOffers"
+        ]
+
+    # In any case, saved as declared, in the order declared.
+    assert saved_by("Feature, security") == ["security", "feature"]
+    assert saved_by("none") == []
+    assert saved_by("default") == {"$state": "default"}
+    assert setup_configure(box, f"{name}=default").has_line(
+        rf"^OK\s+{re.escape(name)} is already set that way"
+    )
+
+    def checked(value: object) -> Run:
+        edited = json.loads(before)
+        edited["skills"]["handoff"]["preferences"] = {"omitFromIssueOffers": value}
+        write_text(settings_kept, json.dumps(edited, indent=2) + "\n")
+        result = setup(box)
+        assert result.code == 1, str(result)
+        kept = json.loads(read(settings_kept))["skills"]["handoff"]["preferences"]
+        assert kept == {"omitFromIssueOffers": value}, kept
+        return result
+
+    # A typo is ignored alone, with the option it's closest to, if any.
+    listed = checked(["secuirty", "bug", "wish"])
+    path = re.escape(name)
+    options = r"which isn't one of bug, security, feature, or all, so setup ignores it\."
+    for said in (
+        rf'{path} in local-settings\.json lists "secuirty", {options} Did you mean "security"\? '
+        r"Fix it there\.$",
+        rf'{path} in local-settings\.json lists "wish", {options} Fix it there\.$',
+    ):
+        assert listed.has_line(rf"^PROBLEM\s+{said}"), str(listed)
+    shown = run_python(box, "setup.py", "--configure")
+    assert shown.has_line(r"^\s+Leave out of GitHub issue offers \(handoff skill\): bug\. "), str(
+        shown
+    )
+    pattern = (
+        rf"^PROBLEM\s+{path} in local-settings\.json is \"bug\", which isn't a list of its "
+        r"options' names, so it counts as none, its default\. Fix it there\.$"
+    )
+    assert checked("bug").has_line(pattern)
+
+
+def test_a_mistake_in_a_multi_selects_declaration_says_how_to_fix_it(box: Sandbox) -> None:
+    settings = shared_module(box, "settings")
+    good = {"type": "multi-select", "default": [], "options": {"a": {}}, "label": "Pick"}
+    needs = (
+        "was skipped: a multi-select needs options, and a default that's a list of their names, "
+        "such as [] for none."
+    )
+    entries = {
+        "noBrackets": ({**good, "default": "a"}, needs),
+        "noOptions": ({**good, "options": {}}, needs),
+        "otherDefault": ({**good, "default": ["b"]}, needs),
+        "noType": (
+            {"default": [], "options": {"a": {}}, "label": "Pick"},
+            'was skipped: it has options but no type. Add "type": "multi-select".',
+        ),
+        "yesNo": (
+            {**good, "type": "yes-no"},
+            "was skipped: only a multi-select takes options.",
+        ),
+        "closeType": (
+            {**good, "type": "multiselect"},
+            'was skipped: "multiselect" is a type of preference this dev-home-toolkit doesn\'t '
+            'know. Did you mean "multi-select"? If not, update dev-home-toolkit to a newer '
+            "version.",
+        ),
+        "otherType": (
+            {**good, "type": "color"},
+            'was skipped: "color" is a type of preference this dev-home-toolkit doesn\'t know. '
+            "Use yes-no or multi-select, or update dev-home-toolkit to a newer version.",
+        ),
+        "badName": (
+            {**good, "options": {"None": {}}},
+            'was skipped: its option "None" needs a name that starts with a letter, has only '
+            "letters, digits, and hyphens, and isn't none or default.",
+        ),
+        "textOption": (
+            {**good, "options": {"a": "The first."}},
+            'was skipped: its option "a" needs to be an object, with its help, if any, as text, '
+            'such as {"help": "what picking it does"}.',
+        ),
+        "noLabel": (
+            {**good, "label": ""},
+            "needs a name with no dots, a label, and formerNames, if any, as a list of names, so "
+            "it was skipped.",
+        ),
+    }
+    declared = {"preferences": {name: entry for name, (entry, _) in entries.items()}}
+    declared["preferences"]["used"] = {**good, "options": {"a": {"helps": "The first."}}}
+    with own_skills(box, {"tracker": declared}) as content:
+        file = content / "skills" / "tracker" / "dev-home-skill.json"
+        skill, problems = settings.read_skill_file(file.parent, own=True)
+    said = [f"{file}: the preference {name} {words}" for name, (_, words) in entries.items()]
+    # A field an option doesn't take is reported, as anywhere else, and the preference still works.
+    unknown = (
+        f'{file}: "helps" is a field this dev-home-toolkit doesn\'t know, so setup ignores it. Did '
+        'you mean "help"? If not, update dev-home-toolkit to a newer version.'
+    )
+    assert problems == [*said, unknown], problems
+    assert list(skill.preferences) == ["used"], skill
 
 
 def test_each_dev_home_toolkit_skill_file_reads_with_no_problem(box: Sandbox) -> None:

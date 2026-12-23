@@ -205,12 +205,13 @@ THE PREFERENCES TOPIC
 Prints each preference the skill named by --skill declares in its dev-home-skill.json, one line
 each, by its name, with this PC's value from local-settings.json in dev-home-toolkit's folder:
 
-    includeSecurityBugsInIssueOffers: true
+    omitFromIssueOffers: security, feature
 
-A preference saved as true or false prints that. Anything else, such as one that's missing,
-saved to follow its default, or saved as a value that can't be used, prints the default, as
-setup's code reads it (a test checks the two agree); setup says when a value can't be used. A
-skill that declares no preferences gets no lines. It runs anywhere: no project folder is needed.
+A yes-or-no preference saved as true or false prints that, and a multi-select prints the options
+its saved list names, or none. Anything else, such as one that's missing, saved to follow its
+default, or saved as a value that can't be used, prints the default, as setup's code reads it (a
+test checks the two agree); setup says when a value can't be used. A skill that declares no
+preferences gets no lines. It runs anywhere: no project folder is needed.
 
 THE LOCAL-WORK TOPIC
 
@@ -320,6 +321,8 @@ LOCAL_SETTINGS = "{{TOOLKIT_DIR}}/local-settings.json"
 
 # The file in a skill's folder that declares its preferences.
 SKILL_SETTINGS = "dev-home-skill.json"
+# What a multi-select preference's option may be named, as setup's settings.py has it.
+OPTION_NAME = r"[A-Za-z][A-Za-z0-9-]*"
 
 # The generated skills, beside the folder setup writes this script to, so that setup alone
 # decides where the generated files go.
@@ -1378,34 +1381,69 @@ def missing_needs(entry: dict[str, Any]) -> list[str]:
     return found
 
 
-def preference_value(saved: object, default: bool) -> bool:
-    """What a saved preference counts as: true or false as saved, and anything else, such as
-    nothing or a state like {"$state": "default"}, its default, as setup's read_value has it."""
+def preference_value(saved: object, entry: dict[str, Any]) -> bool | list[str]:
+    """What a saved preference counts as, by its declaration: true or false as saved, or, for a
+    multi-select, the options the saved list names, in the order declared, leaving out any other
+    name. Anything else, such as nothing or a state like {"$state": "default"}, counts as its
+    default, as setup's read_value has it."""
+    default: bool | list[str] = entry["default"]
+    if isinstance(default, list):
+        if isinstance(saved, list):
+            return [option for option in entry["options"] if option in saved]
+        return default
     return saved if isinstance(saved, bool) else default
 
 
+def preference_text(value: bool | list[str]) -> str:
+    """A preference's value as its line says it: true, false, or the options, or none."""
+    if isinstance(value, list):
+        return ", ".join(value) or "none"
+    return json.dumps(value)
+
+
 def usable_preference(name: str, entry: object) -> bool:
-    """Whether setup uses a declared preference, by the same rules as its read_skill_file (a
-    test checks the two agree): a name with no dots, a default of true or false, a label, help if
-    any as text, and formerNames if any as a list of names."""
+    """Whether setup uses a declared preference, by the same rules as its preference_mistake (a
+    test checks the two agree): a name with no dots, a label, help if any as text, and
+    formerNames if any as a list of names; then a default of true or false, or, for a
+    multi-select, options, each with a name --configure takes and its help if any as text, and a
+    default that lists only their names."""
     if not isinstance(entry, dict) or not name.strip() or "." in name:
         return False
     label = entry.get("label")
     former = entry.get("formerNames", [])
-    return (
-        isinstance(entry.get("default"), bool)
-        and isinstance(label, str)
+    default = entry.get("default")
+    if not (
+        isinstance(label, str)
         and label.strip() != ""
         and isinstance(entry.get("help", ""), str)
         and isinstance(former, list)
         and all(isinstance(old, str) and old.strip() for old in former)
+    ):
+        return False
+    kind = entry.get("type", "yes-no")
+    if kind == "yes-no":
+        return isinstance(default, bool) and "options" not in entry
+    options = entry.get("options")
+    return (
+        kind == "multi-select"
+        and isinstance(options, dict)
+        and bool(options)
+        and isinstance(default, list)
+        and all(option in list(options) for option in default)
+        and all(
+            re.fullmatch(OPTION_NAME, option) is not None
+            and option.lower() not in ("none", "default")
+            and isinstance(declared, dict)
+            and isinstance(declared.get("help", ""), str)
+            for option, declared in options.items()
+        )
     )
 
 
-def declared_preferences(skill: str) -> dict[str, bool]:
-    """The preferences a skill declares, each with its default: from dev-home-toolkit's own copy of
-    the skill, or else the user's own in dev-home, as setup reads them. A file that can't be read,
-    or an entry setup would skip, declares nothing."""
+def declared_preferences(skill: str) -> dict[str, dict[str, Any]]:
+    """The preferences a skill declares, by name: from dev-home-toolkit's own copy of the skill, or
+    else the user's own in dev-home, as setup reads them. A file that can't be read, or an entry
+    setup would skip, declares nothing."""
     for folder in (GENERATED_SKILLS / skill, Path(CONTENT_DIR) / "skills" / skill):
         if not (folder / "SKILL.md").is_file():
             continue
@@ -1413,11 +1451,7 @@ def declared_preferences(skill: str) -> dict[str, bool]:
         declared = data.get("preferences") if isinstance(data, dict) else None
         if not isinstance(declared, dict):
             return {}
-        return {
-            name: entry["default"]
-            for name, entry in declared.items()
-            if usable_preference(name, entry)
-        }
+        return {name: entry for name, entry in declared.items() if usable_preference(name, entry)}
     return {}
 
 
@@ -1435,8 +1469,8 @@ def preferences_lines(skill: str | None) -> list[str]:
     if not isinstance(saved, dict):
         saved = {}
     return [
-        f"{name}: {json.dumps(preference_value(saved.get(name), default))}"
-        for name, default in declared_preferences(skill).items()
+        f"{name}: {preference_text(preference_value(saved.get(name), declared))}"
+        for name, declared in declared_preferences(skill).items()
     ]
 
 

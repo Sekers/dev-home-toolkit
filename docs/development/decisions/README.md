@@ -130,3 +130,5 @@ file and link to the new one.
 - [0105: What a PC needs before work there](0105-what-a-pc-needs-before-work-there.md)
 - [0106: Questions from an update or audit](0106-questions-from-an-update-or-audit.md)
 - [0107: pre-commit-change-check](0107-pre-commit-change-check.md)
+- [0108: What issue offers leave out](0108-what-issue-offers-leave-out.md)
+- [0109: Preferences with options](0109-preferences-with-options.md)

@@ -116,15 +116,19 @@ is your go-ahead. Some examples:
   you, or, in a mode that decides for you, such as Claude Code's auto mode, its own reviewer
   decides ([how to always be asked](../reference/approvals.md#filing-an-issue)). Issues work for
   projects on GitHub, with `gh` signed in.
+- **You can stop the suggestions,** all of them or only some kinds, with
+  [`/dev-home configure`](dev-home.md), such as `/dev-home configure stop offering issues`. The
+  setting is "Leave out of GitHub issue offers"
+  (`skills.handoff.preferences.omitFromIssueOffers`), and takes any of these: `bug` for every item
+  from Bugs, `security` for security bugs only, `feature` for every item from To do, and `all`.
+  Each PC has its own, and each suggestion says how to change it. `/handoff issue` still lists
+  every kind, and files any item you name.
 - **Security bugs come with a warning,** when they're suggested and when you file one: a public
   issue tells everyone about the hole before it's fixed, and GitHub's draft security advisories
   keep it private instead. A security bug is one that could let someone else read, change, or do
   what they shouldn't, or stop it working with crafted input, such as a leak of private data, an
   injection (text that steers an AI agent included), or a way around a sign-in. An item that
-  only may be one gets the warning too. To never have them suggested on a PC, turn off "Include
-  security bugs in GitHub issue offers" with [`/dev-home configure`](dev-home.md) (it's
-  `skills.handoff.preferences.includeSecurityBugsInIssueOffers`); the suggestion itself says so
-  too. `/handoff issue <item>` still files one you name.
+  only may be one gets the warning too, and may still be suggested when you leave out `security`.
 - **Closed issues.** Each update checks the issues the handoff links to. An item filed as an
   issue that closed as completed is removed. Another item that tracks that issue, or depends on
   it, such as the bug it fixed, is rewritten around what the fix leaves to do, or removed when

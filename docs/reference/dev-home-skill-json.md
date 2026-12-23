@@ -157,11 +157,18 @@ compatibility: Needs the office VPN to reach the tracker.
 
 ## preferences
 
-Settings of the skill's own, each `true` or `false`, which `/dev-home configure` changes on each
-PC. Each has a name with no dots, and these fields:
+Settings of the skill's own, which `/dev-home configure` changes on each PC. Each is yes-or-no, or
+a multi-select, which lets you pick any number of the options it lists. Each has a name with no
+dots, and these fields:
 
-- `default`: `true` or `false`.
-- `label`: what a yes turns on, such as "Include closed issues", so it reads as a question.
+- `type`, optional: `"yes-no"`, which is what leaving it out means, or `"multi-select"`.
+- `default`: `true` or `false`. For a multi-select, a list of its options' names, such as
+  `["duplicate"]`, or `[]` for none.
+- `options`, for a multi-select only: each option, by its name, with an optional `help` that says
+  what picking it does. A name starts with a letter, has only letters, digits, and hyphens, and
+  can't be `none` or `default`.
+- `label`: what a yes turns on, or what the options you pick are for, such as "Include closed
+  issues", so it reads as a question.
 - `help`, optional: what it does.
 - `formerNames`, optional: the names it had before, as a list, so each PC's answer moves to the
   new name.
@@ -174,6 +181,36 @@ Whether the skill lists issues that are closed.
 
 tracker skill: Include closed issues? 'y', 'n', or 'd' for the default (no) [y/n/D]:
 ```
+
+A multi-select, such as this one, also lists its options, and takes their numbers:
+
+```json
+"leaveOutLabels": {
+  "type": "multi-select",
+  "default": [],
+  "options": {
+    "question": { "help": "issues that only ask something" },
+    "duplicate": { "help": "issues already reported" },
+    "wontfix": { "help": "issues nobody plans to fix" }
+  },
+  "label": "Leave out issues labeled",
+  "help": "Labels whose issues the skill never lists."
+}
+```
+
+```text
+Labels whose issues the skill never lists.
+
+  1  question    issues that only ask something
+  2  duplicate   issues already reported
+  3  wontfix     issues nobody plans to fix
+
+tracker skill: Leave out issues labeled?
+Numbers such as '2' or '2,3', 'n' for none, or 'd' for the default (none) [D]:
+```
+
+Each PC saves the names you pick, in its `local-settings.json`. A name there that isn't one of the
+options gets a `PROBLEM` line and is ignored, and the others still count.
 
 ## The skill's name
 

@@ -47,11 +47,13 @@ from .settings import (
     AUTO_UPDATE,
     DEFINITIONS_PATH,
     MISSING,
+    MULTI_SELECT,
     STATE,
     TOOLKIT_ROOT,
     get,
     hours_setting,
     hours_text,
+    picked_text,
     read_settings,
     read_skill_file,
     setting_value,
@@ -299,7 +301,9 @@ def declared_defaults() -> dict[str, Default]:
         if added is not None:
             found[added.path] = Default(added.label, "yes-no", added.default)
         for preference in declared.preferences.values():
-            found[preference.setting.path] = Default(preference.label, "yes-no", preference.default)
+            found[preference.setting.path] = Default(
+                preference.label, preference.type, preference.default
+            )
     return found
 
 
@@ -310,6 +314,8 @@ def default_text(default: Default) -> str:
         return f"{default.value} KiB"
     if isinstance(default.value, bool):
         return "yes" if default.value else "no"
+    if default.type == MULTI_SELECT and isinstance(default.value, list):
+        return picked_text(default.value)
     return str(default.value)
 
 

@@ -37,6 +37,7 @@ from . import console, rules
 from .output import CYAN, GREEN, YELLOW, color, status_line
 from .paths import comparable, forward, is_inside, resolve_home, same_path, unsafe_reason
 from .recommended_settings import DONE, ids_for
+from .requirements import closest
 from .settings import (
     ADD_TO_AGENTS,
     AGENTS,
@@ -48,6 +49,9 @@ from .settings import (
     DEV_HOME_SETTINGS,
     FOLDER_SETTINGS,
     MISSING,
+    MULTI_SELECT,
+    NONE,
+    OTHER_ANSWERS,
     RECOMMENDED_ANSWERS,
     RULES_WARN_ABOVE,
     SETTINGS,
@@ -58,12 +62,15 @@ from .settings import (
     UNITS,
     Agent,
     LocalSettings,
+    Option,
     Reminder,
     Setting,
     find_skill,
     folder_rank,
     get,
     local_settings_text,
+    one_of,
+    picked,
     put,
     put_recommended,
     read_dev_home_settings,
@@ -177,6 +184,11 @@ def usage() -> str:
             "Whether to add a skill to your agents on this PC.",
         ),
         ("skills.<skill>.preferences.<name>=true|false", "A preference a skill declares."),
+        (
+            f"skills.<skill>.preferences.<name>=<names>|{NONE}",
+            "The same, for one with options: the names of one or more of them, separated by "
+            "commas, or none.",
+        ),
         (
             "multiMachine=true|false",
             "Whether dev-home is in active use anywhere besides this PC: true for multi-PC mode, "
@@ -727,9 +739,16 @@ def skills_overview(settings: LocalSettings) -> list[str]:
         for preference in skill.preferences.values():
             setting = preference.setting
             shown = value_shown(setting, get(settings.data, setting.path, MISSING))
+            takes = "true|false|default"
+            if setting.type == MULTI_SELECT:
+                names = ", ".join(option.name for option in setting.options)
+                takes = (
+                    f"<names>|{NONE}|default, where <names> is one or more of {names}, separated "
+                    "by commas, which replace any set now"
+                )
             preferences.append(
                 f"  {preference.label} ({name} skill): {shown}. To change it: "
-                f"{setting.path}=true|false|default"
+                f"{setting.path}={takes}"
             )
     lines = ["", color(SKILLS_HEADING, CYAN), *added] if added else []
     return lines + (["", color("Skill preferences", CYAN), *preferences] if preferences else [])
@@ -993,10 +1012,26 @@ def go_through_skills(
     return changed
 
 
+def option_lines(options: Sequence[Option]) -> list[str]:
+    """A multi-select's options, each with the number its question takes, and its help in a
+    column of its own, wrapped under it."""
+    numbers = len(str(len(options)))
+    names = max(len(option.name) for option in options) + 3
+    column = 2 + numbers + 2 + names
+    lines: list[str] = []
+    for number, option in enumerate(options, 1):
+        shown = color(str(number), GREEN) + " " * (numbers - len(str(number)))
+        first, *rest = console.wrap(option.help, width=console.LINE_WIDTH - column) or [""]
+        lines.append(f"  {shown}  {option.name:<{names}}{first}".rstrip())
+        lines += [" " * column + line for line in rest]
+    return lines
+
+
 def change_skills_row(run: "Setup", settings: LocalSettings, row: SkillsRow) -> bool | None:
     """Asks about one row of the Skills section: its help, if any, after a blank line, then its
-    question, which takes yes, no, or default. Returns whether the answer changed, or None for a
-    row with nothing to ask, such as dev-home's, after a line saying so (see browse_skills)."""
+    question, which takes yes, no, or default, or for a multi-select, whose options are listed
+    first, their numbers, none, or default. Returns whether the answer changed, or None for a row
+    with nothing to ask, such as dev-home's, after a line saying so (see browse_skills)."""
     if row.setting is None:
         run.line(f"{row.name} is always added to your agents, so there's nothing to change.")
         return None
@@ -1005,7 +1040,13 @@ def change_skills_row(run: "Setup", settings: LocalSettings, row: SkillsRow) -> 
         for text in console.wrap(row.help):
             run.line(text)
     run.line()
-    answer = run.choose_or_default(row.question, row.setting, settings.data)
+    if row.setting.type == MULTI_SELECT:
+        for text in option_lines(row.setting.options):
+            run.line(text)
+        run.line()
+        answer = run.choose_options(row.question, row.setting, settings.data)
+    else:
+        answer = run.choose_or_default(row.question, row.setting, settings.data)
     saved = get(settings.data, row.setting.path, MISSING)
     if answer is MISSING or (type(answer) is type(saved) and answer == saved):
         return False
@@ -1492,6 +1533,11 @@ def assign(run: "Setup", settings: LocalSettings, text: str) -> None:
         if setting is None or not setting.has_default:
             raise SettingError(f"{name} has no default, so it can't be set to default.")
         put(settings.data, setting.path, {STATE: "default"})
+    elif (
+        name.startswith("skills.")
+        and (chosen := declared_setting(settings, name)).type == MULTI_SELECT
+    ):
+        put(settings.data, chosen.path, named_options(name, chosen, value))
     elif name in (AUTO_UPDATE, "multiMachine") or name.startswith("skills."):
         if value.lower() not in ("true", "false"):
             raise SettingError(f"{name} is true or false, not {value}.")
@@ -1625,6 +1671,25 @@ def assign_recommended(
         run.print_diff(old_text, new_text)
     elif not changed:
         status_line("OK", f"{name} is already set that way in {entry}, so nothing changed.")
+
+
+def named_options(name: str, setting: Setting, value: str) -> list[str]:
+    """The options a value for a multi-select names, in any case, or none of them. Raises
+    SettingError for a name that isn't one of them, or for none or default beside another."""
+    if value.strip().lower() == NONE:
+        return []
+    names = [option.name for option in setting.options]
+    spelled = {option.lower(): option for option in names}
+    typed = [part.strip() for part in value.split(",")]
+    wrong = next((part for part in typed if part.lower() not in spelled), None)
+    if wrong is None:
+        return picked([spelled[part.lower()] for part in typed], setting)
+    takes = f"{name} takes {one_of([*names, *OTHER_ANSWERS])}"
+    if wrong.lower() in OTHER_ANSWERS:
+        raise SettingError(f"{takes}, not {value}: {wrong} goes alone.")
+    meant = closest(wrong, names)
+    guess = f" Did you mean {meant}?" if meant else ""
+    raise SettingError(f"{takes}, not {wrong or 'a blank'}.{guess}")
 
 
 def declared_setting(settings: LocalSettings, name: str) -> Setting:
