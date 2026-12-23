@@ -13,9 +13,10 @@ skill itself: [`SKILL.md`](../../templates/skills/dev-home/SKILL.md).
 | `/dev-home skills` | Lists every skill, dev-home-toolkit's own and then yours, with what each is for, whether it's added to your agents on this PC, and if not, why, and any program or Python version it needs that's missing. It changes nothing. |
 
 - **A sync commits nothing by itself.** For a file in your dev-home that nobody has touched for
-  15 minutes, the agent asks whether to commit and push it. A file changed more recently may be
-  another session's work in progress, so it's left alone unless you say it's yours. What the
-  sync's status words mean is in [The scripts](../reference/scripts.md#what-they-report).
+  15 minutes, the agent says what changed in it, then asks whether to commit and push it. A file
+  changed more recently may be another session's work in progress, so it's left alone unless you
+  say it's yours. What the sync's status words mean is in
+  [The scripts](../reference/scripts.md#what-they-report).
 - **Settings change only through setup.** The agent runs `setup.py --configure` with the one
   setting you agreed on, such as `devHome.checkEveryHours=6`: first with `--what-if`, to show you the
   change, then for real after your yes. Setup checks the value, and keeps a dated backup of

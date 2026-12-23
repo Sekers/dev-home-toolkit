@@ -1,11 +1,11 @@
 """Syncs your dev-home with GitHub, commits only the files it's given, and checks dev-home-toolkit
 for updates.
 
-Agents run git in dev-home only through this script, so that several sessions can use the
-handoff and knowledge skills at once. Every session on this PC shares that folder, so a file this
-script isn't given may be another session's work in progress. It never stages, commits, stashes,
-resets, or discards such a file. It lists it instead, with how long ago it changed: LEFT, or
-STALE once nobody has touched it for 15 minutes.
+Except for read-only commands, agents run git in dev-home only through this script, so that several
+sessions can use the handoff and knowledge skills at once. Every session on this PC shares that
+folder, so a file this script isn't given may be another session's work in progress. It never
+stages, commits, stashes, resets, or discards such a file. It lists it instead, with how long ago
+it changed: LEFT, or STALE once nobody has touched it for 15 minutes.
 
 It finds dev-home through local-settings.json, which setup writes. One run at a time: a run
 waits for any other run on the same dev-home to finish. The lock is one the operating system

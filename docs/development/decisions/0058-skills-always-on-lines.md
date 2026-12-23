@@ -5,7 +5,9 @@
 **Decision:** the operating rules, `templates/operating-rules/operating-rules.md`, stay one
 complete file, in two parts.
 
-- A general part, always loaded: what dev-home is, git there only through `sync.py`, privacy in
+- A general part, always loaded: what dev-home is, git there only through `sync.py` except for
+  read-only commands
+  ([0099: Showing what changed in dev-home](0099-showing-what-changed-in-dev-home.md)), privacy in
   project repos, where an end user's own skills and rules are, and every rule about something
   that must never happen, such as project status in auto memory, a project's private details in
   its own files, or a change to the handoffs or the knowledge base without their skills.

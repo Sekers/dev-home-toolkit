@@ -16,9 +16,9 @@ can use the user's sign-in. Keep double quotes, `$`, and backticks out of any te
 such as a commit message, because shells and Codex read them as syntax.
 
 Sessions in other projects, and Codex, use dev-home at the same time, so a file there that you
-didn't change may be someone's work in progress. Run git in dev-home only through
-`{{TOOLKIT_DIR}}/sync.py`, which commits only the files you name and runs one sync at a time.
-Never stage, commit, stash, or discard a file yourself.
+didn't change may be someone's work in progress. Except for read-only commands, run git in dev-home
+only through `{{TOOLKIT_DIR}}/sync.py`, which commits only the files you name and runs one sync at a
+time. Never stage, commit, stash, or discard a file yourself.
 
 ## Commands
 
@@ -47,7 +47,7 @@ rule written for the user's project repos.
   never commits a changed file: it brings in other copies' commits, merging them when both have
   new ones, and pushes commits already made on this PC.
 - A file the sync lists as `STALE` is committed and pushed only after a yes to "Commit and push
-  it?", naming the file.
+  it?", naming the file and what changed in it.
 - A file listed as `LEFT` changed in the last 15 minutes, so another session may be editing it.
   Leave it alone, unless the user says it's theirs and finished: then ask about it as for
   `STALE`.

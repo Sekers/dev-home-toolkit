@@ -18,9 +18,9 @@ In Codex, request escalation for it. Keep double quotes, `$`, and backticks out 
 fill in, such as a commit message or search words, because shells and Codex read them as syntax.
 
 Sessions in other projects, and Codex, use dev-home at the same time, so a file there that you
-didn't change may be someone's work in progress. Run git in dev-home only through
-`{{TOOLKIT_DIR}}/sync.py`, which commits only the files you name and runs one sync at a time.
-Never stage, commit, stash, or discard a file yourself.
+didn't change may be someone's work in progress. Except for read-only commands, run git in dev-home
+only through `{{TOOLKIT_DIR}}/sync.py`, which commits only the files you name and runs one sync at a
+time. Never stage, commit, stash, or discard a file yourself.
 
 ## Commands
 
@@ -248,7 +248,8 @@ is.
      another. Pass the line on, with its advice to run `/dev-home configure` if another copy is
      in use, and never change the setting yourself. Then continue.
    - `LEFT`: leave the file alone. Another session may be editing it.
-   - `STALE`: nobody has touched the file for 15 minutes. Ask "Commit and push it?". On a yes, run
+   - `STALE`: nobody has touched the file for 15 minutes. Say what changed in it, then ask "Commit
+     and push it?". On a yes, run
      `{{PYTHON}} -I {{TOOLKIT_DIR}}/sync.py --message "sync: <what changed>" "<path>"`.
    - `UPDATE`, `NEW`, `LARGE`, and `LONG`: tell the user each such line once per session, as its
      own line, and continue.

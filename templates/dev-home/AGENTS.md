@@ -50,10 +50,11 @@ setup.py, and sync.py) lives in my clone of dev-home-toolkit, at `{{TOOLKIT_DIR}
 ## Git
 
 - Sessions in several projects, and Codex, use this repo at the same time, so a file you didn't
-  change may be someone's work in progress. Never stage, commit, stash, reset, or discard it.
-- Run git here only through `{{PYTHON}} -I {{TOOLKIT_DIR}}/sync.py`. It syncs with GitHub; add
-  `--message "<area>: <what>"` and the paths to commit exactly those paths first. Show its
-  `PROBLEM` lines to me.
+  change may be someone's work in progress. Without my yes, never stage, commit, stash, reset, or
+  discard it.
+- Except for read-only commands, run git here only through
+  `{{PYTHON}} -I {{TOOLKIT_DIR}}/sync.py`. It syncs with GitHub; add `--message "<area>: <what>"`
+  and the paths to commit exactly those paths first. Show its `PROBLEM` lines to me.
 - Never delete a lock file such as `.git/index.lock`. If sync.py says git stayed busy, ask me.
 - Commit messages read `<area>: <what>`, for example `handoff: you/tool` or
   `knowledge: powershell/pipeline-binding`. `sync.py` adds this PC's name at the end, in

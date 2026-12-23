@@ -2,9 +2,9 @@
 
 - `{{CONTENT_DIR}}` is my private repo, dev-home. It holds project handoffs and my general
   knowledge base. Change them only through their skills.
-- Other sessions share dev-home. Run git there only through
-  `{{PYTHON}} -I {{TOOLKIT_DIR}}/sync.py`, and never stage, commit, stash, or discard a file you
-  didn't change.
+- Other sessions share dev-home. Except for read-only commands, run git there only through
+  `{{PYTHON}} -I {{TOOLKIT_DIR}}/sync.py`, and without my yes, never stage, commit, stash, or
+  discard a file you didn't change.
 - Never put project status or lasting decisions in auto memory. Lasting decisions go in the
   project's own files.
 - Add personal skills to `{{CONTENT_DIR}}/skills/`, never to an agent's own skills folder, so every
