@@ -10,10 +10,11 @@ as. check_settings checks every value against the declarations and each agent's 
 docs/development/settings.md has the rules."""
 
 import copy
+import functools
 import json
 import os
 import re
-from collections.abc import Mapping
+from collections.abc import Callable, Mapping
 from dataclasses import dataclass, field, replace
 from datetime import date
 from pathlib import Path
@@ -598,11 +599,15 @@ class Skill:
 class SkillDeclarations:
     """What the skills declare. skills has every skill there is, by name, apart from those in
     unread, which names, in lowercase, each skill whose file couldn't be read, so what it declares
-    isn't known. complete says whether every skills folder could be listed, so a skill in neither
-    is gone. problems has one for each file, or each part of one, that can't be used."""
+    isn't known. mistaken names, the same way, each skill whose file has a mistake, the unread ones
+    included: a part of it that can't be used, or a field it doesn't know, may be what declares an
+    answer that nothing else does. complete says whether every skills folder could be listed, so
+    a skill in neither skills nor unread is gone. problems has one for each file, or each part of
+    one, that can't be used."""
 
     skills: dict[str, Skill] = field(default_factory=dict)
     unread: set[str] = field(default_factory=set)
+    mistaken: set[str] = field(default_factory=set)
     complete: bool = True
     problems: list[str] = field(default_factory=list)
 
@@ -613,12 +618,9 @@ class SkillDeclarations:
 
     def is_gone(self, skill: str) -> bool:
         """Whether a skill is in no skills folder, so its saved answers can go. Never while a
-        folder couldn't be listed, or for a skill whose file couldn't be read."""
-        return (
-            self.complete
-            and find_skill(self.skills, skill) is None
-            and skill.lower() not in self.unread
-        )
+        folder couldn't be listed, or while any skill's file has a mistake: that skill may be this
+        one under a new name, with the mistake in its formerNames."""
+        return self.complete and not self.mistaken and find_skill(self.skills, skill) is None
 
 
 def read_skill_file(folder: Path, *, own: bool) -> tuple[Skill | None, list[str]]:
@@ -885,6 +887,8 @@ def skill_declarations(content_dir: str) -> SkillDeclarations:
                 continue
             declared, problems = read_skill_file(skill, own=own)
             found.problems += problems
+            if problems:
+                found.mistaken.add(skill.name.lower())
             if own:
                 named = name_problem(skill)
                 if named:
@@ -971,18 +975,25 @@ def check_settings(
     *,
     home: Path,
     remove_gone_skills: bool,
+    own_skills_changing: Callable[[], bool],
     seen: dict[str, Any] | None = None,
 ) -> Checked:
     """Checks this PC's settings against the declarations: an answer saved under a setting's
     former name moves to its name, a setting nothing declares is removed, an agent's entries that
     name the same folder in home are merged into one, and a value of the wrong kind is a problem,
-    saying what it counts as instead. A skill whose file can't be read keeps its answers. So does
-    a skill that's gone, unless remove_gone_skills: only a run that holds the sync's lock passes
-    it, since a sync or an update may be replacing a skill's files at that moment, and the skill
-    would only look gone. With seen, the file as a run first read it, only what that held is
-    removed: another run saved the rest since, and it may know a declaration that this run, which
-    read its own earlier, doesn't, such as one an update brought. The settings passed in aren't
-    changed."""
+    saying what it counts as instead. The settings passed in aren't changed.
+
+    An answer about a skill stays while something may still declare it. A skill whose file has a
+    mistake, or can't be read, keeps its answers (see SkillDeclarations). The end user's own
+    skills keep theirs while own_skills_changing says a change to those isn't committed yet, such
+    as a rename whose formerNames comes with the next edit. It's asked once at most, and only
+    before an answer would go, since it runs git. And a skill that's gone keeps its answers unless
+    remove_gone_skills: only a run that holds the sync's lock passes it, since a sync or an update
+    may be replacing a skill's files at that moment, and the skill would only look gone.
+
+    With seen, the file as a run first read it, only what that held is removed: another run saved
+    the rest since, and it may know a declaration that this run, which read its own earlier,
+    doesn't, such as one an update brought."""
     # Loaded only here, which only setup runs, so a sync that never runs setup, such as one that
     # commits, doesn't load the list of recommended settings.
     from .recommended_settings import ids_for
@@ -992,6 +1003,7 @@ def check_settings(
     data = checked.data
     problems = checked.problems
     file = SETTINGS_PATH.name
+    changing = functools.cache(own_skills_changing)
 
     def remove(container: dict[str, Any], key: str, path: str, keys: KeyPath) -> None:
         if seen is not None and value_at(seen, keys) is MISSING:
@@ -1155,7 +1167,7 @@ def check_settings(
         for skill, inner in list(value.items()):
             name = find_skill(preferences, skill)
             if name is None:
-                if remove_gone_skills and declared.is_gone(skill):
+                if remove_gone_skills and declared.is_gone(skill) and not changing():
                     remove(value, skill, f"skills.{skill}", ("skills", skill))
                 continue
             if not isinstance(inner, dict):
@@ -1180,11 +1192,16 @@ def check_settings(
                             checked.moved.append(f"{where}.{old} to {where}.{preference.name}")
                     for key, answer in list(saved.items()):
                         known = preferences[name].get(key)
-                        if known is None:
+                        if known is not None:
+                            check_value(f"{where}.{key}", answer, known.setting)
+                        elif name.lower() not in declared.mistaken and not (
+                            declared.skills[name].own and changing()
+                        ):
                             keys = ("skills", skill, "preferences", key)
                             remove(saved, key, f"{where}.{key}", keys)
-                        else:
-                            check_value(f"{where}.{key}", answer, known.setting)
+                    # As with a group below: left empty, it goes too.
+                    if not saved:
+                        del inner[group]
 
     groups = {path.split(".")[0] for path in (*BY_PATH, *FOLDER_SETTINGS)}
     for key, value in list(data.items()):

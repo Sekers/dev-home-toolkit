@@ -71,8 +71,13 @@ AGENTS.md's rules apply too.
   whole skill is gone, the next sync's setup deletes its answers: it holds the sync's lock from
   its start, when it reads the skills, so a skill that a sync or an update is replacing at that
   moment never looks gone, while a run of setup by hand, which reads them before its work takes
-  the lock, leaves them. A skill whose `dev-home-skill.json` can't be read keeps its
-  answers, and so does every skill while dev-home's folder isn't there.
+  the lock, leaves them. An answer stays while something may still declare it
+  ([why](decisions/0049-answers-in-the-settings.md)):
+  - a skill's, while its `dev-home-skill.json` has a mistake or can't be read
+  - a gone skill's, while any skill's file does, since that skill may be the gone one renamed
+  - an end user's own skill's, or a gone skill's, while a change in dev-home's `skills/` isn't
+    committed
+  - every skill's, while dev-home's folder isn't there
 - Never give a new setting a removed one's name: a PC that gets both changes in one update would
   apply the old answer to the new setting.
 - To change its default, change the declaration. Each PC that follows the default gets the new

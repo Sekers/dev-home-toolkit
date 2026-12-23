@@ -42,6 +42,10 @@ When the word is close to one setup knows in that place, such as `usedfor` in an
 While setup can't read the file at all, such as when it isn't valid JSON, it leaves the skill as
 it is: it adds no links to it, and removes none.
 
+A mistake setup reports never loses an answer you've saved. While the file has one, setup keeps
+your answers about the skill, and about any skill that seems to be gone, since this one may be
+that skill renamed. Once you've fixed it, setup moves or removes them as usual.
+
 ## summary
 
 One line of plain text for you: what the skill does. Setup shows it under the skill's name in
@@ -193,8 +197,9 @@ PROBLEM   The skill My_Notes has a name the Agent Skills standard doesn't allow:
 ## formerNames
 
 The names the skill had before, as a list. When you rename a skill's folder, add its old name
-here, and each PC moves its answers, whether to add the skill and its preferences, to the new
-name on its next sync. Nothing keeps the old name working.
+here before you commit the rename, and each PC moves its answers, whether to add the skill and
+its preferences, to the new name on its next sync. Until you commit, setup keeps the old name's
+answers. Nothing keeps the old name working.
 
 ## alwaysAddedToAgents
 

@@ -54,6 +54,11 @@ setting counts as missing.
   and a backup, and nobody is asked. A whole skill that's gone has its answers deleted by the
   first run that holds the sync's lock from its start, a sync's setup, so a skill that a sync or
   an update is replacing at that moment never looks gone.
+- An answer about a skill is never deleted while something may still declare it. While a skill's
+  `dev-home-skill.json` has a mistake setup reports, or can't be read, its answers stay, and so do
+  those of any skill that's gone. While a change in dev-home's `skills/` isn't committed, or git
+  can't tell, the answers of the end user's own skills stay, and so do those of any skill that's
+  gone. Decided by the developer on 2026-12-22.
 - Entries of an agent's folders that name the same folder, such as `~/.claude` and its full path,
   which only a hand edit makes, are merged into one on the first setup run that sees them, quiet
   runs included, with one line and a backup. The entry kept is the first answered yes, else no,
@@ -115,6 +120,15 @@ setting counts as missing.
   since one removed and added back may not come back the same way, and its old answers could be
   wrong for it. Nothing stops a new skill from reusing a removed name, the developer's choice: a
   PC that installs the removal and the reuse in one update gives the new skill the old answers.
+- Until 2026-12-22, a mistake in a skill's file counted as declaring nothing, so a misspelled
+  `label`, or a `formerNames` without its brackets, deleted the answers it was about, and a renamed
+  skill the end user had said no to was added again. A PC whose dev-home-toolkit is older than the
+  format a skill's file uses sees a mistake too. Setup reports each mistake on every run until it's
+  fixed, so an answer kept longer than it's needed stays only that long.
+- A rename takes more than one edit, and a sync in another session can run between two of them. A
+  commit is where the end user says the change is whole, as for a `my-rules.md` they rename
+  ([0070: Who owns each file in dev-home](0070-who-owns-each-file-in-dev-home.md)). Asking git takes
+  one call, about 18 ms on one PC, made only by a run that would otherwise delete such an answer.
 - Syncs write the file too, for an announced skill, a rename, or a removal, while a run of setup
   by hand can spend minutes on its questions. Holding the lock for the work, which comes after
   every question, and reading the file again before saving, loses neither write, and never holds
@@ -172,6 +186,13 @@ setting counts as missing.
 - For a skill that's gone: a list of removed skills (the developer turned it down); keeping its
   answers quietly, with a `PROBLEM` on every sync, or deleting them only at a run of setup by
   hand; a test against reusing a removed name.
+- For a mistake in a skill's file: keeping only the answer of the preference with the mistake (a
+  renamed one's answer is under its old name, which nothing ties to the mistake); and leaving the
+  whole skill as it is, as when its file can't be read (a new skill with a small mistake would
+  never be added, and a renamed one's answers would still go).
+- For a rename halfway through: only telling people to add `formerNames` first (it helps only those
+  who read it before they start); and noticing a likely rename, one skill gone as another appears,
+  and asking (a question, and an answer to keep, for something nobody is known to have hit).
 - For a folder: `setUp` as a setting with no default, as until 2026-10-16 (it can't hold a
   reminder); and a reminder replacing a yes or a no (see above).
 - For a folder listed twice: fixing each part that reads the entries to prefer the yes (several
@@ -182,4 +203,5 @@ setting counts as missing.
   newer run may have written the file since, with a declaration this run doesn't know.
 
 **Look again if:** settings often need a value and a state at once, so that pairs of settings get
-in the way, or the forms grow past what a person reading the file can follow.
+in the way, or the forms grow past what a person reading the file can follow; or people often
+commit a rename without `formerNames`, so that asking about a likely one is worth its question.

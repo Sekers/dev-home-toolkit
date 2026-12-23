@@ -2797,6 +2797,218 @@ def test_a_skill_whose_preferences_cant_be_read_keeps_its_answers(
     assert re.search(r"^PROBLEM\s+.*dev-home-skill\.json could not be read as JSON", out, re.M)
 
 
+@contextlib.contextmanager
+def own_skills(box: Sandbox, files: dict[str, object]) -> Iterator[Path]:
+    """A dev-home with only skills of the end user's own, each with this dev-home-skill.json,
+    written as it is when it's text, for a test that only reads what they declare."""
+    content = box.root / "own-skills"
+    (content / ".git").mkdir(parents=True)
+    for name, declared in files.items():
+        text = declared if isinstance(declared, str) else json.dumps(declared)
+        write_text(content / "skills" / name / "SKILL.md", f"---\nname: {name}\n---\n")
+        write_text(content / "skills" / name / "dev-home-skill.json", text)
+    try:
+        yield content
+    finally:
+        shutil.rmtree(content)
+
+
+CLOSED = {"default": True, "label": "Include closed issues"}
+SAID_NO = {"addToAgents": False, "preferences": {"closed": False}}
+
+
+@pytest.mark.parametrize(
+    ("mistaken", "fixed", "after"),
+    [
+        (
+            {"tracker": {"preferences": {"closed": {"default": True, "lable": "Closed"}}}},
+            {"tracker": {"preferences": {"closed": CLOSED}}},
+            {"tracker": SAID_NO},
+        ),
+        (
+            {"tracker": {"preference": {"closed": CLOSED}}},
+            {"tracker": {"preferences": {"closed": CLOSED}}},
+            {"tracker": SAID_NO},
+        ),
+        (
+            {"tracker": {"preferences": {"shut": {**CLOSED, "formerNames": "closed"}}}},
+            {"tracker": {"preferences": {"shut": {**CLOSED, "formerNames": ["closed"]}}}},
+            {"tracker": {"addToAgents": False, "preferences": {"shut": False}}},
+        ),
+        (
+            {"tracker": {"preferences": {"shut": {**CLOSED, "formerName": ["closed"]}}}},
+            {"tracker": {"preferences": {"shut": {**CLOSED, "formerNames": ["closed"]}}}},
+            {"tracker": {"addToAgents": False, "preferences": {"shut": False}}},
+        ),
+        (
+            {"issues": {"formerNames": "tracker", "preferences": {"closed": CLOSED}}},
+            {"issues": {"formerNames": ["tracker"], "preferences": {"closed": CLOSED}}},
+            {"issues": SAID_NO},
+        ),
+        (
+            {"issues": {"formerName": ["tracker"], "preferences": {"closed": CLOSED}}},
+            {"issues": {"formerNames": ["tracker"], "preferences": {"closed": CLOSED}}},
+            {"issues": SAID_NO},
+        ),
+        (
+            {"issues": '{"formerNames": ["tracker"]'},
+            {"issues": {"formerNames": ["tracker"], "preferences": {"closed": CLOSED}}},
+            {"issues": SAID_NO},
+        ),
+        (
+            {"tracker": {"summary": 5}},
+            {"tracker": {}},
+            {"tracker": {"addToAgents": False}},
+        ),
+        ({"other": {"summary": 5}}, {"other": {}}, None),
+    ],
+    ids=[
+        "a preference with a misspelled field",
+        "preferences misspelled",
+        "a renamed preference, formerNames not a list",
+        "a renamed preference, formerNames misspelled",
+        "a renamed skill, formerNames not a list",
+        "a renamed skill, formerNames misspelled",
+        "a renamed skill whose file isn't JSON",
+        "a preference removed, and a mistake elsewhere in the file",
+        "a skill deleted, and a mistake in another skill's file",
+    ],
+)
+def test_a_mistake_in_a_skills_file_removes_no_answer_until_its_fixed(
+    box: Sandbox,
+    mistaken: dict[str, object],
+    fixed: dict[str, object],
+    after: dict[str, object] | None,
+) -> None:
+    # The part with the mistake may be what declares an answer that nothing else does, so the
+    # answers stay as they are. Once it's fixed, each one moves, or goes, as it would have.
+    settings = shared_module(box, "settings")
+    data: dict[str, Any] = {"schemaVersion": 1, "skills": {"tracker": SAID_NO}}
+
+    def checked(files: dict[str, object], before: dict[str, Any]) -> Any:
+        with own_skills(box, files) as content:
+            return settings.check_settings(
+                before,
+                settings.skill_declarations(str(content)),
+                home=box.profile,
+                remove_gone_skills=True,
+                own_skills_changing=lambda: False,
+            )
+
+    kept = checked(mistaken, data)
+    assert kept.data == data and not kept.removed and not kept.moved, kept
+    assert checked(fixed, kept.data).data.get("skills") == after
+
+
+def test_answers_wait_only_for_the_end_users_own_skills_and_ask_git_once(box: Sandbox) -> None:
+    settings = shared_module(box, "settings")
+    asked: list[bool] = []
+
+    def changing() -> bool:
+        asked.append(True)
+        return True
+
+    def checked(skills: dict[str, Any]) -> Any:
+        return settings.check_settings(
+            {"schemaVersion": 1, "skills": skills},
+            settings.skill_declarations(str(content)),
+            home=box.profile,
+            remove_gone_skills=True,
+            own_skills_changing=changing,
+        )
+
+    with own_skills(box, {"tracker": {"preferences": {"closed": CLOSED}}}) as content:
+        nothing_to_remove = checked({"tracker": SAID_NO})
+        assert not asked and not nothing_to_remove.removed, nothing_to_remove
+        # dev-home-toolkit's own skills come with its updates, so nothing in dev-home can be the
+        # reason one of theirs isn't declared.
+        found = checked(
+            {
+                "handoff": {"preferences": {"old": True}},
+                "tracker": {"preferences": {"old": True, "older": True}},
+                "gone": SAID_NO,
+            }
+        )
+    assert found.removed == ["skills.handoff.preferences.old"], found
+    assert found.data["skills"]["tracker"] == {"preferences": {"old": True, "older": True}}
+    assert found.data["skills"]["gone"] == SAID_NO
+    assert len(asked) == 1
+
+
+def test_an_own_skills_answers_wait_until_its_change_is_committed(
+    box: Sandbox, settings_kept: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    # A sync in another session can run between any two edits, such as between renaming a skill's
+    # folder and adding its old name to formerNames.
+    content, skills = str(box.content), box.content / "skills"
+    preference = {"default": True, "label": "Tidy"}
+
+    def declare(name: str, declared: dict[str, object]) -> None:
+        write_text(skills / name / "SKILL.md", f"---\nname: {name}\ndescription: A test.\n---\n")
+        write_text(skills / name / "dev-home-skill.json", json.dumps(declared) + "\n")
+
+    def commit(subject: str) -> None:
+        git("-C", content, "add", "--all", "--", "skills")
+        git("-C", content, "commit", "--quiet", "-m", f"test: {subject}")
+
+    def synced() -> tuple[dict[str, Any], str]:
+        """What a sync's setup leaves of the answers about these skills, and what it says."""
+        with layouts_checked(box):
+            returned = shared_module(box, "setup").main(["--quiet"], sync_holds_lock=True)
+        out = capsys.readouterr().out
+        assert returned == 0, out
+        saved = json.loads(read(settings_kept))["skills"]
+        return {name: saved[name] for name in ("tidy", "tidier") if name in saved}, out
+
+    declare("tidy", {"preferences": {"old": preference}})
+    commit("add tidy")
+    edited = json.loads(read(settings_kept))
+    answers = {"addToAgents": False, "preferences": {"old": False}}
+    edited["skills"]["tidy"] = answers
+    write_text(settings_kept, json.dumps(edited, indent=2) + "\n")
+    try:
+        # A preference renamed in two saves.
+        declare("tidy", {"preferences": {"new": preference}})
+        assert synced()[0] == {"tidy": answers}
+        declare("tidy", {"preferences": {"new": {**preference, "formerNames": ["old"]}}})
+        answers = {"addToAgents": False, "preferences": {"new": False}}
+        assert synced()[0] == {"tidy": answers}
+        commit("rename tidy's preference")
+        # A skill renamed, its folder first.
+        (skills / "tidy").rename(skills / "tidier")
+        declare("tidier", {"preferences": {"new": preference}})
+        assert synced()[0] == {"tidy": answers, "tidier": UNANSWERED}
+        declare("tidier", {"formerNames": ["tidy"], "preferences": {"new": preference}})
+        assert synced()[0] == {"tidier": answers}
+        commit("rename tidy")
+        # A preference dropped, then the whole skill: each goes with its commit.
+        declare("tidier", {"formerNames": ["tidy"]})
+        assert synced()[0] == {"tidier": answers}
+        commit("drop tidier's preference")
+        dropped, said = synced()
+        assert dropped == {"tidier": {"addToAgents": False}}
+        assert "Removed skills.tidier.preferences.new: nothing declares it any more" in said
+        shutil.rmtree(skills / "tidier")
+        assert "tidier" in synced()[0]
+        commit("delete tidier")
+        gone, said = synced()
+        assert gone == {} and "Removed skills.tidier: nothing declares it any more" in said
+    finally:
+        for name in ("tidy", "tidier"):
+            if (skills / name).exists():
+                shutil.rmtree(skills / name)
+        if git("-C", content, "status", "--porcelain", "--", "skills"):
+            commit("the skills as they were")
+        git("-C", content, "push", "--quiet")
+        setup(box)
+
+
+def test_a_change_to_own_skills_counts_as_not_committed_when_git_cant_tell(box: Sandbox) -> None:
+    changing = shared_module(box, "setup").own_skills_changing
+    assert not changing(str(box.content))
+    assert changing(str(box.root)), "not a git repo"
+
+
 def test_no_skill_counts_as_gone_while_dev_home_isnt_there(box: Sandbox) -> None:
     # Such as before it's cloned, or on a drive that's unplugged.
     settings = shared_module(box, "settings")
@@ -4110,10 +4322,11 @@ def test_skill_preferences_are_read_checked_and_set(box: Sandbox, settings_kept:
         r"skipped\.",
     ):
         assert checked.code == 1 and checked.has_line(rf"^PROBLEM\s+.*{pattern}"), str(checked)
-    # What the skill doesn't declare goes; a skill that declares none keeps its entry for now.
-    removed = r"Removed skills\.mine\.preferences\.other, skills\.mine\.stray: nothing declares"
+    # A setting of dev-home-toolkit's that isn't one goes. A preference the skill doesn't declare
+    # stays while its file has a mistake, and a skill that declares none keeps its entry for now.
+    removed = r"Removed skills\.mine\.stray: nothing declares it any more"
     assert checked.has_line(rf"^SET\s+This PC's settings: .*\. {removed}"), str(checked)
-    mine = {"preferences": {"tidyOutput": "no"}, **UNANSWERED}
+    mine = {"preferences": {"tidyOutput": "no", "other": True}, **UNANSWERED}
     assert tidied["skills"]["mine"] == mine and tidied["skills"]["nobody"] == {}, tidied
     pattern = r"The mine skill declares no preference named broken\. It declares: tidyOutput\."
     assert refused.code == 1 and refused.has_line(pattern), str(refused)

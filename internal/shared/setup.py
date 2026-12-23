@@ -44,7 +44,9 @@ devHome.folder. Its schemaVersion says which layout it has. A file without one, 
 settings were grouped, is set aside: a run by hand offers to rename it to a dated backup and ask
 its questions again, and a quiet run says so and stops. Every value is checked on every run, and
 a setting nothing declares is removed, with one line and a backup: the answers of a skill that's
-gone only by a sync's run, which holds the sync's lock from its start.
+gone only by a sync's run, which holds the sync's lock from its start. A skill's answers stay
+while its dev-home-skill.json has a mistake, and those of the end user's own skills while a change
+to them isn't committed.
 
 dev-home.json, in dev-home, says whether dev-home is in active use on one PC or on several, and
 each sync acts on it. A new dev-home starts with one. Setup asks on a PC's first setup, with the
@@ -205,6 +207,7 @@ import time
 from collections.abc import Collection, Iterable, Iterator, Mapping, Sequence
 from dataclasses import dataclass, field
 from datetime import date, datetime
+from functools import partial
 from pathlib import Path
 from typing import Any
 
@@ -1154,6 +1157,7 @@ class Setup:
             declared,
             home=self.home,
             remove_gone_skills=False,
+            own_skills_changing=partial(own_skills_changing, settings.content_dir),
             seen=read if read is not None else {},
         )
         for found in changes.problems:
@@ -3589,7 +3593,11 @@ class Setup:
         # Only a run that holds the sync's lock from its start, a sync's setup, removes the answers
         # of a skill that's gone.
         self.checked = check_settings(
-            settings.data, declared, home=self.home, remove_gone_skills=self.sync_holds_lock
+            settings.data,
+            declared,
+            home=self.home,
+            remove_gone_skills=self.sync_holds_lock,
+            own_skills_changing=partial(own_skills_changing, settings.content_dir),
         )
         for problem in declared.problems + self.checked.problems:
             self.status("PROBLEM", problem)
@@ -5391,6 +5399,17 @@ def is_dev_home(folder: Path) -> bool:
     writes, and every dev-home has from its start. The end user's own files, such as the
     knowledge index, don't count, since setup recreates them when they're missing."""
     return (folder / DEV_HOME_SETTINGS).is_file()
+
+
+def own_skills_changing(content_dir: str) -> bool:
+    """Whether anything in dev-home's skills/ isn't committed yet, new files included, so a skill
+    or a preference that seems gone may be halfway through a rename. True too when git can't
+    tell, since an answer kept too long does no harm. One git call, which only reads, made only
+    when an answer about one of the end user's own skills, or about a skill that's gone, would be
+    removed (see check_settings)."""
+    status = ("--no-optional-locks", "status", "--porcelain", "--untracked-files=normal")
+    changes = run_git(Path(content_dir), *status, "--", "skills")
+    return changes.code != 0 or bool(changes.out)
 
 
 def make_writable(path: Path) -> None:

@@ -44,6 +44,8 @@ setup.py, and sync.py) lives in my clone of dev-home-toolkit, at `{{TOOLKIT_DIR}
   folder name.
 - After adding, renaming, or removing one, run
   `{{PYTHON}} -I {{TOOLKIT_DIR}}/setup.py --quiet`.
+- When renaming one, add its old name to `formerNames` in its `dev-home-skill.json` before
+  committing, so my saved answers for it move too.
 
 ## Git
 
