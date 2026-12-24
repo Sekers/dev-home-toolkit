@@ -3,13 +3,12 @@ this PC's paths and links them into Claude Code and Codex, writes each agent's a
 and checks the settings they need.
 
 Safe to run any number of times. It rewrites only its own generated files and rules files,
-dev-home's AGENTS.md and CLAUDE.md, and the files from templates/per-agent/ in the agents'
-folders, such as Codex's command rules, sending a hand edit to any of those but the rules files
-to the Recycle Bin first, and moving the lines it didn't write in a rules file into dev-home
-first. It creates missing links,
-replaces links whose target is gone, removes links it made to skills that no longer exist, removes
-what it set up in a folder answered no, deletes what a clone of dev-home that didn't finish left
-beside dev-home's folder, and reports anything else without changing it.
+dev-home's AGENTS.md and CLAUDE.md, and the files only one agent gets, in its folders, such as
+Codex's command rules, sending a hand edit to any of those but the rules files to the Recycle Bin
+first, and moving the lines it didn't write in a rules file into dev-home first. It creates missing
+links, replaces links whose target is gone, removes links it made to skills that no longer exist,
+removes what it set up in a folder answered no, deletes what a clone of dev-home that didn't finish
+left beside dev-home's folder, and reports anything else without changing it.
 
 A run goes in this order, so the questions come first and the work after:
 
@@ -347,11 +346,6 @@ FOLDER_NOTE = (
     "folders when the scripts run, to start them faster, and setup leaves those alone.\n"
 )
 OPERATING_TEMPLATE = TOOLKIT_ROOT / "templates" / "operating-rules" / "operating-rules.md"
-# The templates of the files setup writes into only one agent's folders: one folder per agent,
-# named as a skill's supportedOn names it, such as codex, holding each file at the path it lands
-# at in each of that agent's folders, such as rules/dev-home-toolkit.rules in each Codex home
-# (decision 0094, "Pre-approved commands").
-PER_AGENT_TEMPLATES = TOOLKIT_ROOT / "templates" / "per-agent"
 # What the note of each file setup moves into rules/ from an agent's rules file says it holds
 # (decision 0066).
 MOVED_WHOLE = "The whole file, as it was before setup wrote its own there."
@@ -3939,7 +3933,7 @@ class Setup:
         order: dev-home's git config, its dev-home.json, the end user's files setup keeps there,
         and its AGENTS.md and CLAUDE.md, Python for the skills' scripts, the
         generated files and each skill's state, the skills' links in each skills folder in
-        folders, as plans says, the always-on rules, and the files from templates/per-agent/;
+        folders, as plans says, the always-on rules, and the files only one agent gets;
         then, from each folder answered no, what setup set up there."""
         values = template_values(content_root)
 
@@ -3990,11 +3984,16 @@ class Setup:
         # each agent's rules file instead (step 5).
         skill_sources = skill_templates()
         generated_skills = GENERATED_ROOT / "skills"
+        commands: set[tuple[str, ...]] = set()
         for skill in skill_sources:
             destination = generated_skills / skill.name
             skill_values = dict(values)
             skill_values["SKILL_DIR"] = forward(destination)
-            skill_values["SKILL_STAMP"] = generated.skill_stamp(skill / "SKILL.md", skill_values)
+            skill_file = skill / "SKILL.md"
+            skill_text = generated.read_text(skill_file)
+            stamp = generated.skill_stamp(skill_file, skill_text, skill_values)
+            skill_values["SKILL_STAMP"] = stamp
+            commands |= generated.approved_commands(skill_text, skill_values)
             self.sync_generated_folder(destination, skill_values, skill)
         skill_names = {os.path.normcase(skill.name) for skill in skill_sources}
         if generated_skills.exists():
@@ -4013,14 +4012,12 @@ class Setup:
         # the others, below; step 5 writes them into each agent's rules file.
         operating_rendered = generated.render(OPERATING_TEMPLATE, values)
         self.unknown_placeholders.extend(operating_rendered.unknown)
-        # The files setup writes into only one agent's folders, filled in here for the same
-        # reason; step 6 writes them, and step 7 removes them from each folder answered no.
-        per_agent: dict[Agent, list[tuple[Path, bytes]]] = {agent: [] for agent in AGENTS}
-        for agent, files in per_agent.items():
-            for relative in per_agent_files(agent):
-                rendered = generated.render(PER_AGENT_TEMPLATES / agent.id / relative, values)
-                self.unknown_placeholders.extend(rendered.unknown)
-                files.append((relative, rendered.data))
+        # The files only one agent gets: step 6 writes them, and step 7 removes them from each
+        # folder answered no. The commands go in order, so that moving one within a skill, or to
+        # another, changes no file.
+        agent_files = {
+            agent: code_for(agent).agent_files(self, sorted(commands)) for agent in AGENTS
+        }
         # A folder here with no templates, such as one left from an older layout, is removed.
         # A link here isn't setup's, so it stays.
         if GENERATED_ROOT.exists():
@@ -4144,12 +4141,11 @@ class Setup:
                 if unread:
                     self.status("PROBLEM", unread)
 
-        # 6. The files setup writes into only one agent's folders, from templates/per-agent/, in
-        # each of that agent's folders answered yes, such as Codex's command rules (decision
-        # 0094, "Pre-approved commands").
+        # 6. The files only one agent gets, in each of its folders answered yes, such as Codex's
+        # command rules (decision 0094, "Pre-approved commands").
         for each in agent_folders:
             for agent_dir in each.set_up:
-                for relative, data in per_agent[each.agent]:
+                for relative, data in agent_files[each.agent].items():
                     self.sync_agent_file(Path(agent_dir), relative, data, each.agent)
 
         # 7. What setup set up in each folder answered no, each removal listed as it goes: the
@@ -4181,7 +4177,7 @@ class Setup:
                 self.remove_rules_file(declined, path, set_up, checked)
         for each in agent_folders:
             for declined in map(Path, each.declined):
-                for relative, data in per_agent[each.agent]:
+                for relative, data in agent_files[each.agent].items():
                     self.remove_agent_file(declined, relative, data, each.agent, set_up)
         for place, names in self.shared_links_to_remove(settings, agent_folders):
             self.remove_links_in(
@@ -4283,8 +4279,8 @@ class Setup:
                 copy.unlink()
 
     def sync_agent_file(self, folder: Path, relative: Path, data: bytes, agent: Agent) -> None:
-        """Writes one of the files from templates/per-agent/ at relative in one of the agent's
-        folders answered yes, with data, its template filled in (decision 0094): when there's
+        """Writes one of the files only this agent gets, with data, at relative in one of its
+        folders answered yes (see agent_files in its module, and decision 0094): when there's
         none; when it still matches the copy setup keeps of what it last wrote there, such as
         setup's own older version; or once the Recycle Bin has a copy of a hand edit, which is any
         other text when there's no copy, so nothing is lost. While the bin can't take a hand edit,
@@ -4365,7 +4361,7 @@ class Setup:
     def remove_agent_file(
         self, folder: Path, relative: Path, data: bytes, agent: Agent, set_up: set[str]
     ) -> None:
-        """Removes one of the files from templates/per-agent/ from a folder answered no, with its
+        """Removes one of the files only this agent gets from a folder answered no, with its
         copy (decision 0094): one that holds what setup last wrote there, or writes now, at once,
         and one with a hand edit once the Recycle Bin has a copy of it, since the yes it came with
         is gone. While the bin can't take a hand edit, the file stays, named in a PROBLEM line,
@@ -4576,24 +4572,15 @@ def bin_name(name: str) -> str:
     return f"{Path(name).stem} from dev-home, as edited.md"
 
 
-def per_agent_files(agent: Agent) -> list[Path]:
-    """Each file setup writes into only this agent's folders, by its path in each folder: the
-    templates in PER_AGENT_TEMPLATES under the agent's id, such as codex."""
-    folder = PER_AGENT_TEMPLATES / agent.id
-    if not folder.is_dir():
-        return []
-    return sorted(path.relative_to(folder) for path in folder.rglob("*") if path.is_file())
-
-
 def agent_file_label(folder: Path, relative: Path, agent: Agent) -> str:
-    """What a status line calls one of the files from templates/per-agent/ in one of the agent's
-    folders, such as "Codex's rules/dev-home-toolkit.rules in .codex"."""
+    """What a status line calls one of the files only this agent gets in one of its folders, such
+    as "Codex's rules/dev-home-toolkit.rules in .codex"."""
     return f"{agent.name}'s {relative.as_posix()} in {folder.name}"
 
 
 def agent_bin_name(folder: Path, relative: Path) -> str:
-    """What the copy of one of the files from templates/per-agent/ with a hand edit is called in
-    the Recycle Bin, so an end user can tell what it holds, such as "dev-home-toolkit from
+    """What the copy of one of the files only one agent gets, with a hand edit, is called in the
+    Recycle Bin, so an end user can tell what it holds, such as "dev-home-toolkit from
     .codex, as edited.rules"."""
     return f"{relative.stem} from {folder.name}, as edited{relative.suffix}"
 

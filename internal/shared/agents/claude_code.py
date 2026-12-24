@@ -2,7 +2,7 @@
 folders it lets Claude Code use, the instruction files its sessions skip, and the recommended
 settings; and what a no to a folder takes back out. json_settings.py plans the changes."""
 
-from collections.abc import Collection, Sequence
+from collections.abc import Collection, Mapping, Sequence
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
@@ -72,6 +72,11 @@ def yes_does(run: "Setup", folders: Sequence[Path]) -> str:
         f"{agent.name} can use them from any project.{guard} A {no} removes all of that, if it's "
         f"there. Setup backs up {backup} first."
     )
+
+
+def agent_files(run: "Setup", commands: Sequence[tuple[str, ...]]) -> Mapping[Path, bytes]:
+    """None: Claude Code reads the commands each skill pre-approves from the skill."""
+    return {}
 
 
 def rules_problem(folder: Path) -> str:

@@ -19,13 +19,9 @@ AGENTS.md points here; its rules apply too.
   An end user's own file, such as the knowledge index or a `my-rules.md`, never goes there:
   setup's code creates it when it's missing. Until the version check of decision 0070 is built, a
   change to a committed file there reaches only new dev-homes.
-- `templates/per-agent/<agent>/` holds the files setup writes into only that agent's folders, the
-  agent named as `supportedOn` names it, each at the path it lands at in each of those folders,
-  such as `templates/per-agent/codex/rules/dev-home-toolkit.rules`, Codex's command rules
-  ([0094: Pre-approved commands](decisions/0094-pre-approved-commands.md)). What every agent
-  gets, such as the skills and the operating rules, never goes there. A command a skill
-  pre-approves for Claude Code needs its rule in Codex's command rules too: a test checks that the
-  two cover the same commands.
+- A file only one agent gets, such as Codex's command rules, has no template: that agent's module
+  in `internal/shared/agents/` makes it, in `agent_files`, from the commands the skills pre-approve
+  ([0094: Pre-approved commands](decisions/0094-pre-approved-commands.md)).
 
 ## Templates, generated files, and names
 
@@ -48,9 +44,8 @@ AGENTS.md points here; its rules apply too.
   "Operating rules", below). `templates/dev-home/` has no copy there either: setup fills it in
   for a new dev-home, apart from `AGENTS.md` and `CLAUDE.md`, which hold each PC's commands, so
   setup fills them in on every run and writes them straight into dev-home, never committed.
-  `templates/per-agent/` is filled in on every run too, and written straight into each of the
-  agent's folders answered yes. Python adds `__pycache__` folders under
-  `internal/.generated/` when the scripts run, and setup leaves those, and any link, alone.
+  Python adds `__pycache__` folders under `internal/.generated/` when the scripts run, and setup
+  leaves those, and any link, alone.
 - A file and its folder keep the same name at every stage: template, generated copy, and link,
   such as `skills/handoff/SKILL.md`.
 - Pre-approvals in `allowed-tools` match the start of a command's text literally, so write every
@@ -113,7 +108,7 @@ AGENTS.md points here; its rules apply too.
   characters in paths. A test checks every command the skills, the operating rules, and the files
   in `templates/dev-home/` give.
 - Leave commands that publish outside dev-home, such as `gh issue create`, out of
-  `allowed-tools` and out of Codex's command rules, so each end user's own permission mode
+  `allowed-tools`, which Codex's command rules are made from, so each end user's own permission mode
   decides, whether that's a prompt or the agent product's own reviewer, and have the skill tell a
   Codex agent to request escalation for them
   ([0094: Pre-approved commands](decisions/0094-pre-approved-commands.md)). Never make one ask,
@@ -124,6 +119,10 @@ AGENTS.md points here; its rules apply too.
   `Bash({{PYTHON}} -I {{TOOLKIT_DIR}}/sync.py)` and `Bash({{PYTHON}} -I {{TOOLKIT_DIR}}/sync.py *)`,
   never a command's whole text, so a change to a script's options changes no pre-approval
   ([0094: Pre-approved commands](decisions/0094-pre-approved-commands.md)).
+- End each command's pre-approval with its only wildcard, as `Bash(gh issue list *)` does. Setup
+  makes one of Codex's command rules from each of those, for the words before the wildcard. A
+  command pre-approved only in another form, such as without the wildcard, gets no rule, since a
+  rule could allow more than the skill does, and a test fails.
 - Give each command both a `Bash(...)` and a `PowerShell(...)` pre-approval, as the Python
   commands and `gh issue list` have (a test checks the Python ones). Add no command that starts
   PowerShell (`pwsh`): dev-home-toolkit doesn't need it, and Claude Code's PowerShell tool asks

@@ -45,7 +45,7 @@ def is_docs(path: str) -> bool:
 
 def split_frontmatter(text: str) -> tuple[str, str] | None:
     """A SKILL.md's frontmatter, from its opening --- line to its closing one, and the rest, or
-    None when it has none. It finds the --- lines as setup does (frontmatter_name in
+    None when it has none. It finds the --- lines as setup does (frontmatter_value in
     internal/shared/settings.py): after a byte order mark, and with spaces around them."""
     lines = text.removeprefix("\ufeff").splitlines(keepends=True)
     if lines and lines[0].strip() == "---":

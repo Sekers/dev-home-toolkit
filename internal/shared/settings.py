@@ -836,9 +836,10 @@ def suggested_name(name: str) -> str:
     return suggestion
 
 
-def frontmatter_name(text: str) -> str | None:
-    """The first name: line's value in a SKILL.md's frontmatter, without quotes or a comment, or
-    None when there's no frontmatter, it has no closing --- line, or it has no name: line."""
+def frontmatter_value(text: str, key: str) -> str | None:
+    """A field of a SKILL.md's frontmatter, such as its name: the value on the first line that
+    starts with key and a colon, without quotes or a comment. None when there's no frontmatter, it
+    has no closing --- line, or it has no such line."""
     lines = text.replace("\r\n", "\n").split("\n")
     if lines[0].strip() != "---":
         return None
@@ -846,9 +847,8 @@ def frontmatter_name(text: str) -> str | None:
     for line in lines[1:]:
         if line.strip() == "---":
             return found
-        match = re.match(r"name:(.*)$", line)
-        if match and found is None:
-            value = match.group(1).strip()
+        if found is None and line.startswith(f"{key}:"):
+            value = line.removeprefix(f"{key}:").strip()
             quoted = re.match(r"([\"'])(.*?)\1(\s+#.*)?$", value)
             found = quoted.group(2) if quoted else re.sub(r"\s+#.*$", "", value)
     return None
@@ -906,7 +906,7 @@ def name_problem(folder: Path) -> str:
         text = (folder / "SKILL.md").read_bytes().decode("utf-8-sig", errors="replace")
     except OSError:
         return ""
-    written = frontmatter_name(text)
+    written = frontmatter_value(text, "name")
     if written is not None and normalized(written) == normalized(name):
         return ""
     needs = "but the Agent Skills standard needs one that matches the skill's folder"

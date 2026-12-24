@@ -13,7 +13,7 @@ from pathlib import Path
 from typing import TYPE_CHECKING, Protocol
 
 if TYPE_CHECKING:
-    from collections.abc import Collection, Sequence
+    from collections.abc import Collection, Mapping, Sequence
 
     from ..recommended_settings import Current
     from ..settings_files import SettingsCheck, SettingsFile
@@ -27,13 +27,20 @@ if TYPE_CHECKING:
         RULES_FILE: str
         # The agent's settings file, by its name in each of its folders.
         SETTINGS_FILE: str
-        # What the line saying setup wrote or removed a file only this agent gets adds, or "".
+        # What the line saying setup wrote or removed one of agent_files adds, or "".
         LOAD_ADVICE: str
 
         def yes_does(self, run: Setup, folders: Sequence[Path], /) -> str:
             """What a yes to setting up these folders does, and a no, said before the question:
             the change setup also makes in each folder's settings file, which the yes approves
             (see Setup.repair_setting), and its removal, which the no approves, included."""
+
+        def agent_files(
+            self, run: Setup, commands: Sequence[tuple[str, ...]], /
+        ) -> Mapping[Path, bytes]:
+            """Each file only this agent gets, by its path in each of its folders set up, such as
+            one that pre-approves commands, the ones dev-home-toolkit's skills do, for an agent
+            that can't read them from a skill (see generated.approved_commands)."""
 
         def rules_problem(self, folder: Path, /) -> str:
             """Why the agent doesn't read the rules file setup writes in a folder set up, as a

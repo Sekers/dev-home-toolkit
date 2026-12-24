@@ -1,7 +1,6 @@
 # 0094: Pre-approved commands
 
-**Built:** yes, except: setup still writes the rules from
-`templates/per-agent/codex/rules/dev-home-toolkit.rules` instead of deriving them.
+**Built:** yes.
 
 **Decision:** an agent runs each of dev-home-toolkit's scripts without asking, by the script's
 name, with any arguments, in Claude Code and in Codex, with no exceptions.

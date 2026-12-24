@@ -31,7 +31,10 @@ MADE_UP = Agent(
 )
 AGENTS = (CLAUDE_CODE, CODEX, MADE_UP)
 """
-MODULE = '''"""A made-up agent, whose settings file is JSON, with a list of folders."""
+MODULE = '''"""A made-up agent, whose settings file is JSON, with a list of folders, and
+which reads the commands it runs without asking from a file."""
+
+from pathlib import Path
 
 from .. import json_settings
 from ..settings_files import SettingsChange
@@ -44,6 +47,10 @@ FOLDERS = ("folders",)
 
 def yes_does(run, folders):
     return "A yes sets up Made-up, which shares ~/.agents/skills with Codex."
+
+
+def agent_files(run, commands):
+    return {Path("allowed.txt"): "".join(f"{' '.join(words)}\\n" for words in commands).encode()}
 
 
 def rules_problem(folder):
@@ -116,6 +123,11 @@ def folders_allowed(box: Sandbox) -> list[str]:
     return found
 
 
+def commands_allowed(box: Sandbox) -> list[str]:
+    text = (box.profile / ".made-up" / "allowed.txt").read_text(encoding="utf-8")
+    return text.splitlines()
+
+
 def test_setup_asks_about_an_added_agent_before_touching_its_folders(box: Sandbox) -> None:
     result = answer(box, codex=True, made_up=None)
     assert result.code == 0, str(result)
@@ -133,6 +145,16 @@ def test_a_yes_sets_an_added_agent_up_as_it_does_the_others(box: Sandbox) -> Non
     assert "Private repo: dev-home (rules loaded)" in rules and "Personal rule one." in rules
     assert folders_allowed(box) == [str(box.content)], str(result)
     assert shared_link(box) is not None, str(result)
+    # It gets the commands the skills pre-approve too, in its own form, as Codex does in its rules
+    # (decision 0094).
+    commands = commands_allowed(box)
+    rules = (box.profile / ".codex" / "rules" / "dev-home-toolkit.rules").read_text(
+        encoding="utf-8"
+    )
+    assert "gh issue list" in commands and any("/sync.py" in line for line in commands), commands
+    assert len(commands) == rules.count("prefix_rule("), rules
+    wrote = r"^WROTE\s+Made-up's allowed\.txt in \.made-up: .*allowed\.txt\.$"
+    assert result.has_line(wrote), str(result)
     # The end user gets a place for that agent's own rules, and its row among the settings.
     assert (box.content / "rules" / "made-up" / "mine" / "my-rules.md").is_file(), str(result)
     listing = run_python(box, "setup.py", "--configure")
@@ -158,6 +180,7 @@ def test_a_no_to_every_agent_that_reads_a_skills_folder_removes_its_links(box: S
     ), str(result)
     assert shared_link(box) is None, str(result)
     assert not (box.profile / ".made-up" / "MADE-UP.md").exists(), str(result)
+    assert not (box.profile / ".made-up" / "allowed.txt").exists(), str(result)
     assert folders_allowed(box) == [], str(result)
     # Claude Code, which reads its own skills folder, keeps everything.
     assert link_target(box.profile / ".claude" / "skills" / "handoff") is not None, str(result)

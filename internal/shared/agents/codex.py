@@ -1,5 +1,6 @@
 """Codex's own part of setup: what each Codex home's config.toml needs, what a no to Codex takes
-back out, and a home whose AGENTS.override.md keeps Codex from reading setup's rules file.
+back out, its command rules, and a home whose AGENTS.override.md keeps Codex from reading setup's
+rules file.
 
 In config.toml: whether it lets Codex write to dev-home and read long AGENTS.md files,
 planning the change that does both, and planning the one that takes dev-home back out. Python can
@@ -7,9 +8,10 @@ read TOML but not write it, and a rewrite would lose the person's comments and l
 change is made as whole-line insertions, edits, and removals by a reader that follows only the
 TOML it needs, and refuses anything else."""
 
+import json
 import re
 import tomllib
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
@@ -33,6 +35,8 @@ if TYPE_CHECKING:
 # The rules file setup writes in each Codex home, the one file Codex reads there.
 RULES_FILE = "AGENTS.md"
 SETTINGS_FILE = "config.toml"
+# Setup's command rules, which let Codex run dev-home-toolkit's commands outside its sandbox.
+COMMAND_RULES = "rules/dev-home-toolkit.rules"
 # Codex reads its command rules only when it starts.
 LOAD_ADVICE = "Restart Codex to load the change."
 # The file Codex reads in a home in place of AGENTS.md while it has text, which its docs call a
@@ -677,11 +681,28 @@ def yes_does(run: "Setup", _homes: Sequence[Path]) -> str:
         f"{yes} sets up dev-home's skills and rules in each {agent.folder}. In each "
         f"{agent.folder}'s config.toml, it also adds your dev-home folder to writable_roots, "
         f"so {agent.name} can write there from any project{raises}. It also writes "
-        f"rules/dev-home-toolkit.rules in each {agent.name} {agent.folder}, so {agent.name} "
+        f"{COMMAND_RULES} in each {agent.name} {agent.folder}, so {agent.name} "
         "runs dev-home-toolkit's own commands, such as its syncs, outside its sandbox, where "
         f"your {run.host.name} sign-in works. A {no} removes all of that but "
         "project_doc_max_bytes, if it's there. Setup backs up each file first."
     )
+
+
+def agent_files(run: "Setup", commands: Sequence[tuple[str, ...]]) -> Mapping[Path, bytes]:
+    """Codex's command rules, one for each command the skills pre-approve, since Codex reads no
+    pre-approvals from a skill (decision 0094, "Pre-approved commands"). A rule matches a command
+    that starts with its words, whatever follows."""
+    lines = [
+        "# dev-home-toolkit's setup writes this file on every run, so put rules of your own in "
+        "another file",
+        "# in this folder. Each rule lets Codex run one of dev-home-toolkit's commands, with any "
+        "arguments,",
+        f"# outside its sandbox, where your {run.host.name} sign-in works.",
+    ]
+    for words in commands:
+        pattern = json.dumps(words, ensure_ascii=False)
+        lines.append(f'prefix_rule(pattern = {pattern}, decision = "allow")')
+    return {Path(COMMAND_RULES): "".join(f"{line}\n" for line in lines).encode()}
 
 
 def codex_doc_bytes(data: dict[str, Any]) -> int:

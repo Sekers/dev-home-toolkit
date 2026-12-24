@@ -1,5 +1,6 @@
-"""Filling in templates: the placeholders, and each skill's stamp. No generated file carries a
-note saying not to edit it (decision 0064, "Each agent's rules file")."""
+"""Filling in templates: the placeholders, each skill's stamp, and the commands each skill
+pre-approves. No generated file carries a note saying not to edit it (decision 0064, "Each agent's
+rules file")."""
 
 import hashlib
 import os
@@ -9,12 +10,16 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from .links import is_link
+from .settings import frontmatter_value
 
 # Files whose placeholders setup fills in. Any other file is copied as it is.
-# .rules is Codex's command rules (see templates/per-agent/).
-TEXT_EXTENSIONS = {".md", ".txt", ".json", ".toml", ".yml", ".yaml", ".ps1", ".py", ".sh", ".rules"}
+TEXT_EXTENSIONS = {".md", ".txt", ".json", ".toml", ".yml", ".yaml", ".ps1", ".py", ".sh"}
 
 PLACEHOLDER = re.compile(r"\{\{[A-Z_]+\}\}")
+# A command in a skill's allowed-tools, for either of Claude Code's shell tools, and one that's
+# approved with any arguments: plain words, then the only wildcard.
+APPROVAL = re.compile(r"\b(?:Bash|PowerShell)\(([^()]*)\)")
+ANY_ARGUMENTS = re.compile(r"([^\s*\"'`$]+(?: [^\s*\"'`$]+)*) \*")
 
 
 @dataclass(frozen=True)
@@ -46,19 +51,19 @@ def render(path: Path, values: Mapping[str, str]) -> Rendered:
     return Rendered(text.encode("utf-8"), unknown)
 
 
-def skill_stamp(path: Path, values: Mapping[str, str]) -> str:
+def skill_stamp(path: Path, text: str, values: Mapping[str, str]) -> str:
     """A skill's stamp: s, then the start of a SHA-256 of the text agents read from the skill,
-    with this PC's paths filled in: its SKILL.md, then each other Markdown file in its folder, by
-    its path from there, such as the handoff skill's steps for update, audit, and issue. So it
-    changes whenever any of that text does, and a session that read the earlier text is told to
-    load the skill again, while a change to a script or a settings file leaves it alone. A skill
-    with no other Markdown file has the stamp of its SKILL.md alone. The skill's commands carry
-    it, and the skill scripts compare it with the stamp in the SKILL.md on disk (see facts.py).
-    The stamp is hashed as its placeholder, so it can't change its own value. The s keeps a stamp
-    from starting with a digit, which would stop Codex's command rules from matching the command
-    on Windows (decision 0013)."""
+    with this PC's paths filled in: its SKILL.md, which is at path and holds text, then each other
+    Markdown file in its folder, by its path from there, such as the handoff skill's steps for
+    update, audit, and issue. So it changes whenever any of that text does, and a session that
+    read the earlier text is told to load the skill again, while a change to a script or a
+    settings file leaves it alone. A skill with no other Markdown file has the stamp of its
+    SKILL.md alone. The skill's commands carry it, and the skill scripts compare it with the
+    stamp in the SKILL.md on disk (see facts.py). The stamp is hashed as its placeholder, so it
+    can't change its own value. The s keeps a stamp from starting with a digit, which would stop
+    Codex's command rules from matching the command on Windows (decision 0013)."""
     folder = path.parent
-    digest = hashlib.sha256(fill(read_text(path), values).encode("utf-8"))
+    digest = hashlib.sha256(fill(text, values).encode("utf-8"))
     others = sorted(
         (other for other in folder.rglob("*.md") if other != path),
         key=lambda other: other.relative_to(folder).as_posix(),
@@ -67,6 +72,22 @@ def skill_stamp(path: Path, values: Mapping[str, str]) -> str:
         name = other.relative_to(folder).as_posix()
         digest.update(f"\0{name}\0{fill(read_text(other), values)}".encode())
     return "s" + digest.hexdigest()[:12]
+
+
+def approved_commands(text: str, values: Mapping[str, str]) -> set[tuple[str, ...]]:
+    """The commands a skill pre-approves with any arguments, from the allowed-tools in its
+    SKILL.md's text, each as its words before the wildcard, such as ("gh", "issue", "list"). Each
+    agent whose skills can't carry pre-approvals gets them in its own form, from its module's
+    agent_files (decision 0094, "Pre-approved commands"). The words are split before the
+    placeholders are filled in, so a path with a space stays one word. Any other approval is left
+    out, such as one with a wildcard elsewhere, or with none, since a match on its first words
+    could allow more than the skill does; a test checks that each command dev-home-toolkit's
+    skills pre-approve is found."""
+    found = (
+        ANY_ARGUMENTS.fullmatch(approval)
+        for approval in APPROVAL.findall(frontmatter_value(text, "allowed-tools") or "")
+    )
+    return {tuple(fill(word, values) for word in m.group(1).split(" ")) for m in found if m}
 
 
 def generated_items(

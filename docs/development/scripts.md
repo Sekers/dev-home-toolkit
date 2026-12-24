@@ -62,8 +62,8 @@ such as `.venv/`, their caches, and the tests' `.test-sandbox/`
     dev-home's `rules/` and committed, in the `mine/` the person picked, or set aside in
     `unanswered/`, or dropped to the Recycle Bin, or deleted for good, as the person chose
     ([0064: Each agent's rules file](decisions/0064-each-agents-rules-file.md))
-  - the files from `templates/per-agent/` in each agent's folders, such as Codex's command rules,
-    which it writes once the Recycle Bin has any hand edit to them
+  - the files only one agent gets, in each of its folders, such as Codex's command rules, which it
+    writes once the Recycle Bin has any hand edit to them
     ([0094: Pre-approved commands](decisions/0094-pre-approved-commands.md))
   - dev-home's `AGENTS.md` and `CLAUDE.md`, which it writes once the Recycle Bin has any hand edit
     to them, or the person has chosen to delete the edit for good
@@ -77,8 +77,8 @@ such as `.venv/`, their caches, and the tests' `.test-sandbox/`
     because it's an end user's skill named `synced`, which Claude Code keeps for the skills it
     downloads from claude.ai
   - in a Claude Code folder or Codex home the person said no to setting up: the links it made
-    there, the rules file it wrote there, and the files from `templates/per-agent/`, each listed
-    in its output as it goes
+    there, the rules file it wrote there, and the files only that agent gets, each listed in its
+    output as it goes
   - the links it made in `~/.agents/skills`, once the person has said no to Codex
   - the `internal/.python/` junction, once the `python.exe` it leads to is gone, or once a
     Python that setup ranks ahead of it passes setup's check

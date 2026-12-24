@@ -1,7 +1,7 @@
 # 0073: Agents added later
 
-**Built:** yes, except: the page of the developer's steps, and a function that derives an agent's
-pre-approvals. No agent has been added yet; the tests add a made-up one.
+**Built:** yes, except: the page of the developer's steps. No agent has been added yet; the tests
+add a made-up one.
 
 **Decision:** dev-home-toolkit will support more agents later, such as Gemini CLI, and each works
 the way Claude Code and Codex do. Design for them now, whether or not one is scheduled, so adding

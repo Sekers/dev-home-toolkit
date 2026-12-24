@@ -485,8 +485,8 @@ def test_leaves_alone_a_link_in_place_of_dev_homes_agents_md(
     assert read(target) == "# Mine\n"
 
 
-# The files setup writes into only one agent's folders, from templates/per-agent/: so far Codex's
-# command rules (decision 0094, "Pre-approved commands").
+# The files only one agent gets: so far Codex's command rules (decision 0094, "Pre-approved
+# commands").
 
 CODEX_RULES = Path("rules") / "dev-home-toolkit.rules"
 RESTART = r" Restart Codex to load the change\.$"
@@ -534,18 +534,60 @@ def test_writes_codex_command_rules_for_this_pcs_commands_and_says_to_restart_co
     assert not (box.profile / ".claude" / CODEX_RULES).exists()
 
 
-def test_every_per_agent_template_folder_is_named_for_an_agent(box: Sandbox) -> None:
-    agents = shared_module(box, "requirements").AGENT_NAMES
-    folders = [path.name for path in (box.toolkit / "templates" / "per-agent").iterdir()]
-    assert folders and set(folders) <= set(agents), folders
+def test_codex_command_rules_allow_just_the_commands_the_skills_pre_approve(box: Sandbox) -> None:
+    # Read from the skills' generated copies, whose paths are filled in. An approval setup has no
+    # rule for, such as one with no wildcard, is in approved and not in the rules, so it fails.
+    approved: set[str] = set()
+    for skill in (box.generated / "skills").glob("*/SKILL.md"):
+        frontmatter = read(skill).split("\n---\n")[0]
+        for approval in re.findall(r"(?:Bash|PowerShell)\(([^)]*)\)", frontmatter):
+            approved.add(approval.removesuffix(" *"))
+    assert any(command.endswith("/handoff/issue_status.py") for command in approved), approved
+    lines = [line for line in read(codex_rules(box)).splitlines() if not line.startswith("#")]
+    rule = re.compile(r'prefix_rule\(pattern = (\[.*\]), decision = "allow"\)')
+    matches = [rule.fullmatch(line) for line in lines]
+    assert all(matches), lines
+    rules = [" ".join(json.loads(match.group(1))) for match in matches if match]
+    assert sorted(rules) == sorted(approved)
+
+
+@pytest.mark.parametrize(
+    ("allowed", "commands"),
+    [
+        ("Bash(gh a) Bash(gh a *) PowerShell(gh a) PowerShell(gh a *)", {("gh", "a")}),
+        ("Bash(gh a *) PowerShell(gh b *) Read", {("gh", "a"), ("gh", "b")}),
+        # A path with a space stays one word.
+        ("Bash({{PYTHON}} -I x.py *)", {("C:/Program Files/python.exe", "-I", "x.py")}),
+        # An approval in any other form is left out: a rule allows whatever follows its words,
+        # which can be more than the approval does.
+        ("Bash(gh a)", set()),
+        ("Bash(git * main)", set()),
+        ("Bash(git * main *)", set()),
+        ("Bash(git log*)", set()),
+        ("Bash(npm run:*)", set()),
+        ("Bash(*) Bash( *) Bash", set()),
+        # So is one with a quoted word, and one that isn't for a shell.
+        ("Bash(gh 'a b' *)", set()),
+        ("Read(C:/a *) mcp__x__Bash(gh a *)", set()),
+    ],
+)
+def test_finds_the_commands_a_skill_pre_approves_with_any_arguments(
+    box: Sandbox, allowed: str, commands: set[tuple[str, ...]]
+) -> None:
+    found = shared_module(box, "generated").approved_commands
+    values = {"PYTHON": "C:/Program Files/python.exe"}
+    text = f'---\nname: x\nallowed-tools: "{allowed}"\n---\n\nSteps.\n'
+    assert found(text, values) == commands
+    # Only the frontmatter pre-approves anything.
+    assert found(f"---\nname: x\n---\n\nallowed-tools: {allowed}\n", values) == set()
 
 
 @pytest.mark.parametrize("read_only", [False, True])
 def test_rewrites_codex_command_rules_while_they_match_what_setup_last_wrote(
     box: Sandbox, codex_rules_kept: None, read_only: bool
 ) -> None:
-    # Such as setup's own older version, after an update changes the template, even one an
-    # editor left read-only.
+    # Such as setup's own older version, after an update changes what the skills pre-approve,
+    # even one an editor left read-only.
     path, copy = codex_rules(box), copy_of(box, codex_rules(box))
     now = path.read_bytes()
     path.write_bytes(b"# An older version\n")
