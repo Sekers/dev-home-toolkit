@@ -9,6 +9,7 @@ designs. A decision links the research it rests on.
 | Page | What's in it |
 | --- | --- |
 | [Agents' permission modes](agent-permission-modes.md) | How Claude Code's and Codex's permission modes, auto mode and "Approve for me" included, treat dev-home-toolkit's pre-approved scripts and `gh issue create`, with a test of an `ask` rule in auto mode. |
+| [Claude Code's GitHub issues](claude-code-issues.md) | Why an issue in Claude Code's repository closed as "not planned" may still be a real bug: the scripts that close inactive ones, how often they do, how to use an issue as evidence, and the state of each one dev-home-toolkit relies on. |
 
 ## Investigations
 
