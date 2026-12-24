@@ -19,6 +19,7 @@ from collections.abc import Callable, Iterator
 from dataclasses import dataclass
 from datetime import date, timedelta
 from pathlib import Path
+from types import SimpleNamespace
 from typing import Any
 
 import pytest
@@ -149,7 +150,7 @@ class FakeGh:
 @pytest.fixture
 def fake_gh(box: Sandbox, monkeypatch: pytest.MonkeyPatch) -> FakeGh:
     gh = FakeGh(box)
-    code = shared_module(box, "setup")
+    code = shared_module(box, "hosts.github")
     monkeypatch.setattr(code, "find_program", lambda name: "gh" if name == "gh" else None)
     monkeypatch.setattr(code, "run_tool", gh)
     return gh
@@ -2942,7 +2943,7 @@ def test_says_what_stopped_a_clone(
     problem: str,
 ) -> None:
     if trouble == "no gh":
-        monkeypatch.setattr(shared_module(box, "setup"), "find_program", lambda name: None)
+        monkeypatch.setattr(shared_module(box, "hosts.github"), "find_program", lambda name: None)
     elif trouble == "signed out":
         fake_gh.failing = ("auth", "status")
     else:
@@ -3322,6 +3323,52 @@ def test_clones_an_existing_dev_home(
     assert re.search(r"^CREATED\s+Cloned dev-home into ", out, re.M), out
     assert (cloned / "skills" / "mine" / "SKILL.md").is_file()
     assert not cloning.exists()
+
+
+@pytest.mark.parametrize("command", ["clone", "create"])
+def test_another_host_takes_only_its_entry_and_its_module(
+    box: Sandbox,
+    settings: Path,
+    person: Person,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+    command: str,
+) -> None:
+    # A made-up host, as one added later is (decision 0086): setup's own steps, such as the
+    # cloning folder and the new dev-home's first commit, serve it as they are, and its questions
+    # name it (test_hosts.py checks every line).
+    hosts = shared_module(box, "hosts")
+    example = hosts.Host("Example Host", "example")
+    calls: list[tuple[str, str, Path]] = []
+
+    def clone(name: str, folder: Path) -> str:
+        calls.append(("clone", name, folder))
+        git("clone", "--quiet", str(box.remote), str(folder))
+        return ""
+
+    def create(name: str, folder: Path) -> str:
+        calls.append(("create", name, folder))
+        return "example: failed on purpose."
+
+    module = SimpleNamespace(
+        NAME_HELP="its address", not_ready=lambda: "", clone=clone, create=create
+    )
+    monkeypatch.setattr(hosts, "HOSTS", (example,))
+    monkeypatch.setattr(hosts, "code_for", {example: module}.__getitem__)
+    person.echo = True
+    person.answers.update({CHOICE: command[0] if command == "clone" else "n"})
+    person.answers[r"^Your dev-home repo on Example Host: its address \[dev-home\]: $"] = "mine"
+    person.answers[r"^Name for the new private repo on Example Host \[dev-home\]: $"] = "mine"
+    path = box.root / f"example-{command}-dev-home"
+    setup_here(box, "--content-dir", str(path))
+    out = capsys.readouterr().out
+    where = path.with_name(path.name + ".cloning") if command == "clone" else path
+    assert calls == [(command, "mine", where)], out
+    assert (path / "dev-home.json").is_file(), out
+    if command == "create":
+        problem = r"^PROBLEM\s+Created dev-home in .*, but not on Example Host\. example: failed "
+        assert re.search(problem, out, re.M), out
+    assert "Clone your existing dev-home from Example Host ('c')" in out, out
 
 
 def test_clones_through_a_dev_home_folder_that_links_to_an_empty_one(

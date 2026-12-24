@@ -679,8 +679,8 @@ def yes_does(run: "Setup", _homes: Sequence[Path]) -> str:
         f"so {agent.name} can write there from any project{raises}. It also writes "
         f"rules/dev-home-toolkit.rules in each {agent.name} {agent.folder}, so {agent.name} "
         "runs dev-home-toolkit's own commands, such as its syncs, outside its sandbox, where "
-        f"your GitHub sign-in works. A {no} removes all of that but project_doc_max_bytes, if "
-        "it's there. Setup backs up each file first."
+        f"your {run.host.name} sign-in works. A {no} removes all of that but "
+        "project_doc_max_bytes, if it's there. Setup backs up each file first."
     )
 
 

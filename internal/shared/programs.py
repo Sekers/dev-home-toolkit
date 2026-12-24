@@ -1,4 +1,4 @@
-"""Finds the programs the scripts start, and runs setup."""
+"""Finds and runs the programs the scripts start, and runs setup."""
 
 import importlib
 import os
@@ -58,6 +58,21 @@ def find_program(name: str) -> str | None:
             if candidate.is_file():
                 return str(candidate)
     return None
+
+
+def run_tool(program: str, *args: str) -> tuple[int, list[str]]:
+    """Runs a program such as gh without printing its output. Returns the exit code and the
+    output and error lines together."""
+    done = subprocess.run(
+        [program, *args],
+        stdin=subprocess.DEVNULL,
+        stdout=subprocess.PIPE,
+        stderr=subprocess.STDOUT,
+        encoding="utf-8",
+        errors="replace",
+        check=False,
+    )
+    return done.returncode, done.stdout.splitlines()
 
 
 def run_setup(

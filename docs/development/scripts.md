@@ -28,7 +28,7 @@ such as `.venv/`, their caches, and the tests' `.test-sandbox/`
   name, which `facts.py` copies); `git.py` (`run_git`, which
   retries while another git process holds a lock); `output.py` (`status_line`, which prints
   every status line in one format, and small text helpers); `programs.py` (finding a program,
-  and running setup); `settings.py` (this PC's `local-settings.json`, dev-home's
+  running one, and running setup); `settings.py` (this PC's `local-settings.json`, dev-home's
   `dev-home.json`, the settings `setting-definitions.json` beside it declares, what skills declare
   in their `dev-home-skill.json`, the checks of both, and the rule for skills' names);
   `requirements.py` (what a skill needs to run, and whether this PC meets it); `paths.py` (path
@@ -37,6 +37,9 @@ such as `.venv/`, their caches, and the tests' `.test-sandbox/`
   `agents/` (the table of agents setup sets up, in its `__init__.py`, and each agent's own code, in
   `claude_code.py` and `codex.py`; `setup.py` and `configure.py` go through the table and name no
   agent, as a test checks: [0100: Kind first](decisions/0100-kind-first.md));
+  `hosts/` (the same for the hosts dev-home can be on, so far only GitHub, in `github.py`; the
+  scripts' lines about dev-home's host take its name from the table, as a test checks:
+  [0086: dev-home's host](decisions/0086-dev-homes-host.md));
   and setup's own parts: `links.py`, `generated.py`, `python_link.py`,
   `settings_files.py`, `json_settings.py` (planning a change to a settings file written as JSON,
   such as Claude Code's), `configure.py`

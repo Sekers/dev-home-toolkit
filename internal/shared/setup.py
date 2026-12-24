@@ -202,7 +202,6 @@ import json
 import os
 import re
 import stat
-import subprocess
 import time
 from collections.abc import Collection, Iterable, Iterator, Mapping, Sequence
 from dataclasses import dataclass, field
@@ -215,6 +214,7 @@ from . import (
     configure,
     console,
     generated,
+    hosts,
     python_link,
     recycle_bin,
     requirements,
@@ -241,7 +241,7 @@ from .paths import (
     same_path,
     unsafe_reason,
 )
-from .programs import SYNC_HOLDS_LOCK, by_hand, find_program
+from .programs import SYNC_HOLDS_LOCK, by_hand
 from .recommended_settings import (
     DONE,
     OLDER,
@@ -698,6 +698,8 @@ class Setup:
         self.assigned = bool(configure)
         # An agent reads only what changed and what's wrong, as with --quiet.
         self.quiet = quiet or self.assigned
+        # Where dev-home's repo is, which setup's lines name.
+        self.host = hosts.dev_home_host()
         self.what_if = what_if
         self.can_ask = not self.quiet and console.is_console()
         # dev-home.json's answer that a question, the menu, or --configure chose, which
@@ -905,8 +907,8 @@ class Setup:
         no default: both wrong answers cost something."""
         self.explain(
             "dev-home can live on one PC (single-PC mode), as a private backup with its history on "
-            "GitHub, or be used from several (multi-PC mode), which then check GitHub before each "
-            "command."
+            f"{self.host.name}, or be used from several (multi-PC mode), which then check "
+            f"{self.host.name} before each command."
         )
         return self.choose(
             "Is dev-home in active use anywhere besides this PC, such as on another PC or in a "
@@ -1690,9 +1692,10 @@ class Setup:
     # dev-home itself
 
     def initialize_content_repo(self, path: Path, values: dict[str, str]) -> None:
-        """Offers to clone the person's dev-home from GitHub, or to create a new private one: the
+        """Offers to clone the person's dev-home from its host, or to create a new private one: the
         files in templates/dev-home/, filled in, with dev-home.json, set to one active copy, and
         the knowledge index. The caller checks the folder afterward."""
+        host = self.host.name
         # A link that leads nowhere, as to a drive that isn't plugged in, may lead to the real
         # dev-home, so setup neither clones nor creates one in its place.
         broken = broken_link(path)
@@ -1703,62 +1706,48 @@ class Setup:
             self.status(
                 "PROBLEM",
                 f"There is no dev-home at {path}. Run setup.py in a terminal without --quiet, and "
-                "it offers to clone yours from GitHub or create a new one.",
+                f"it offers to clone yours from {host} or create a new one.",
             )
             return
-        gh = find_program("gh")
-        if gh is None:
-            self.status(
-                "PROBLEM",
-                f"There is no dev-home at {path}, and cloning or creating one needs the GitHub "
-                "CLI (gh). Install it, sign in with gh auth login, then run setup.py again.",
-            )
-            return
-        if run_tool(gh, "auth", "status")[0] != 0:
-            self.status(
-                "PROBLEM",
-                f"There is no dev-home at {path}, and the GitHub CLI is not signed in. Run gh "
-                "auth login, then run setup.py again.",
-            )
+        code = hosts.code_for(self.host)
+        not_ready = code.not_ready()
+        if not_ready:
+            self.status("PROBLEM", f"There is no dev-home at {path}, and {not_ready}")
             return
 
         self.explain(f"There is no dev-home at {path} yet.")
         choice = self.ask(
-            f"Clone your existing dev-home from GitHub ({console.key('c')}), create a new private "
+            f"Clone your existing dev-home from {host} ({console.key('c')}), create a new private "
             f"one ({console.key('n')}), or stop here ({console.key('s')})?",
             "s",
         )
         stopped = f"Stopped: there is no dev-home at {path} yet."
         if choice is not None and re.fullmatch(r"\s*(c|clone)\s*", choice, re.IGNORECASE):
-            name = self.ask(
-                "Your dev-home repo on GitHub: owner/name, or just the name if it is under your "
-                "account",
-                "dev-home",
-            )
+            name = self.ask(f"Your dev-home repo on {host}: {code.NAME_HELP}", "dev-home")
             # Input that ends without an answer counts as no, here as anywhere.
             if name is None:
                 self.status("PROBLEM", stopped)
                 return
-            self.clone(gh, name, path)
+            self.clone(name, path)
             return
         if choice is None or not re.fullmatch(r"\s*(n|new)\s*", choice, re.IGNORECASE):
             self.status("PROBLEM", stopped)
             return
 
-        name = self.ask("Name for the new private repo on GitHub", "dev-home")
+        name = self.ask(f"Name for the new private repo on {host}", "dev-home")
         if name is None:
             self.status("PROBLEM", stopped)
             return
-        action = f"Create a private repo named {name} on GitHub, from templates/dev-home/"
+        action = f"Create a private repo named {name} on {host}, from templates/dev-home/"
         if not self.should(path, action):
             return
         with self.new_dev_home_lock(path, path) as go_on:
             if go_on:
-                self.create(gh, name, path, values)
+                self.create(name, path, values)
 
-    def create(self, gh: str, name: str, path: Path, values: dict[str, str]) -> None:
+    def create(self, name: str, path: Path, values: dict[str, str]) -> None:
         """Creates a new dev-home at path from templates/dev-home/, filled in with values, and a
-        private repo named name on GitHub for it, while new_dev_home_lock is held."""
+        private repo named name on its host for it, while new_dev_home_lock is held."""
         path.mkdir(parents=True, exist_ok=True)
         contents: dict[str, bytes] = {}
         # AGENTS.md and CLAUDE.md are never committed: the work writes them for this PC.
@@ -1795,29 +1784,14 @@ class Setup:
                 )
                 return
         self.created = True
-        code, lines = run_tool(
-            gh,
-            "repo",
-            "create",
-            name,
-            "--private",
-            "--source",
-            str(path),
-            "--remote",
-            "origin",
-            "--push",
-        )
-        if code != 0:
-            self.status(
-                "PROBLEM",
-                f"Created dev-home in {path}, but not on GitHub. gh: {first_line(lines)}. Once "
-                f"that is fixed, run: gh repo create {name} --private --source {path} --remote "
-                "origin --push",
-            )
+        host = self.host.name
+        failure = hosts.code_for(self.host).create(name, path)
+        if failure:
+            self.status("PROBLEM", f"Created dev-home in {path}, but not on {host}. {failure}")
             return
-        self.status("CREATED", f"New private repo {name} on GitHub, with this PC's copy in {path}")
+        self.status("CREATED", f"New private repo {name} on {host}, with this PC's copy in {path}")
 
-    def clone(self, gh: str, name: str, path: Path) -> None:
+    def clone(self, name: str, path: Path) -> None:
         """Clones dev-home into a cloning folder beside path, then moves that folder to path once
         the clone is complete. A clone that stops partway would otherwise leave a folder at path
         that holds dev-home.json but not all of the files, with no index, so git counts every
@@ -1835,24 +1809,19 @@ class Setup:
             path = Path(os.path.realpath(path))
         with self.new_dev_home_lock(path, shown) as go_on:
             if go_on:
-                self.clone_and_move(gh, name, path, shown)
+                self.clone_and_move(name, path, shown)
 
-    def clone_and_move(self, gh: str, name: str, path: Path, shown: Path) -> None:
+    def clone_and_move(self, name: str, path: Path, shown: Path) -> None:
         """The clone itself, while new_dev_home_lock is held: clears the cloning folder, clones
         into it, and moves the clone to path, which shown names to the end user."""
         cloning = path.with_name(path.name + CLONING_SUFFIX)
         if not self.clear_cloning_folder(cloning):
             return
-        if not self.should(shown, f"Clone {name} from GitHub"):
+        if not self.should(shown, f"Clone {name} from {self.host.name}"):
             return
-        # git's long-path option, which gh passes on to git, is on before the checkout: set
-        # afterward with the other git settings, it would come too late for a path in
-        # dev-home past Windows' limit (decision 0065).
-        code, lines = run_tool(
-            gh, "repo", "clone", name, str(cloning), "--", "-c", "core.longpaths=true"
-        )
-        if code != 0:
-            self.status("PROBLEM", f"Could not clone {name}. gh: {clone_error(lines)}")
+        why_not = hosts.code_for(self.host).clone(name, cloning)
+        if why_not:
+            self.status("PROBLEM", f"Could not clone {name}. {why_not}")
             self.clear_cloning_folder(cloning)
             return
         failure = move_clone(cloning, path)
@@ -1951,13 +1920,14 @@ class Setup:
         the file has an answer, the question takes it as the default. The answer is shown with
         the change it makes (see confirm_copies), and written by the work. A file with a version
         the code doesn't know is left alone."""
+        host = self.host.name
         path = content_root / DEV_HOME_SETTINGS
         found = read_dev_home_settings(content_root)
         if found.layout == "unreadable":
             self.status(
                 "PROBLEM",
                 f"{path} could not be read as a JSON object of settings, so setup left it alone, "
-                f"and each sync checks GitHub every time. Fix it by hand. {found.error}",
+                f"and each sync checks {host} every time. Fix it by hand. {found.error}",
             )
             return
         if found.layout == "unknown":
@@ -1965,7 +1935,7 @@ class Setup:
                 "PROBLEM",
                 f"{path} has a schemaVersion this dev-home-toolkit doesn't know, perhaps written "
                 "by a newer one on another copy, so setup left it alone, and each sync checks "
-                f"GitHub every time. Update dev-home-toolkit: {by_hand('update.py')}",
+                f"{host} every time. Update dev-home-toolkit: {by_hand('update.py')}",
             )
             return
         older = found.layout == "older"
@@ -1986,14 +1956,14 @@ class Setup:
                 self.status(
                     "PROBLEM",
                     f"{path} is in an older layout, without a schemaVersion, so each sync checks "
-                    f"GitHub every time. Run {by_hand('setup.py')} in a terminal: it asks its "
+                    f"{host} every time. Run {by_hand('setup.py')} in a terminal: it asks its "
                     "question again, then rewrites the file.",
                 )
             elif answer is None:
                 self.status(
                     "PROBLEM",
                     "dev-home has no answer yet to whether it's in active use anywhere besides "
-                    f"this PC, so each sync checks GitHub every time. Run {by_hand('setup.py')} "
+                    f"this PC, so each sync checks {host} every time. Run {by_hand('setup.py')} "
                     "in a terminal, and it asks.",
                 )
             return
@@ -2008,7 +1978,7 @@ class Setup:
         if self.wanted_copies is None and (older or answer is None):
             self.status(
                 "PROBLEM",
-                f"{path} was left as it is, so each sync checks GitHub every time. Run setup.py "
+                f"{path} was left as it is, so each sync checks {host} every time. Run setup.py "
                 "again to answer the question.",
             )
 
@@ -2036,7 +2006,7 @@ class Setup:
         # No is the default: this commits and pushes a setting every copy shares, so it takes a
         # deliberate yes.
         if not self.assigned and not self.choose(
-            "          Save it, commit it, and push it to GitHub?", False
+            f"          Save it, commit it, and push it to {self.host.name}?", False
         ):
             self.status(
                 "PROBLEM", f"{path} was left as it is. Run setup.py again to answer the question."
@@ -2083,7 +2053,7 @@ class Setup:
         elif several:
             self.line(
                 "          On each other copy, run /dev-home sync, or sync.py in a terminal, so it "
-                "starts checking GitHub before each command now."
+                f"starts checking {self.host.name} before each command now."
             )
 
     # Links
@@ -5039,29 +5009,6 @@ def linked_folder(destination: Path) -> Path | None:
         if is_link(folder):
             return folder
     return None
-
-
-def run_tool(program: str, *args: str) -> tuple[int, list[str]]:
-    """Runs a program such as gh without printing its output. Returns the exit code and the
-    output and error lines together."""
-    done = subprocess.run(
-        [program, *args],
-        stdin=subprocess.DEVNULL,
-        stdout=subprocess.PIPE,
-        stderr=subprocess.STDOUT,
-        encoding="utf-8",
-        errors="replace",
-        check=False,
-    )
-    return done.returncode, done.stdout.splitlines()
-
-
-def clone_error(lines: Sequence[str]) -> str:
-    """Why a clone failed, in one line, from gh's output, which holds git's too: git's first
-    error line, since git says "Cloning into ..." before it, or else the last line."""
-    texts = [line.strip() for line in lines if line.strip()]
-    errors = [text for text in texts if text.startswith(("fatal:", "error:"))]
-    return (errors or texts[-1:] or ["(no message)"])[0]
 
 
 def broken_link(path: Path) -> str:

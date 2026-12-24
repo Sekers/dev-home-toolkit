@@ -1,6 +1,6 @@
 # 0086: dev-home's host
 
-**Built:** yes, except: `internal/shared/hosts/` ([0100: Kind first](0100-kind-first.md)).
+**Built:** yes.
 
 **Decision:** dev-home works only on GitHub for now. dev-home-toolkit supports no other host for
 it, in code or in docs: no workaround, and no step by hand offered in place of setup. But

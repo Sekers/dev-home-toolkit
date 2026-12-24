@@ -5945,7 +5945,7 @@ def test_writes_a_path_in_windows_long_form(box: Sandbox) -> None:
 
 
 def test_a_failed_clone_is_quoted_by_gits_first_error_or_else_the_last_line(box: Sandbox) -> None:
-    clone_error = shared_module(box, "setup").clone_error
+    clone_error = shared_module(box, "hosts.github").clone_error
     git_says = [
         "Cloning into 'dev-home.cloning'...",
         "remote: Repository not found.",
@@ -5956,6 +5956,19 @@ def test_a_failed_clone_is_quoted_by_gits_first_error_or_else_the_last_line(box:
     gh_says = ["GraphQL: Could not resolve to a Repository with the name 'you/nope'.", ""]
     assert clone_error(gh_says) == gh_says[0]
     assert clone_error([]) == "(no message)"
+
+
+def test_never_runs_a_gh_that_isnt_in_a_folder_in_path(
+    box: Sandbox, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # By its bare name, Windows would look in the current folder first, which may be a project's,
+    # as when gh is uninstalled while setup asks its questions.
+    github = shared_module(box, "hosts.github")
+    monkeypatch.setattr(github, "find_program", lambda name: None)
+    monkeypatch.setattr(github, "run_tool", lambda *args: pytest.fail(f"ran {args}"))
+    why = "gh: gh isn't in any folder in PATH"
+    assert github.clone("dev-home", box.root / "never") == why
+    assert github.create("dev-home", box.root / "never").startswith(why)
 
 
 def test_an_empty_local_settings_file_holds_no_answers(

@@ -14,5 +14,6 @@ holds only what must be there.
 Everything here runs inside prepare.py's process, so nothing may change what the whole process
 shares, such as environment variables, the current folder, or sys's streams, and a test reads
 each file for that. Python 3.12 or later, the standard library only, and ASCII only (tests check
-both). One file per job, named for it, with each agent's own code in agents/.
+both). One file per job, named for it, with each agent's own code in agents/, and each host's in
+hosts/.
 """

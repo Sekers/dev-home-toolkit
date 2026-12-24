@@ -100,6 +100,7 @@ from pathlib import Path
 from typing import IO
 
 from .git import GIT_MISSING, GitResult, last_fetch_age, run_git, with_pc_name
+from .hosts import dev_home_host
 from .output import commit_count, describe, first_line, listed_files, status_line
 from .paths import PATH_BUDGET, long_form, windows_length
 from .programs import by_hand, find_program, run_setup
@@ -259,6 +260,8 @@ class Sync:
     ) -> None:
         self.root = root
         self.git_dir = git_dir
+        # The name of the host dev-home is on, which its lines give.
+        self.host = dev_home_host().name
         self.fetch_when = fetch_when
         self.check_hours = check_hours
         self.then = then
@@ -421,9 +424,9 @@ class Sync:
         if twice:
             self.status(
                 "PROBLEM",
-                f"After the commits from GitHub, {KNOWLEDGE_INDEX} lists {', '.join(twice)} more "
-                "than once, as when two PCs change the same row. Ask the user which row to keep "
-                "for each, then commit the index.",
+                f"After the commits from {self.host}, {KNOWLEDGE_INDEX} lists {', '.join(twice)} "
+                "more than once, as when two PCs change the same row. Ask the user which row to "
+                "keep for each, then commit the index.",
             )
 
     def commit(self, paths: list[str], message: str) -> None:
@@ -500,7 +503,7 @@ class Sync:
             merge = self.git("merge", "--ff-only", "--quiet", "@{upstream}")
             if merge.code == 0:
                 self.brought_in = True
-                self.status("PULLED", f"{commit_count(behind)} from GitHub.")
+                self.status("PULLED", f"{commit_count(behind)} from {self.host}.")
                 self.report_index_listed_twice()
                 return
         else:
@@ -509,15 +512,15 @@ class Sync:
                 "--no-edit",
                 "--quiet",
                 "-m",
-                with_pc_name("sync: merge GitHub's commits"),
+                with_pc_name(f"sync: merge {self.host}'s commits"),
                 "@{upstream}",
             )
             if merge.code == 0:
                 self.brought_in = True
                 self.status(
                     "MERGED",
-                    f"{commit_count(behind)} from GitHub, with a merge commit, because two PCs had "
-                    "new commits.",
+                    f"{commit_count(behind)} from {self.host}, with a merge commit, because two "
+                    "PCs had new commits.",
                 )
                 self.report_index_listed_twice()
                 return
@@ -545,14 +548,14 @@ class Sync:
         if files:
             self.status(
                 "PROBLEM",
-                "Git won't bring in the commits from GitHub while these files have uncommitted "
-                f"changes here: {', '.join(files)}. Nothing was changed. Once they are committed, "
-                "sync again.",
+                f"Git won't bring in the commits from {self.host} while these files have "
+                f"uncommitted changes here: {', '.join(files)}. Nothing was changed. Once they are "
+                "committed, sync again.",
             )
         else:
             self.status(
                 "PROBLEM",
-                "Could not bring in the commits from GitHub. Nothing was changed. "
+                f"Could not bring in the commits from {self.host}. Nothing was changed. "
                 f"git: {first_line(merge.err + merge.out)}",
             )
 
@@ -563,8 +566,8 @@ class Sync:
         detail = f" git: {first_line(err)}" if err else ""
         self.status(
             "PENDING",
-            f"{commit_count(ahead)} saved on this PC, not synced to GitHub yet. The next sync "
-            f"sends {them}.{detail}",
+            f"{commit_count(ahead)} saved on this PC, not synced to {self.host} yet. The next "
+            f"sync sends {them}.{detail}",
         )
 
     def fetch_is_due(self, age: float | None) -> bool:
@@ -584,13 +587,14 @@ class Sync:
         if self.one_copy:
             self.status(
                 "OFFLINE",
-                "Could not reach GitHub for dev-home's check. It's set to one active copy, so "
-                f"nothing should be missing here. git: {first_line(fetch.err)}",
+                f"Could not reach {self.host} for dev-home's check. It's set to one active copy, "
+                f"so nothing should be missing here. git: {first_line(fetch.err)}",
             )
         else:
             self.status(
                 "OFFLINE",
-                f"Could not reach GitHub, so dev-home may be behind. git: {first_line(fetch.err)}",
+                f"Could not reach {self.host}, so dev-home may be behind. "
+                f"git: {first_line(fetch.err)}",
             )
         counts = self.ahead_behind()
         if counts is not None and counts[0] > 0:
@@ -621,7 +625,8 @@ class Sync:
             if counts is None:
                 self.status(
                     "PROBLEM",
-                    "Could not compare with GitHub, because this branch has no upstream branch.",
+                    f"Could not compare with {self.host}, because this branch has no upstream "
+                    "branch.",
                 )
                 return
             ahead, behind = counts
@@ -651,7 +656,7 @@ class Sync:
             push = self.git("push", "--quiet")
             if push.code == 0:
                 self.pushed = True
-                self.status("PUSHED", f"{commit_count(ahead)} to GitHub.")
+                self.status("PUSHED", f"{commit_count(ahead)} to {self.host}.")
                 return
             rejected = re.search(r"rejected|fetch first|non-fast-forward", "\n".join(push.err))
             if round_number == 1 and rejected:
@@ -760,7 +765,7 @@ class Sync:
             self.step("The commit", lambda: self.commit(paths, message))
             if self.stopped:
                 return
-        self.step("Syncing with GitHub", lambda: self.sync_remote(fetch_first, not paths))
+        self.step(f"Syncing with {self.host}", lambda: self.sync_remote(fetch_first, not paths))
         # Only once commits came in or went out: a merge that's undone, or a push that fails, moved
         # nothing. Commits that came in while the push failed leave the files of those waiting here
         # in the list too, since the one diff can't tell the two apart.
@@ -771,13 +776,13 @@ class Sync:
         # A commit with nothing to commit has said so, and reached no GitHub to compare with.
         if not self.reported and not paths:
             if fetch_first or age is None:
-                self.status("OK", "dev-home is up to date with GitHub.")
+                self.status("OK", f"dev-home is up to date with {self.host}.")
             else:
                 # Only a sync with one active copy skips the fetch.
                 self.status(
                     "OK",
                     "dev-home is up to date: it's the only active copy, and it last checked "
-                    f"GitHub {format_age(age)}.",
+                    f"{self.host} {format_age(age)}.",
                 )
         self.step("Listing the uncommitted files", self.write_uncommitted)
         # A sync that commits usually comes right after a plain one, which just checked for

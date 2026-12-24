@@ -230,7 +230,7 @@ USAGE = usage()
 # What follows dev-home.json's name when its answer can't be used, by its layout.
 LAYOUT_NOTES = {
     "unreadable": "can't be read",
-    "older": "is in an older layout, so each sync checks GitHub",
+    "older": "is in an older layout",
     "unknown": "has a schemaVersion this dev-home-toolkit doesn't know",
 }
 
@@ -552,8 +552,10 @@ def overview(run: "Setup", settings: LocalSettings, *, menu: bool = False) -> li
     several, found = several_copies(run, settings)
     if found in LAYOUT_NOTES:
         copies = f"{DEV_HOME_SETTINGS} {LAYOUT_NOTES[found]}"
+        if found == "older":
+            copies += f", so each sync checks {run.host.name}"
     elif several is None:
-        copies = "not answered yet (until then, each sync checks GitHub)"
+        copies = f"not answered yet (until then, each sync checks {run.host.name})"
     else:
         copies = "several (multi-PC mode)" if several else "one (single-PC mode)"
     values = {
@@ -1211,20 +1213,20 @@ def change_content_hours(run: "Setup", settings: LocalSettings) -> bool:
     commands = "/handoff, plain /knowledge, and /knowledge add"
     if several is False:
         about = (
-            f"In single-PC mode, {commands} check GitHub for dev-home's changes this often. "
-            "/dev-home sync always checks."
+            f"In single-PC mode, {commands} check {run.host.name} for dev-home's changes this "
+            "often. /dev-home sync always checks."
         )
     else:
         mode = "is in multi-PC mode" if several else "isn't in single-PC mode"
         about = (
-            f"dev-home {mode}, so {commands} check GitHub for its changes every time. The number "
-            "you set here is used only in single-PC mode."
+            f"dev-home {mode}, so {commands} check {run.host.name} for its changes every time. "
+            "The number you set here is used only in single-PC mode."
         )
     return change_number(
         run,
         settings,
         "devHome.checkEveryHours",
-        "Check GitHub for dev-home's changes every how many hours (0 for every time)",
+        f"Check {run.host.name} for dev-home's changes every how many hours (0 for every time)",
         about,
     )
 
