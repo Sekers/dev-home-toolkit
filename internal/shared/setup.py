@@ -94,15 +94,15 @@ person's answer, at a console or through an agent with --configure.
 
 Each Claude Code folder and Codex home setup sets up needs a change in its settings file, so the
 agent can reach dev-home from any project, and in a Claude Code folder other than ~/.claude, so its
-sessions skip ~/.claude's instructions (see home_claude_excludes). The yes to setting up the
-folder approves it, and the question says so, so every run, quiet ones included, makes the change
-when it's missing: it saves a dated backup of the file, then writes the change, and says so. A no
-to the folder takes it back out the same way. In a Claude Code folder set up, every run also keeps
-only the last copy of a recommended setting written more than once in settings.json, the one
-Claude Code uses, so nothing it does changes (decision 0032, "Recommended settings"); and any
-rewrite of that file keeps only the last copy of a key written more than once, and says so. It
-never edits a file it can't fully parse (a settings.json with comments, for example), or a
-read-only one; it reports it, and a run by hand prints what to change by hand.
+sessions skip ~/.claude's instructions (see home_claude_excludes in agents/claude_code.py). The
+yes to setting up the folder approves it, and the question says so, so every run, quiet ones
+included, makes the change when it's missing: it saves a dated backup of the file, then writes the
+change, and says so. A no to the folder takes it back out the same way. In a Claude Code folder set
+up, every run also keeps only the last copy of a recommended setting written more than once in
+settings.json, the one Claude Code uses, so nothing it does changes (decision 0032, "Recommended
+settings"); and any rewrite of that file keeps only the last copy of a key written more than once,
+and says so. It never edits a file it can't fully parse (a settings.json with comments, for
+example), or a read-only one; it reports it, and a run by hand prints what to change by hand.
 
 Run it by hand once per PC. After that, each sync runs it with --quiet, so changes to the
 skills, and skills added on another PC, reach this one.
@@ -212,8 +212,6 @@ from pathlib import Path
 from typing import Any
 
 from . import (
-    claude_settings,
-    codex_config,
     configure,
     console,
     generated,
@@ -222,6 +220,7 @@ from . import (
     requirements,
     rules,
 )
+from .agents import CLAUDE_CODE, CODEX, Agent, claude_code, codex
 from .computer import computer_name
 from .git import run_git, with_pc_name
 from .links import (
@@ -232,7 +231,7 @@ from .links import (
     remove_folder,
     remove_folder_link,
 )
-from .output import GREEN, RED, YELLOW, color, describe, first_line, status_line
+from .output import GREEN, RED, YELLOW, and_list, color, describe, first_line, status_line
 from .paths import (
     comparable,
     forward,
@@ -249,19 +248,14 @@ from .recommended_settings import (
     Current,
     RecommendedSetting,
     for_agent,
-    keys_for,
     offer_text,
     state_of,
 )
 from .recommended_settings import MISSING as MISSING_VALUE
-from .recommended_settings import shown as json_text
 from .settings import (
     ADD_TO_AGENTS,
     AUTO_UPDATE,
     BY_PATH,
-    CLAUDE_CODE,
-    CODEX,
-    CODEX_INSTRUCTIONS_MAX,
     DEV_HOME_SETTINGS,
     KNOWLEDGE_INDEX,
     MISSING,
@@ -270,7 +264,6 @@ from .settings import (
     SETTINGS_PATH,
     STATE,
     TOOLKIT_ROOT,
-    Agent,
     Checked,
     LocalSettings,
     Reminder,
@@ -309,7 +302,8 @@ from .settings import (
     written_entry,
 )
 from .settings_files import (
-    Plan,
+    SettingsChange,
+    SettingsCheck,
     SettingsFile,
     line_diff,
     read_settings_file,
@@ -317,12 +311,6 @@ from .settings_files import (
     write_settings_file,
 )
 
-# What each folder Claude Code's settings.json gets in additionalDirectories is called, in the
-# order settings_checks lists them.
-ALLOWED_NAMES = ("dev-home", "dev-home-toolkit")
-# Characters a claudeMdExcludes pattern reads as more than themselves. A backslash doesn't escape
-# them on Windows, so home_claude_excludes writes ? for each, which matches any one character.
-GLOB_SPECIAL = "*?[]{}()!@+\\"
 GENERATED_ROOT = TOOLKIT_ROOT / "internal" / ".generated"
 PYTHON_LINK = TOOLKIT_ROOT / "internal" / ".python"
 GENERATED_FOLDERS = ("skills", "shared-skill-scripts", "last-written")
@@ -358,13 +346,6 @@ FOLDER_NOTE = (
     "folders when the scripts run, to start them faster, and setup leaves those alone.\n"
 )
 OPERATING_TEMPLATE = TOOLKIT_ROOT / "templates" / "operating-rules" / "operating-rules.md"
-# The rules file setup writes in each Claude Code folder's rules/, which Claude Code loads with
-# every other .md file there, and in each Codex home, the one file Codex reads there.
-CLAUDE_RULES_FILE = "dev-home-rules.md"
-CODEX_RULES_FILE = "AGENTS.md"
-# The file Codex reads in a home in place of AGENTS.md while it has text, which its docs call a
-# temporary override. Setup never changes it, and reports it (decision 0064).
-CODEX_OVERRIDE = "AGENTS.override.md"
 # The templates of the files setup writes into only one agent's folders: one folder per agent,
 # named as a skill's supportedOn names it, such as codex, holding each file at the path it lands
 # at in each of that agent's folders, such as rules/dev-home-toolkit.rules in each Codex home
@@ -416,28 +397,6 @@ AGENTS_SKILLS = Path(".agents") / "skills"
 
 class CannotGoOnError(Exception):
     """Ends the run early, after a problem that the rest of setup can't get past."""
-
-
-@dataclass(frozen=True)
-class SettingsChange:
-    """A change one of the agents' settings files needs: what it's for, the file, what the file
-    needs, the plan, what to change by hand where setup can't make it, and what the change does,
-    as the line saying it's made puts it, such as "added dev-home to writable_roots". recommended
-    is the id of each recommended setting it writes, a person's yes, which is saved once the
-    change is."""
-
-    subject: str
-    path: Path
-    need: str
-    plan: Plan
-    how_to: str
-    snippet: str
-    done: str
-    recommended: tuple[str, ...] = ()
-
-
-# What a check of one settings file found: a line to report as it is, or a change it needs.
-SettingsCheck = tuple[str, str] | SettingsChange
 
 
 @dataclass(frozen=True)
@@ -767,8 +726,8 @@ class Setup:
         self.unknown_placeholders: list[str] = []
         self.generated_changes = 0
         # The least each Codex home's project_doc_max_bytes is set to, from this PC's settings as
-        # this run has them (see codex_doc_bytes).
-        self.codex_doc_bytes = codex_doc_bytes({})
+        # this run has them (see codex.codex_doc_bytes).
+        self.codex_doc_bytes = codex.codex_doc_bytes({})
         # The line saying which of a shared agent's folders got the main folder's answer, by the
         # agent's setting, printed once the settings are saved, unless a person answers for the
         # agent's folders first.
@@ -936,9 +895,9 @@ class Setup:
         self.line()
 
     def any_guarded(self, agent: Agent, folders: Sequence[Path]) -> bool:
-        """Whether any of the folders a question is about gets home_claude_excludes (see
-        guarded)."""
-        return agent == CLAUDE_CODE and any(self.guarded(folder) for folder in folders)
+        """Whether any of the folders a question is about gets claude_code.home_claude_excludes
+        (see claude_code.guarded)."""
+        return agent == CLAUDE_CODE and any(claude_code.guarded(self, folder) for folder in folders)
 
     def ask_folder(
         self, agent: Agent, folder: Path, current: bool | Reminder | None
@@ -1433,57 +1392,13 @@ class Setup:
 
     # Recommended settings, in each Claude Code folder set up (decision 0032)
 
-    def older_place_file(self, claude_dir: Path, place: str) -> Path:
-        """The file older versions of Claude Code kept a setting in, for a Claude Code folder, by
-        its name, such as .claude.json: in the profile folder for ~/.claude, and inside the
-        folder for any other."""
-        if same_path(claude_dir, self.home / CLAUDE_CODE.default):
-            return self.home / place
-        return claude_dir / place
-
-    def current_values(
-        self,
-        claude_dir: Path,
-        ids: Collection[str] | None = None,
-        file: SettingsFile | None = None,
-    ) -> tuple[dict[str, Current], str]:
-        """Each recommended setting as a Claude Code folder has it now, by its id, or only those
-        in ids: from its settings.json, as file has it when the caller read it already, or where
-        that has none and the setting has an older place, from there, which Claude Code uses
-        only then. None, with why, when setup won't rewrite the settings.json, so a yes couldn't
-        be written."""
-        if file is None:
-            file = claude_settings.read_file(claude_dir / "settings.json")
-        data, reason = claude_settings.settings_object(file)
-        if data is None:
-            return {}, reason
-        found: dict[str, Current] = {}
-        older: dict[str, dict[str, Any] | None] = {}
-        for entry in for_agent(CLAUDE_CODE.group):
-            if ids is not None and entry.id not in ids:
-                continue
-            form = entry.agents[CLAUDE_CODE.group]
-            if form.key in data:
-                found[entry.id] = Current("settings.json", data[form.key])
-                continue
-            if form.older_place:
-                if form.older_place not in older:
-                    place = self.older_place_file(claude_dir, form.older_place)
-                    older[form.older_place] = read_json_object(place)
-                kept = older[form.older_place]
-                if kept is not None and form.key in kept:
-                    found[entry.id] = Current(form.older_place, kept[form.key])
-                    continue
-            found[entry.id] = Current()
-        return found, ""
-
     def recommended_in(
         self, settings: LocalSettings, entry: str, folder: Path
     ) -> tuple[list[RecommendedOffer], str]:
         """Every recommended setting in one Claude Code folder, by its entry and full path, with
         what the folder has now and its answer: the one saved, or a yes this run has given, which
         the work writes. None, with why, when setup won't rewrite the folder's settings.json."""
-        current, reason = self.current_values(folder)
+        current, reason = claude_code.current_values(self, folder)
         if reason:
             return [], reason
         return self.offers_of(settings, entry, folder, current), ""
@@ -1526,7 +1441,7 @@ class Setup:
             ]
             if not open_ids:
                 continue
-            current, _ = self.current_values(Path(full), open_ids)
+            current, _ = claude_code.current_values(self, Path(full), open_ids)
             offers = self.offers_of(settings, entry, Path(full), current)
             waiting = [offer for offer in offers if offer.waiting(today)]
             if waiting:
@@ -1618,7 +1533,7 @@ class Setup:
         wanted = self.yeses_in(claude_dir)
         if not wanted:
             return {}, [], [], [], ""
-        current, reason = self.current_values(claude_dir, list(wanted), file)
+        current, reason = claude_code.current_values(self, claude_dir, list(wanted), file)
         values: dict[str, Any] = {}
         ids: list[str] = []
         already: list[str] = []
@@ -2537,16 +2452,15 @@ class Setup:
         """Each agent's rules file: the one setup writes in each folder answered yes, then the one
         it removes in each folder answered no, unless that folder's rules are really a folder set
         up here, through a junction, whose file stays (see remove_rules_file)."""
-        claude_code, codex = REQUIRES_NAMES[CLAUDE_CODE.name], REQUIRES_NAMES[CODEX.name]
+        claude_name, codex_name = REQUIRES_NAMES[CLAUDE_CODE.name], REQUIRES_NAMES[CODEX.name]
 
         def claude(dirs: Iterable[str], setting_up: bool) -> list[RulesTarget]:
-            within = Path("rules") / CLAUDE_RULES_FILE
-            return [RulesTarget(Path(d), Path(d) / within, claude_code, setting_up) for d in dirs]
+            within = Path("rules") / claude_code.RULES_FILE
+            return [RulesTarget(Path(d), Path(d) / within, claude_name, setting_up) for d in dirs]
 
         def codex_homes(homes: Iterable[str], setting_up: bool) -> list[RulesTarget]:
-            return [
-                RulesTarget(Path(h), Path(h) / CODEX_RULES_FILE, codex, setting_up) for h in homes
-            ]
+            within = codex.RULES_FILE
+            return [RulesTarget(Path(h), Path(h) / within, codex_name, setting_up) for h in homes]
 
         targets = claude(agent_folders.claude_dirs, True)
         targets += codex_homes(agent_folders.codex_homes, True)
@@ -3218,24 +3132,6 @@ class Setup:
             f"/dev-home configure, or run {by_hand('setup.py')} in a terminal, and it asks.",
         )
 
-    def report_overrides(self, homes: Sequence[str]) -> None:
-        """A PROBLEM line for each Codex home whose AGENTS.override.md has text, on every run while
-        it does: Codex reads it there in place of setup's AGENTS.md. Setup never changes it."""
-        for home in homes:
-            path = Path(home) / CODEX_OVERRIDE
-            try:
-                data = path.read_bytes() if path.is_file() else b""
-            except OSError:
-                continue
-            if data.decode("utf-8-sig", errors="replace").strip():
-                self.status(
-                    "PROBLEM",
-                    f"Codex home {home}: its {CODEX_OVERRIDE} has text, so Codex reads it instead "
-                    f"of setup's {CODEX_RULES_FILE} there, and loads neither the operating rules "
-                    "nor your rules. Codex's docs call it a temporary override: remove it to load "
-                    "setup's file again.",
-                )
-
     def sync_rules_file(
         self, target: RulesTarget, text: str, rules_root: Path, checked: dict[str, bytes | None]
     ) -> None:
@@ -3486,7 +3382,7 @@ class Setup:
 
     def run(self, content_dir_option: str) -> None:
         settings, read = self.read_settings()
-        self.codex_doc_bytes = codex_doc_bytes(settings.data)
+        self.codex_doc_bytes = codex.codex_doc_bytes(settings.data)
         # A PC's first setup: no dev-home folder saved yet, such as after settings are set aside.
         first_setup = not settings.content_dir
         if self.configure is not None:
@@ -3549,7 +3445,7 @@ class Setup:
                 if not self.save_failed:
                     self.status("PROBLEM", settled.problem)
                 self.recommended_yes.clear()
-            self.codex_doc_bytes = codex_doc_bytes(settled.settings.data)
+            self.codex_doc_bytes = codex.codex_doc_bytes(settled.settings.data)
             for matched in settled.matched.values():
                 if self.what_if:
                     self.line(f"What if: {matched}")
@@ -4018,12 +3914,12 @@ class Setup:
         junction to ~/.agents/skills to share skills, is one folder that both agents read, under
         the first name it has here. Only a skill supported on one agent tells them apart, so only
         then does setup follow the links, which takes a little time."""
-        claude_code, codex = REQUIRES_NAMES[CLAUDE_CODE.name], REQUIRES_NAMES[CODEX.name]
+        claude_name, codex_name = REQUIRES_NAMES[CLAUDE_CODE.name], REQUIRES_NAMES[CODEX.name]
         folders = [
-            SkillsFolder(Path(d) / "skills", ((claude_code, d),)) for d in agent_folders.claude_dirs
+            SkillsFolder(Path(d) / "skills", ((claude_name, d),)) for d in agent_folders.claude_dirs
         ]
         if agent_folders.codex_homes:
-            homes = tuple((codex, home) for home in agent_folders.codex_homes)
+            homes = tuple((codex_name, home) for home in agent_folders.codex_homes)
             folders.append(SkillsFolder(self.home / AGENTS_SKILLS, homes))
         if not any(r.kind == "agent" for s in declared.skills.values() for r in s.requires):
             return folders
@@ -4141,10 +4037,10 @@ class Setup:
         self.write_copies(content_root)
         # The end user's files setup keeps in dev-home, for the agents set up on this PC.
         pc = rules.pc_folder(computer_name())
-        claude_code, codex = REQUIRES_NAMES[CLAUDE_CODE.name], REQUIRES_NAMES[CODEX.name]
+        claude_name, codex_name = REQUIRES_NAMES[CLAUDE_CODE.name], REQUIRES_NAMES[CODEX.name]
         agents = [
-            *([claude_code] if agent_folders.claude_dirs else []),
-            *([codex] if agent_folders.codex_homes else []),
+            *([claude_name] if agent_folders.claude_dirs else []),
+            *([codex_name] if agent_folders.codex_homes else []),
         ]
         self.sync_own_files(content_root, pc, agents)
         self.sync_guidance(content_root, values)
@@ -4313,14 +4209,14 @@ class Setup:
         if large:
             self.status("LARGE", large_rules_text(large, warn_kib))
         self.report_waiting(content_root, pc)
-        self.report_overrides(agent_folders.codex_homes)
+        codex.report_overrides(self, agent_folders.codex_homes)
 
         # 6. The files setup writes into only one agent's folders, from templates/per-agent/, in
         # each of that agent's folders answered yes, such as Codex's command rules (decision
         # 0094, "Pre-approved commands").
         folders_of = {
-            claude_code: (agent_folders.claude_dirs, agent_folders.declined_claude_dirs),
-            codex: (agent_folders.codex_homes, agent_folders.declined_codex_homes),
+            claude_name: (agent_folders.claude_dirs, agent_folders.declined_claude_dirs),
+            codex_name: (agent_folders.codex_homes, agent_folders.declined_codex_homes),
         }
         for agent, files in per_agent.items():
             for agent_dir in folders_of[agent][0]:
@@ -4349,10 +4245,10 @@ class Setup:
                 "Remove a link in a folder you said no to",
                 "Link in a folder you said no to",
             )
-            path = Path(claude_dir) / "rules" / CLAUDE_RULES_FILE
+            path = Path(claude_dir) / "rules" / claude_code.RULES_FILE
             self.remove_rules_file(Path(claude_dir), path, set_up, checked)
         for home in agent_folders.declined_codex_homes:
-            self.remove_rules_file(Path(home), Path(home) / CODEX_RULES_FILE, set_up, checked)
+            self.remove_rules_file(Path(home), Path(home) / codex.RULES_FILE, set_up, checked)
         for agent, files in per_agent.items():
             for agent_dir in folders_of[agent][1]:
                 for relative, data in files:
@@ -4581,11 +4477,11 @@ class Setup:
         answered no, which that no approves as the yes approved adding it."""
         wanted_dirs = [comparable(content_root), comparable(TOOLKIT_ROOT)]
         checks: list[SettingsCheck] = [
-            self.check_claude_settings(Path(claude_dir), wanted_dirs)
+            claude_code.check_settings(self, Path(claude_dir), wanted_dirs)
             for claude_dir in agent_folders.claude_dirs
         ]
         checks += [
-            self.check_codex_config(Path(home), comparable(content_root))
+            codex.check_settings(self, Path(home), comparable(content_root))
             for home in agent_folders.codex_homes
         ]
         # A file that is really one a folder set up uses, through a link, keeps what that folder
@@ -4596,302 +4492,16 @@ class Setup:
             else set()
         )
         removals: list[SettingsCheck | None] = [
-            self.claude_changes_to_remove(Path(claude_dir), wanted_dirs)
+            claude_code.changes_to_remove(self, Path(claude_dir), wanted_dirs)
             for claude_dir in agent_folders.declined_claude_dirs
             if real_path(Path(claude_dir) / "settings.json") not in set_up
         ]
         removals += [
-            self.codex_access_to_remove(Path(home), comparable(content_root))
+            codex.changes_to_remove(self, Path(home), comparable(content_root))
             for home in agent_folders.declined_codex_homes
         ]
         checks += [removal for removal in removals if removal is not None]
         return checks
-
-    def guarded(self, claude_dir: Path) -> bool:
-        """Whether a Claude Code folder's settings.json gets home_claude_excludes: every folder
-        but ~/.claude, unless its settings.json is really ~/.claude's, through a link, where the
-        patterns would keep that account's own instructions out."""
-        default = self.home / CLAUDE_CODE.default
-        return real_path(claude_dir) != real_path(default) and real_path(
-            claude_dir / "settings.json"
-        ) != real_path(default / "settings.json")
-
-    def check_claude_settings(self, claude_dir: Path, wanted_dirs: list[str]) -> SettingsCheck:
-        """What a Claude Code folder set up needs in its settings.json: dev-home and
-        dev-home-toolkit in permissions.additionalDirectories; in a folder other than ~/.claude,
-        the patterns in claudeMdExcludes that keep ~/.claude's instructions out of its sessions
-        (see home_claude_excludes); only the last copy of a recommended setting written more
-        than once, the one Claude Code uses, which changes nothing it does; and each recommended
-        setting a person said yes to in this run, while the folder still has what they saw
-        (decision 0032), judged on the one read of the file the write plans on. One whose value
-        changed since is left out, with a NEW line saying so, and its offer comes back."""
-        claude_name = claude_dir.name
-        path = claude_dir / "settings.json"
-        wanted_excludes = home_claude_excludes(self.home) if self.guarded(claude_dir) else []
-        file = claude_settings.read_file(path) if self.yeses_in(claude_dir) else None
-        values, ids, already, left, reason = self.recommended_to_write(claude_dir, file)
-        self.recommended_already += [(claude_dir, setting_id) for setting_id in already]
-        one = len(left) == 1
-        self.leave_out(
-            claude_dir,
-            left,
-            f"setup won't change the file now: {reason}"
-            if reason
-            else f"{'it' if one else 'they'} changed after you answered",
-        )
-        present: list[str] = []
-        excludes: list[str] = []
-        twice: list[str] = []
-        if path.exists():
-            try:
-                text = path.read_bytes().decode("utf-8-sig", errors="replace")
-            except OSError as error:
-                return (
-                    "PROBLEM",
-                    f"{path} could not be read, so its settings were not checked. {error}",
-                )
-            folders = claude_settings.folders_allowed(text)
-            if folders is None:
-                return (
-                    "PROBLEM",
-                    f"{path} could not be read as JSON, so its settings were not checked.",
-                )
-            present = [comparable(resolve_home(folder, self.home)) for folder in folders]
-            excludes = claude_settings.listed(text, claude_settings.EXCLUDES) or []
-            repeated = claude_settings.repeated_keys(text) or []
-            # One this run sets has one copy afterwards anyway, which its value says.
-            twice = [
-                key for key in keys_for(CLAUDE_CODE.group) if key in repeated and key not in values
-            ]
-        missing = [d for d in wanted_dirs if not any(same_path(d, p) for p in present)]
-        missing_excludes = [pattern for pattern in wanted_excludes if pattern not in excludes]
-        subject = f"Claude Code settings in {claude_name}"
-        if not missing and not missing_excludes and not twice and not values:
-            kept_out = ", and claudeMdExcludes keeps .claude's out" if wanted_excludes else ""
-            return (
-                "OK",
-                f"{subject}: additionalDirectories includes dev-home and "
-                f"dev-home-toolkit{kept_out}",
-            )
-        try:
-            plan = claude_settings.plan(path, missing, missing_excludes, values, file)
-        except Exception as error:
-            plan = Plan(SettingsFile(), reason=f"planning the change failed ({describe(error)})")
-        needs: list[str] = []
-        dones: list[str] = []
-        merges: list[str] = []
-        hows: list[str] = []
-        if values:
-            each = [(key, json_text(value)) for key, value in values.items()]
-            needs.append(and_list([f"{key} set to {value}" for key, value in each]))
-            set_to = and_list([f"{key} to {value}" for key, value in each])
-            dones.append(f"set {set_to}")
-            hows.append(f"Set {set_to}, at the top of the file.")
-        if twice:
-            needs.append(f"only the last copy of {and_list(twice)}, the one Claude Code uses")
-            hows.append(
-                f"Take out the earlier copies of {and_list(twice)}, keeping the last, which "
-                "Claude Code uses."
-            )
-        if missing or missing_excludes:
-            hows.append("Merge this into the file.")
-        if missing:
-            entries = ", ".join(claude_settings.dump(entry) for entry in missing)
-            needs.append(f"{' and '.join(missing)} in permissions.additionalDirectories")
-            added = and_list(
-                [name for d, name in zip(wanted_dirs, ALLOWED_NAMES, strict=True) if d in missing]
-            )
-            dones.append(f"added {added} to permissions.additionalDirectories")
-            merges.append(
-                '            "permissions": {\n'
-                f'              "additionalDirectories": [{entries}]\n'
-                "            }"
-            )
-            hows.append(
-                'If it already has "permissions", put additionalDirectories inside that block.'
-            )
-        if missing_excludes:
-            patterns = ", ".join(claude_settings.dump(pattern) for pattern in missing_excludes)
-            needs.append(
-                f"{' and '.join(missing_excludes)} in claudeMdExcludes, to keep the CLAUDE.md and "
-                "rules in .claude out of its sessions"
-            )
-            one = len(missing_excludes) == 1
-            dones.append(
-                f"added {'a pattern' if one else 'patterns'} to claudeMdExcludes that "
-                f"{'keeps' if one else 'keep'} the CLAUDE.md and rules in .claude out of its "
-                "sessions"
-            )
-            merges.append(f'            "claudeMdExcludes": [{patterns}]')
-            hows.append('If it already has "claudeMdExcludes", add these to that list.')
-        how_to = " ".join(hows)
-        snippet = ""
-        if merges:
-            how_to = how_to[:-1] + ":"
-            snippet = "          {\n" + ",\n".join(merges) + "\n          }"
-        dones.extend(copies_kept([key for key in plan.repeated if key not in values]))
-        return SettingsChange(
-            subject,
-            path,
-            " and ".join(needs),
-            plan,
-            how_to,
-            snippet,
-            ", and ".join(dones),
-            tuple(ids),
-        )
-
-    def check_codex_config(self, home: Path, content_root: str) -> SettingsCheck:
-        """What a Codex home needs in its config.toml: dev-home in writable_roots, and
-        project_doc_max_bytes big enough."""
-        path = home / "config.toml"
-        try:
-            text = path.read_bytes().decode("utf-8-sig", errors="replace") if path.exists() else ""
-        except OSError as error:
-            return (
-                "PROBLEM",
-                f"{path} could not be read, so its settings were not checked. {error}",
-            )
-        subject = f"Codex config in {home.name}"
-        doc_bytes = self.codex_doc_bytes
-        has_root, has_doc_bytes = codex_config.configured_parts(text, content_root, doc_bytes)
-        if has_root and has_doc_bytes:
-            return ("OK", f"{subject}: writable_roots and project_doc_max_bytes")
-        doc_done = (
-            f"raised project_doc_max_bytes to {doc_bytes}"
-            if re.search(r"(?m)^\s*project_doc_max_bytes\s*=", text)
-            else f"added project_doc_max_bytes = {doc_bytes}"
-        )
-        done = (
-            doc_done
-            if has_root
-            else "added dev-home to writable_roots"
-            if has_doc_bytes
-            else f"added dev-home to writable_roots, and {doc_done.removeprefix('added ')}"
-        )
-        try:
-            plan = codex_config.plan(path, content_root, doc_bytes)
-        except Exception as error:
-            plan = Plan(SettingsFile(), reason=f"planning the change failed ({describe(error)})")
-        needs = [] if has_root else ["dev-home in writable_roots"]
-        how_to = "Merge this into the file."
-        snippet = (
-            f"          [sandbox_workspace_write]\n          writable_roots = ['{content_root}']"
-        )
-        # Only to raise what Codex reads: the setting never lowers it.
-        if not has_doc_bytes:
-            needs.append(
-                f"project_doc_max_bytes of at least {doc_bytes} (Codex stops reading AGENTS.md "
-                "files at 32 KiB by default)"
-            )
-            how_to += " project_doc_max_bytes goes above the first [section]."
-            snippet = f"          project_doc_max_bytes = {doc_bytes}\n\n{snippet}"
-        how_to += (
-            " If the file already has [sandbox_workspace_write], add only the writable_roots line "
-            "under it:"
-        )
-        need = ", and ".join(needs)
-        return SettingsChange(subject, path, need, plan, how_to, snippet, done)
-
-    def claude_changes_to_remove(
-        self, claude_dir: Path, wanted_dirs: list[str]
-    ) -> SettingsCheck | None:
-        """What a Claude Code folder answered no needs in its settings.json: dev-home and
-        dev-home-toolkit taken back out of permissions.additionalDirectories, written however they
-        are, such as with ~, and setup's patterns out of claudeMdExcludes. A problem when the file
-        isn't JSON but names any of them. None when none is there, or there's no file to read."""
-        path = claude_dir / "settings.json"
-        try:
-            text = path.read_bytes().decode("utf-8-sig", errors="replace")
-        except OSError:
-            return None
-        patterns = home_claude_excludes(self.home) if self.guarded(claude_dir) else []
-        folders = claude_settings.folders_allowed(text)
-        if folders is None:
-            named = list(ALLOWED_NAMES) if mentions_folder(text, wanted_dirs) else []
-            if any(pattern in text for pattern in patterns):
-                named.append("the patterns setup adds to claudeMdExcludes")
-            if not named:
-                return None
-            return (
-                "PROBLEM",
-                f"{path} could not be read as JSON, so setup could not take {and_list(named)} out "
-                "of it, since you said no to this folder.",
-            )
-        found = [
-            folder
-            for folder in folders
-            if any(same_path(resolve_home(folder, self.home), d) for d in wanted_dirs)
-        ]
-        listed = claude_settings.listed(text, claude_settings.EXCLUDES) or []
-        found_patterns = [pattern for pattern in patterns if pattern in listed]
-        if not found and not found_patterns:
-            return None
-        names = and_list(
-            [
-                name
-                for d, name in zip(wanted_dirs, ALLOWED_NAMES, strict=True)
-                if any(same_path(resolve_home(folder, self.home), d) for folder in found)
-            ]
-        )
-        try:
-            plan = claude_settings.plan_removal(path, found, found_patterns)
-        except Exception as error:
-            plan = Plan(SettingsFile(), reason=f"planning the change failed ({describe(error)})")
-        needs: list[str] = []
-        dones: list[str] = []
-        lines: list[str] = []
-        if found:
-            needs.append(f"{names} taken out of permissions.additionalDirectories")
-            dones.append(f"removed {names} from permissions.additionalDirectories")
-            lines.append(
-                "          From permissions.additionalDirectories: "
-                + ", ".join(claude_settings.dump(folder) for folder in found)
-            )
-        if found_patterns:
-            which = "setup's pattern" if len(found_patterns) == 1 else "setup's patterns"
-            needs.append(f"{which} taken out of claudeMdExcludes")
-            dones.append(f"removed {which} from claudeMdExcludes")
-            lines.append(
-                "          From claudeMdExcludes: "
-                + ", ".join(claude_settings.dump(pattern) for pattern in found_patterns)
-            )
-        dones.extend(copies_kept(plan.repeated))
-        return SettingsChange(
-            f"Claude Code settings in {claude_dir.name}",
-            path,
-            " and ".join(needs) + ", since you said no to this folder",
-            plan,
-            "Take these out:",
-            "\n".join(lines),
-            ", and ".join(dones),
-        )
-
-    def codex_access_to_remove(self, home: Path, content_root: str) -> SettingsChange | None:
-        """What a Codex home needs in its config.toml after a no to Codex: dev-home taken back
-        out of writable_roots. project_doc_max_bytes stays, since it gives Codex no access. dev-home
-        in a form setup can't edit gets the plan's reason, as a problem. None when dev-home isn't
-        there, or there's no file to read."""
-        path = home / "config.toml"
-        try:
-            text = path.read_bytes().decode("utf-8-sig", errors="replace")
-        except OSError:
-            return None
-        if not codex_config.mentions_root(text, content_root):
-            return None
-        try:
-            plan = codex_config.plan_removal(path, content_root)
-        except Exception as error:
-            plan = Plan(SettingsFile(), reason=f"planning the change failed ({describe(error)})")
-        return SettingsChange(
-            f"Codex config in {home.name}",
-            path,
-            "dev-home taken out of writable_roots, since you said no to Codex",
-            plan,
-            "Take this out of writable_roots, under [sandbox_workspace_write]:",
-            f"          '{content_root}'",
-            "removed dev-home from writable_roots",
-        )
 
 
 # How the list of a folder's recommended settings marks each, where only some are recommended
@@ -4959,58 +4569,16 @@ def answered_for_now(answer: bool | Reminder | None, today: date) -> bool:
     return isinstance(answer, bool) or (isinstance(answer, Reminder) and not answer.due(today))
 
 
-def read_json_object(path: Path) -> dict[str, Any] | None:
-    """A file's JSON object, or None when it's missing, can't be read, or isn't one."""
-    try:
-        data = json.loads(path.read_text(encoding="utf-8-sig"))
-    except (OSError, ValueError):
-        return None
-    return data if isinstance(data, dict) else None
-
-
-def copies_kept(repeated: Sequence[str]) -> list[str]:
-    """What a SET line says rewriting Claude Code's settings.json did to the keys it had more than
-    once, which keep only their last copy (see claude_settings.read_object): nothing when there
-    were none."""
-    if not repeated:
-        return []
-    each = "" if len(repeated) == 1 else "each of "
-    names = and_list(list(repeated))
-    return [f"kept only the last copy, the one Claude Code uses, of {each}{names}"]
-
-
-def home_claude_excludes(home: Path) -> list[str]:
-    """The claudeMdExcludes patterns that keep ~/.claude's CLAUDE.md and rules out of the sessions
-    of another Claude Code folder's account. Claude Code reads CLAUDE.md, .claude/CLAUDE.md, and
-    .claude/rules/ in every folder above where a session starts, so a session started anywhere in
-    the profile folder takes ~/.claude's for a project's own instructions (anthropics/claude-code
-    issues 80580 and 79233). Each pattern names the profile folder by its name alone, because a
-    whole path has to match the drive letter's case, which differs from session to session."""
-    name = "".join("?" if char in GLOB_SPECIAL else char for char in home.name)
-    return [f"**/{name}/.claude/CLAUDE.md", f"**/{name}/.claude/rules/**"]
-
-
 def folder_question(agent: Agent, folder: Path) -> str:
     return f"Set up {agent.name} in {folder}?"
-
-
-def codex_doc_bytes(data: dict[str, Any]) -> int:
-    """The least each Codex home's project_doc_max_bytes is set to, in bytes, from this PC's
-    settings, given as the file's data. Codex joins its global AGENTS.md with the project's
-    AGENTS.md files and stops reading at project_doc_max_bytes, 32 KiB by default. The global
-    file comes first, so the cut would fall on the project's own instructions, without a
-    warning. A size past what config.toml can hold, which can only mean all of it, is that
-    most."""
-    kib = int(setting_value(data, CODEX_INSTRUCTIONS_MAX)[0])
-    return min(kib * 1024, codex_config.TOML_MAX_INTEGER)
 
 
 def yes_does(agent: Agent, *, several: bool, doc_bytes: int, guarded: bool = False) -> str:
     """What a yes to setting up an agent's folders does, and a no, said before the question: the
     change setup also makes in each folder's settings file, which the yes approves (see
     repair_setting), and its removal, which the no approves, included. guarded says some of the
-    folders get home_claude_excludes, and why. doc_bytes is the least a Codex home's
-    project_doc_max_bytes is set to (see codex_doc_bytes)."""
+    folders get claude_code.home_claude_excludes, and why. doc_bytes is the least a Codex home's
+    project_doc_max_bytes is set to (see codex.codex_doc_bytes)."""
     yes, no = console.key("yes"), console.key("no")
     # Adding an agent: see AGENTS_SKILLS. An agent that reads ~/.agents/skills, as Codex
     # does, shares that folder's links with Codex, and its question says so.
@@ -5018,7 +4586,7 @@ def yes_does(agent: Agent, *, several: bool, doc_bytes: int, guarded: bool = Fal
         raises = (
             f", and raises project_doc_max_bytes to {doc_bytes} where it's lower, so "
             f"{agent.name} reads all of your rules"
-            if not codex_config.reads_enough(None, doc_bytes)
+            if not codex.reads_enough(None, doc_bytes)
             else ""
         )
         return (
@@ -5070,13 +4638,6 @@ CODEX_QUESTION = "Set up Codex in every Codex home?"
 
 def folder_list(folders: Sequence[Path]) -> str:
     return ", ".join(str(folder) for folder in folders)
-
-
-def and_list(items: Sequence[str]) -> str:
-    """Items in a sentence: a, a and b, or a, b, and c."""
-    if len(items) < 3:
-        return " and ".join(items)
-    return ", ".join(items[:-1]) + ", and " + items[-1]
 
 
 def large_rules_text(large: Sequence[tuple[str, int]], warn_kib: int) -> str:
@@ -5223,13 +4784,6 @@ def setup_link_target(entry: Path, targets: Sequence[Path]) -> str | None:
     if not any(is_inside(found.target, target) for target in targets):
         return None
     return found.target
-
-
-def mentions_folder(text: str, folders: Sequence[str]) -> bool:
-    """Whether a file's text names one of folders, with either kind of slash, single or doubled,
-    in any case: a rough check for a file that can't be read as a whole."""
-    plain = text.replace("\\\\", "/").replace("\\", "/").casefold()
-    return any(forward(folder).casefold() in plain for folder in folders)
 
 
 def skill_templates() -> list[Path]:

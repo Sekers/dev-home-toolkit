@@ -112,7 +112,7 @@ setup ever sets up another agent that reads `~/.agents/skills`:
   answer.
 
 The code that has to change then carries a comment starting "Adding an agent": search for it,
-starting at `AGENTS` in `internal/shared/settings.py`.
+starting at `AGENTS` in `internal/shared/agents/__init__.py`.
 
 **Options set aside:**
 

@@ -44,6 +44,28 @@ class Plan:
     repeated: list[str] = field(default_factory=list)
 
 
+@dataclass(frozen=True)
+class SettingsChange:
+    """A change one of the agents' settings files needs: what it's for, the file, what the file
+    needs, the plan, what to change by hand where setup can't make it, and what the change does,
+    as the line saying it's made puts it, such as "added dev-home to writable_roots". recommended
+    is the id of each recommended setting it writes, a person's yes, which is saved once the
+    change is."""
+
+    subject: str
+    path: Path
+    need: str
+    plan: Plan
+    how_to: str
+    snippet: str
+    done: str
+    recommended: tuple[str, ...] = ()
+
+
+# What a check of one settings file found: a line to report as it is, or a change it needs.
+SettingsCheck = tuple[str, str] | SettingsChange
+
+
 def read_settings_file(path: Path) -> SettingsFile:
     file = SettingsFile()
     if not path.exists() and not path.is_symlink():

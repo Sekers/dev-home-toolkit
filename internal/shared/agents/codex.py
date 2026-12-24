@@ -1,4 +1,7 @@
-"""Codex's config.toml: whether it lets Codex write to dev-home and read long AGENTS.md files,
+"""Codex's own part of setup: what each Codex home's config.toml needs, what a no to Codex takes
+back out, and a home whose AGENTS.override.md keeps Codex from reading setup's rules file.
+
+In config.toml: whether it lets Codex write to dev-home and read long AGENTS.md files,
 planning the change that does both, and planning the one that takes dev-home back out. Python can
 read TOML but not write it, and a rewrite would lose the person's comments and layout, so each
 change is made as whole-line insertions, edits, and removals by a reader that follows only the
@@ -6,11 +9,30 @@ TOML it needs, and refuses anything else."""
 
 import re
 import tomllib
+from collections.abc import Sequence
 from dataclasses import dataclass, field
 from pathlib import Path
+from typing import TYPE_CHECKING, Any
 
-from .settings_files import Plan, read_settings_file, to_lines
+from ..output import describe
+from ..settings import CODEX_INSTRUCTIONS_MAX, setting_value
+from ..settings_files import (
+    Plan,
+    SettingsChange,
+    SettingsCheck,
+    SettingsFile,
+    read_settings_file,
+    to_lines,
+)
 
+if TYPE_CHECKING:
+    from ..setup import Setup
+
+# The rules file setup writes in each Codex home, the one file Codex reads there.
+RULES_FILE = "AGENTS.md"
+# The file Codex reads in a home in place of AGENTS.md while it has text, which its docs call a
+# temporary override. Setup never changes it, and reports it (decision 0064).
+OVERRIDE = "AGENTS.override.md"
 MULTI_LINE_STRING = re.compile(r"'''|\"\"\"")
 # A string in a masked line, whose insides masked_line has turned to underscores.
 MASKED_STRING = re.compile(r"'[^']*'|\"[^\"]*\"")
@@ -203,7 +225,7 @@ class Insert:
     lines: list[str]
 
 
-def plan(path: Path, writable_root: str, min_doc_bytes: int) -> Plan:
+def plan_change(path: Path, writable_root: str, min_doc_bytes: int) -> Plan:
     """Plans the change that adds writable_root to writable_roots and makes Codex read at least
     min_doc_bytes, raising project_doc_max_bytes, or adding it when Codex's default is less, as
     whole-line insertions and edits, leaving every other line as it was. The new text is read
@@ -632,3 +654,111 @@ def same_apart_from_change(
     if not new_sandbox and "sandbox_workspace_write" not in old:
         del new["sandbox_workspace_write"]
     return old == new
+
+
+def codex_doc_bytes(data: dict[str, Any]) -> int:
+    """The least each Codex home's project_doc_max_bytes is set to, in bytes, from this PC's
+    settings, given as the file's data. Codex joins its global AGENTS.md with the project's
+    AGENTS.md files and stops reading at project_doc_max_bytes, 32 KiB by default. The global
+    file comes first, so the cut would fall on the project's own instructions, without a
+    warning. A size past what config.toml can hold, which can only mean all of it, is that
+    most."""
+    kib = int(setting_value(data, CODEX_INSTRUCTIONS_MAX)[0])
+    return min(kib * 1024, TOML_MAX_INTEGER)
+
+
+def check_settings(run: "Setup", home: Path, content_root: str) -> SettingsCheck:
+    """What a Codex home needs in its config.toml: dev-home in writable_roots, and
+    project_doc_max_bytes big enough."""
+    path = home / "config.toml"
+    try:
+        text = path.read_bytes().decode("utf-8-sig", errors="replace") if path.exists() else ""
+    except OSError as error:
+        return (
+            "PROBLEM",
+            f"{path} could not be read, so its settings were not checked. {error}",
+        )
+    subject = f"Codex config in {home.name}"
+    doc_bytes = run.codex_doc_bytes
+    has_root, has_doc_bytes = configured_parts(text, content_root, doc_bytes)
+    if has_root and has_doc_bytes:
+        return ("OK", f"{subject}: writable_roots and project_doc_max_bytes")
+    doc_done = (
+        f"raised project_doc_max_bytes to {doc_bytes}"
+        if re.search(r"(?m)^\s*project_doc_max_bytes\s*=", text)
+        else f"added project_doc_max_bytes = {doc_bytes}"
+    )
+    done = (
+        doc_done
+        if has_root
+        else "added dev-home to writable_roots"
+        if has_doc_bytes
+        else f"added dev-home to writable_roots, and {doc_done.removeprefix('added ')}"
+    )
+    try:
+        plan = plan_change(path, content_root, doc_bytes)
+    except Exception as error:
+        plan = Plan(SettingsFile(), reason=f"planning the change failed ({describe(error)})")
+    needs = [] if has_root else ["dev-home in writable_roots"]
+    how_to = "Merge this into the file."
+    snippet = f"          [sandbox_workspace_write]\n          writable_roots = ['{content_root}']"
+    # Only to raise what Codex reads: the setting never lowers it.
+    if not has_doc_bytes:
+        needs.append(
+            f"project_doc_max_bytes of at least {doc_bytes} (Codex stops reading AGENTS.md "
+            "files at 32 KiB by default)"
+        )
+        how_to += " project_doc_max_bytes goes above the first [section]."
+        snippet = f"          project_doc_max_bytes = {doc_bytes}\n\n{snippet}"
+    how_to += (
+        " If the file already has [sandbox_workspace_write], add only the writable_roots line "
+        "under it:"
+    )
+    need = ", and ".join(needs)
+    return SettingsChange(subject, path, need, plan, how_to, snippet, done)
+
+
+def changes_to_remove(run: "Setup", home: Path, content_root: str) -> SettingsChange | None:
+    """What a Codex home needs in its config.toml after a no to Codex: dev-home taken back
+    out of writable_roots. project_doc_max_bytes stays, since it gives Codex no access. dev-home
+    in a form setup can't edit gets the plan's reason, as a problem. None when dev-home isn't
+    there, or there's no file to read."""
+    path = home / "config.toml"
+    try:
+        text = path.read_bytes().decode("utf-8-sig", errors="replace")
+    except OSError:
+        return None
+    if not mentions_root(text, content_root):
+        return None
+    try:
+        plan = plan_removal(path, content_root)
+    except Exception as error:
+        plan = Plan(SettingsFile(), reason=f"planning the change failed ({describe(error)})")
+    return SettingsChange(
+        f"Codex config in {home.name}",
+        path,
+        "dev-home taken out of writable_roots, since you said no to Codex",
+        plan,
+        "Take this out of writable_roots, under [sandbox_workspace_write]:",
+        f"          '{content_root}'",
+        "removed dev-home from writable_roots",
+    )
+
+
+def report_overrides(run: "Setup", homes: Sequence[str]) -> None:
+    """A PROBLEM line for each Codex home whose AGENTS.override.md has text, on every run while
+    it does: Codex reads it there in place of setup's AGENTS.md. Setup never changes it."""
+    for home in homes:
+        path = Path(home) / OVERRIDE
+        try:
+            data = path.read_bytes() if path.is_file() else b""
+        except OSError:
+            continue
+        if data.decode("utf-8-sig", errors="replace").strip():
+            run.status(
+                "PROBLEM",
+                f"Codex home {home}: its {OVERRIDE} has text, so Codex reads it instead "
+                f"of setup's {RULES_FILE} there, and loads neither the operating rules "
+                "nor your rules. Codex's docs call it a temporary override: remove it to load "
+                "setup's file again.",
+            )

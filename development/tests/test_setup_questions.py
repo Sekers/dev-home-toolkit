@@ -421,7 +421,7 @@ def test_the_recommended_settings_row_counts_every_answer_by_the_value_the_folde
     recommended = shared_module(box, "recommended_settings")
     settings = shared_module(box, "settings")
     counts = shared_module(box, "configure").recommended_counts
-    group = settings.CLAUDE_CODE.group
+    group = shared_module(box, "agents").CLAUDE_CODE.group
     setting = recommended.for_agent(group)[0]
 
     def offer(answer: Any, recommended_value: bool, pending: bool = False) -> Any:
@@ -464,11 +464,10 @@ def test_the_menu_shows_each_value_that_differs_from_its_answer_in_yellow(
     setup = shared_module(box, "setup")
     configure = shared_module(box, "configure")
     recommended = shared_module(box, "recommended_settings")
-    settings_module = shared_module(box, "settings")
     output = shared_module(box, "output")
     run = setup.Setup(quiet=False, what_if=False)
     settings, _ = run.read_settings()
-    agent = settings_module.CLAUDE_CODE
+    agent = shared_module(box, "agents").CLAUDE_CODE
     settings.folders[agent.setting]["~/.claude-gone"] = True
     setting = recommended.for_agent(agent.group)[0]
     other = recommended.Current("settings.json", "another value")
@@ -1896,7 +1895,7 @@ def test_a_menu_pick_with_nothing_to_ask_says_why_and_returns_none(
     configure = shared_module(box, "configure")
     capsys.readouterr()
     # With no Claude Code folder set up, there are no recommended settings to ask about.
-    settings.folders[shared_module(box, "settings").CLAUDE_CODE.setting] = {}
+    settings.folders[shared_module(box, "agents").CLAUDE_CODE.setting] = {}
     assert configure.change_recommended(run, settings) is None
     # With dev-home.json unreadable, there's no answer to ask about.
     folder = box.root / "unreadable-dev-home"

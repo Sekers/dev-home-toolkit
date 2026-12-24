@@ -34,17 +34,15 @@ from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
 from . import console, rules
+from .agents import AGENTS, CLAUDE_CODE, CODEX, Agent
 from .output import CYAN, GREEN, YELLOW, color, status_line
 from .paths import comparable, forward, is_inside, resolve_home, same_path, unsafe_reason
 from .recommended_settings import DONE, ids_for
 from .requirements import closest
 from .settings import (
     ADD_TO_AGENTS,
-    AGENTS,
     AUTO_UPDATE,
     BY_PATH,
-    CLAUDE_CODE,
-    CODEX,
     CODEX_INSTRUCTIONS_MAX,
     DEV_HOME_SETTINGS,
     FOLDER_SETTINGS,
@@ -60,7 +58,6 @@ from .settings import (
     TOOLKIT_ROOT,
     TYPE_TEXT,
     UNITS,
-    Agent,
     LocalSettings,
     Option,
     Reminder,

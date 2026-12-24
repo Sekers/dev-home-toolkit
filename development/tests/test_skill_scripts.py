@@ -30,7 +30,8 @@ def scripts() -> list[Path]:
 
 
 def shared_modules() -> list[Path]:
-    return sorted(SHARED.glob("*.py"))
+    """The scripts' code in internal/shared/, its subfolders such as agents/ included."""
+    return sorted(SHARED.rglob("*.py"))
 
 
 def skill_scripts() -> list[Path]:

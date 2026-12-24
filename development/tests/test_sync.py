@@ -492,6 +492,23 @@ def test_setup_after_waiting_for_an_update_in_another_sync_runs_fresh_code(
     assert result.has_line(rf"^{re.escape(FRESH_SETUP_LINE)}$"), str(result)
 
 
+def test_a_change_in_a_subfolder_of_the_shared_code_counts_as_changed(box: Sandbox) -> None:
+    # Such as an update to agents/codex.py that another sync installs while this one waits: setup
+    # then runs as a process of its own, as the test above checks for a file in internal/shared/.
+    programs = shared_module(box, "programs")
+    before = programs._shared_file_times()
+    assert before is not None and not any("__pycache__" in path for path in before), before
+    path = box.toolkit / "internal" / "shared" / "agents" / "codex.py"
+    times = path.stat()
+    os.utime(path, ns=(times.st_atime_ns, times.st_mtime_ns + 1_000_000_000))
+    try:
+        after = programs._shared_file_times()
+    finally:
+        os.utime(path, ns=(times.st_atime_ns, times.st_mtime_ns))
+    assert {name for name in after if after[name] != before.get(name)} == {str(path)}
+    assert programs._shared_file_times() == before
+
+
 def test_update_with_nothing_waiting_says_so(box: Sandbox) -> None:
     result = run_python(box, "update.py")
     assert result.code == 0, str(result)

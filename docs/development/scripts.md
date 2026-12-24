@@ -34,8 +34,11 @@ such as `.venv/`, their caches, and the tests' `.test-sandbox/`
   `requirements.py` (what a skill needs to run, and whether this PC meets it); `paths.py` (path
   forms, and how long a path in dev-home may be, by Windows' count); `console.py` (questions at a
   console, which setup asks, and `update.py` run by hand);
+  `agents/` (the table of agents setup sets up, in its `__init__.py`, and each agent's own code, in
+  `claude_code.py` and `codex.py`: [0100: Kind first](decisions/0100-kind-first.md));
   and setup's own parts: `links.py`, `generated.py`, `python_link.py`,
-  `settings_files.py`, `claude_settings.py`, `codex_config.py`, `configure.py`
+  `settings_files.py`, `json_settings.py` (planning a change to a settings file written as JSON,
+  such as Claude Code's), `configure.py`
   (`--configure`'s menu and assignments), `recycle_bin.py` (sending dropped text to the Recycle
   Bin), `rules.py` (reading dev-home's `rules/` and joining it into each agent's rules), and
   `recommended_settings.py` (reading `recommended-settings.json`, beside it, which lists the

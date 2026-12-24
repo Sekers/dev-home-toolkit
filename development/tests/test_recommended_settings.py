@@ -636,7 +636,7 @@ def test_a_sync_reads_claude_json_only_for_a_setting_that_can_wait(
     def no_reads(place: Path) -> Any:
         raise AssertionError(f"read {place}")
 
-    monkeypatch.setattr(code, "read_json_object", no_reads)
+    monkeypatch.setattr(shared_module(box, "json_settings"), "read_json_object", no_reads)
     found = run.recommended_offers(settings)
     assert [offer.setting.id for _, _, offers in found for offer in offers] == [
         "attribution-off",
@@ -684,19 +684,19 @@ def test_a_folder_with_every_recommended_setting_answered_costs_a_sync_no_reads(
     run = shared_module(box, "setup").Setup(quiet=True, what_if=False)
     settings, _ = run.read_settings()
 
-    def no_reads(folder: Path) -> Any:
+    def no_reads(_run: Any, folder: Path, *_: Any) -> Any:
         raise AssertionError(f"read {folder}")
 
-    monkeypatch.setattr(run, "current_values", no_reads)
+    monkeypatch.setattr(shared_module(box, "agents.claude_code"), "current_values", no_reads)
     assert run.recommended_offers(settings) == []
 
 
 def test_a_recommended_settings_plan_sets_each_value_in_its_place_or_last(box: Sandbox) -> None:
-    claude_settings = shared_module(box, "claude_settings")
+    claude_code = shared_module(box, "agents.claude_code")
     path = box.root / "plans" / "settings.json"
     text = '{\n  "attribution": {"commit": ""},\n  "model": "a",\n  "attribution": true\n}\n'
     write_text(path, text)
-    plan = claude_settings.plan(path, [], [], {"attribution": False, "feedbackSurveyRate": 0})
+    plan = claude_code.plan_change(path, [], [], {"attribution": False, "feedbackSurveyRate": 0})
     assert plan.reason is None, plan.reason
     # A key written twice keeps its first place, with the last copy's value replaced.
     assert plan.new_text == (

@@ -20,6 +20,7 @@ from datetime import date
 from pathlib import Path
 from typing import Any
 
+from .agents import AGENTS, Agent
 from .paths import comparable, forward, resolve_home, same_path, true_case
 from .requirements import LISTS, Requirement, advice, closest, parse_list, unknown_field
 
@@ -173,62 +174,12 @@ AUTO_UPDATE = "updates.installAutomatically"
 # each Codex home's project_doc_max_bytes is set to, each in KiB (decision 0065).
 RULES_WARN_ABOVE = "rules.warnAboveKiB"
 CODEX_INSTRUCTIONS_MAX = "codex.instructionsMaxKiB"
-# Each agent's folders setup knows of, an entry for each with its answer, setUp, in the same shape
-# for both agents, such as {"~/.claude": {"setUp": true}}. A folder of an agent with recommended
+# Each agent's folders setup knows of, which setting-definitions.json can't declare, since a
+# folder's name can hold a dot: an entry for each with its answer, setUp, in the same shape for
+# every agent, such as {"~/.claude": {"setUp": true}}. A folder of an agent with recommended
 # settings also holds the answers to them, by each one's id, in RECOMMENDED_ANSWERS, such as
 # {"~/.claude": {"setUp": true, "recommendedSettings": {"attribution-off": true}}} (decision 0032).
-CLAUDE_FOLDERS = "claudeCode.folders"
-CODEX_HOMES = "codex.homes"
 RECOMMENDED_ANSWERS = "recommendedSettings"
-
-
-@dataclass(frozen=True)
-class Agent:
-    """An agent setup sets up in each of its folders, as each agent's docs call one, answered yes in
-    its entry at setting. default is the folder in the profile that the agent makes when it first
-    runs; an extra one is named after it, such as ~/.claude-second, one for each account, and
-    counts only when it holds one of marks, if the agent has any. variable names the folder a
-    session of the agent uses.
-
-    shared says every folder reads the same skills, as every Codex home reads ~/.agents/skills,
-    so every folder's entry holds the same answer: the main folder's (see folder_rank). Only
-    setup's code knows this, so once an agent reads skills per folder, nothing saved changes."""
-
-    name: str
-    folder: str
-    account: str
-    setting: str
-    default: str
-    variable: str
-    marks: tuple[str, ...] = ()
-    shared: bool = False
-
-    @property
-    def group(self) -> str:
-        """The agent's group in local-settings.json, such as claudeCode, which names it in the
-        list of recommended settings too."""
-        return self.setting.split(".")[0]
-
-
-CLAUDE_CODE = Agent(
-    "Claude Code", "folder", "Claude", CLAUDE_FOLDERS, ".claude", "CLAUDE_CONFIG_DIR"
-)
-# A ~/.codex-* folder Codex has used holds its settings or its sign-in.
-CODEX = Agent(
-    "Codex",
-    "home",
-    "Codex",
-    CODEX_HOMES,
-    ".codex",
-    "CODEX_HOME",
-    ("config.toml", "auth.json"),
-    shared=True,
-)
-# Adding an agent: if it reads a skills folder another agent here reads too, such as
-# ~/.agents/skills, see AGENTS_SKILLS in setup.py first.
-AGENTS = (CLAUDE_CODE, CODEX)
-# Each agent's folders, which setting-definitions.json can't declare, since a folder's name can hold
-# a dot.
 FOLDER_SETTINGS = tuple(agent.setting for agent in AGENTS)
 FOLDERS_FOR = {agent.setting: agent for agent in AGENTS}
 

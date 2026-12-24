@@ -3,10 +3,10 @@
 **Built:** yes.
 
 **Decision:** the sync normally runs setup's code with `--quiet` inside the sync's process, as
-it does update's. When `programs.py` loads, it records every Python file's name and modification
-time in `internal/shared/`, then checks them again before setup. Setup runs as a Python process
-of its own when the sync has just installed an update, or when that check finds a change (tests
-check both cases).
+it does update's. When `programs.py` loads, it records the path and modification time of every
+Python and JSON file in `internal/shared/` and its subfolders, then checks them again before setup.
+Setup runs as a Python process of its own when the sync has just installed an update, or when that
+check finds a change (tests check both cases).
 
 The second case covers two overlapping syncs. One can load its modules and wait for the other
 to release dev-home's sync lock. If the first sync installs a dev-home-toolkit update, the waiting

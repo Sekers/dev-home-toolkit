@@ -27,7 +27,12 @@ addopts = ["-n", "auto", "--dist", "loadgroup"]
 # and some of their code inside the test process.
 patch = ["subprocess"]
 branch = true
-include = ["*/shared-skill-scripts/*.py", "*/skills/*/*.py", "*/internal/shared/*.py"]
+include = [
+    "*/shared-skill-scripts/*.py",
+    "*/skills/*/*.py",
+    "*/internal/shared/*.py",
+    "*/internal/shared/*/*.py",
+]
 parallel = true
 # A test process that runs none of the scripts' code itself collects nothing of its own.
 disable_warnings = ["no-data-collected"]

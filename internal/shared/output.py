@@ -2,7 +2,7 @@
 
 import os
 import sys
-from collections.abc import Iterable
+from collections.abc import Iterable, Sequence
 
 # The words a status line can start with. docs/reference/scripts.md and the skills explain them.
 STATES = (
@@ -109,3 +109,10 @@ def describe(error: BaseException) -> str:
 
 def commit_count(count: int) -> str:
     return "1 commit" if count == 1 else f"{count} commits"
+
+
+def and_list(items: Sequence[str]) -> str:
+    """Items in a sentence: a, a and b, or a, b, and c."""
+    if len(items) < 3:
+        return " and ".join(items)
+    return ", ".join(items[:-1]) + ", and " + items[-1]

@@ -3533,10 +3533,10 @@ def test_a_sync_raises_a_smaller_project_doc_max_bytes_and_says_so(box: Sandbox)
 
 def test_codex_never_gets_a_limit_bigger_than_toml_holds(box: Sandbox) -> None:
     # Python reads a bigger number, but Codex wouldn't read its config.toml.
-    setup_module = shared_module(box, "setup")
+    codex = shared_module(box, "agents.codex")
     huge = {"codex": {"instructionsMaxKiB": 10**17}}
-    assert setup_module.codex_doc_bytes(huge) == 2**63 - 1
-    assert setup_module.codex_doc_bytes({}) == 128 * 1024
+    assert codex.codex_doc_bytes(huge) == 2**63 - 1
+    assert codex.codex_doc_bytes({}) == 128 * 1024
 
 
 def test_what_to_add_by_hand_to_a_codex_config_never_lowers_what_codex_reads(
@@ -3576,7 +3576,7 @@ def test_the_settings_definitions_declare_what_setup_needs(box: Sandbox) -> None
     # The folders of each agent, all in one shape, an entry for each with its answer. Only Codex's
     # homes share one answer, which only setup's code knows.
     assert settings.FOLDER_SETTINGS == ("claudeCode.folders", "codex.homes")
-    assert [agent.shared for agent in settings.AGENTS] == [False, True]
+    assert [agent.shared for agent in shared_module(box, "agents").AGENTS] == [False, True]
     for setting in declared.values():
         assert setting.label and setting.help, setting
         assert not setting.has_default or settings.is_valid(setting.type, setting.default), setting
@@ -4717,7 +4717,6 @@ def test_a_skill_file_declares_what_the_skill_needs_and_each_mistake_is_a_proble
 
 def test_the_requirements_checker_applies_each_types_rule(box: Sandbox) -> None:
     requirements = shared_module(box, "requirements")
-    settings = shared_module(box, "settings")
     needs, unmet = requirements.Requirement, requirements.Unmet
     pc = requirements.ThisPC("windows", (3, 13, 2), frozenset({"gh"}))
 
@@ -4769,7 +4768,8 @@ def test_the_requirements_checker_applies_each_types_rule(box: Sandbox) -> None:
     names = requirements.either(["windows", "macos", "linux"], requirements.OS_NAMES)
     assert names == "Windows, macOS, or Linux"
     # Every agent setup sets up has a name a requirement can give it.
-    assert set(requirements.AGENT_NAMES.values()) == {agent.name for agent in settings.AGENTS}
+    agents = shared_module(box, "agents").AGENTS
+    assert set(requirements.AGENT_NAMES.values()) == {agent.name for agent in agents}
 
 
 def test_this_pcs_facts_find_a_program_as_a_shell_does(
@@ -5975,7 +5975,8 @@ ROOT = "C:\\Users\\you\\dev-home"
 
 
 def test_claude_settings_plans_a_new_file_with_both_folders(box: Sandbox) -> None:
-    plan = shared_module(box, "claude_settings").plan(box.root / "plans" / "missing.json", ENTRIES)
+    path = box.root / "plans" / "missing.json"
+    plan = shared_module(box, "agents.claude_code").plan_change(path, ENTRIES)
     assert not plan.reason, plan.reason
     assert json.loads(plan.new_text)["permissions"]["additionalDirectories"] == ENTRIES
 
@@ -5985,7 +5986,7 @@ def test_claude_settings_adds_after_an_existing_entry_and_keeps_crlf(box: Sandbo
     path.parent.mkdir(exist_ok=True)
     text = '{\r\n  "permissions": {\r\n    "additionalDirectories": ["D:\\\\Other"]\r\n  }\r\n}\r\n'
     path.write_bytes(text.encode("utf-8"))
-    plan = shared_module(box, "claude_settings").plan(path, ENTRIES)
+    plan = shared_module(box, "agents.claude_code").plan_change(path, ENTRIES)
     assert not plan.reason, plan.reason
     folders = json.loads(plan.new_text)["permissions"]["additionalDirectories"]
     assert folders == ["D:\\Other", *ENTRIES]
@@ -6007,7 +6008,7 @@ def test_claude_settings_refuses_what_rewriting_would_change(
     path = box.root / "plans" / "numbers.json"
     path.parent.mkdir(exist_ok=True)
     path.write_bytes(text.encode("utf-8"))
-    plan = shared_module(box, "claude_settings").plan(path, ENTRIES)
+    plan = shared_module(box, "agents.claude_code").plan_change(path, ENTRIES)
     assert plan.reason and reason in plan.reason, plan.reason
 
 
@@ -6016,8 +6017,8 @@ def test_claude_settings_keeps_the_last_copy_of_a_key_written_twice(box: Sandbox
     path = box.root / "plans" / "twice.json"
     path.parent.mkdir(exist_ok=True)
     path.write_bytes(b'{"x": 1, "a": {"y": 1, "y": 2}, "x": 2}\n')
-    claude = shared_module(box, "claude_settings")
-    plan = claude.plan(path, ENTRIES)
+    claude = shared_module(box, "agents.claude_code")
+    plan = claude.plan_change(path, ENTRIES)
     assert not plan.reason, plan.reason
     assert plan.repeated == ["a.y", "x"], plan.repeated
     data = json.loads(plan.new_text)
@@ -6028,15 +6029,16 @@ def test_claude_settings_keeps_the_last_copy_of_a_key_written_twice(box: Sandbox
     assert not removal.reason and removal.repeated == ["x"], removal
     assert json.loads(removal.new_text) == {"x": 3, "a": {"y": 2}}, removal.new_text
     # The check that finds them reads past comments, and says when the text isn't JSON at all.
-    assert claude.repeated_keys('{\n  // mine\n  "x": 1,\n  "x": 2\n}\n') == ["x"]
-    assert claude.repeated_keys("") == [] and claude.repeated_keys("{") is None
+    repeated_keys = shared_module(box, "json_settings").repeated_keys
+    assert repeated_keys('{\n  // mine\n  "x": 1,\n  "x": 2\n}\n') == ["x"]
+    assert repeated_keys("") == [] and repeated_keys("{") is None
 
 
 def test_claude_settings_keeps_plain_numbers(box: Sandbox) -> None:
     path = box.root / "plans" / "plain-numbers.json"
     path.parent.mkdir(exist_ok=True)
     path.write_bytes(b'{\n  "rate": 0.5,\n  "count": 12\n}\n')
-    plan = shared_module(box, "claude_settings").plan(path, ENTRIES)
+    plan = shared_module(box, "agents.claude_code").plan_change(path, ENTRIES)
     assert not plan.reason, plan.reason
     assert '"rate": 0.5,' in plan.new_text and '"count": 12,' in plan.new_text
 
@@ -6045,8 +6047,8 @@ def test_claude_settings_refuses_a_file_with_comments(box: Sandbox) -> None:
     path = box.root / "plans" / "comments.json"
     path.parent.mkdir(exist_ok=True)
     path.write_bytes(b'{\n  // a comment\n  "model": "x"\n}\n')
-    claude = shared_module(box, "claude_settings")
-    assert claude.plan(path, ENTRIES).reason
+    claude = shared_module(box, "agents.claude_code")
+    assert claude.plan_change(path, ENTRIES).reason
     # Though the folders it allows can still be read from it.
     assert claude.folders_allowed(path.read_text()) == []
 
@@ -6055,7 +6057,7 @@ def test_codex_config_plans_both_settings_for_an_empty_file(box: Sandbox) -> Non
     path = box.root / "plans" / "empty.toml"
     path.parent.mkdir(exist_ok=True)
     path.write_bytes(b"")
-    plan = shared_module(box, "codex_config").plan(path, ROOT, 65536)
+    plan = shared_module(box, "agents.codex").plan_change(path, ROOT, 65536)
     assert not plan.reason, plan.reason
     assert "writable_roots = ['C:\\Users\\you\\dev-home']" in plan.new_text
     assert "project_doc_max_bytes = 65536" in plan.new_text
@@ -6067,7 +6069,7 @@ def test_codex_config_adds_to_an_existing_writable_roots_list(box: Sandbox) -> N
     path.write_bytes(
         b"model = \"x\"\n\n[sandbox_workspace_write]\nwritable_roots = ['D:\\Other']\n"
     )
-    plan = shared_module(box, "codex_config").plan(path, ROOT, 65536)
+    plan = shared_module(box, "agents.codex").plan_change(path, ROOT, 65536)
     assert not plan.reason, plan.reason
     assert "writable_roots = ['D:\\Other', 'C:\\Users\\you\\dev-home']" in plan.new_text
 
@@ -6085,7 +6087,7 @@ TABLE = "\n\n[sandbox_workspace_write]\nwritable_roots = "
     ids=["a forward-slash path counts", "a longer path starting the same doesn't", "too few bytes"],
 )
 def test_codex_config_is_configured(box: Sandbox, text: str, configured: bool) -> None:
-    assert shared_module(box, "codex_config").is_configured(text, ROOT, 65536) is configured
+    assert shared_module(box, "agents.codex").is_configured(text, ROOT, 65536) is configured
 
 
 @pytest.mark.parametrize(
@@ -6109,11 +6111,11 @@ def test_codex_config_makes_codex_read_at_least_the_limit_and_only_ever_raises_i
     box: Sandbox, text: str, kib: int, after: int | None
 ) -> None:
     # With no project_doc_max_bytes, Codex reads 32 KiB.
-    codex = shared_module(box, "codex_config")
+    codex = shared_module(box, "agents.codex")
     path = box.root / "plans" / "limit.toml"
     path.parent.mkdir(exist_ok=True)
     path.write_text(text, encoding="utf-8")
-    plan = codex.plan(path, ROOT, kib * 1024)
+    plan = codex.plan_change(path, ROOT, kib * 1024)
     assert not plan.reason, plan.reason
     assert tomllib.loads(plan.new_text).get("project_doc_max_bytes") == after, plan.new_text
     assert codex.configured_parts(plan.new_text, ROOT, kib * 1024) == (True, True)
@@ -6136,7 +6138,7 @@ def test_codex_config_refuses_what_it_cant_change_safely(
     path = box.root / "plans" / "refused.toml"
     path.parent.mkdir(exist_ok=True)
     path.write_bytes(text.encode("utf-8"))
-    plan = shared_module(box, "codex_config").plan(path, ROOT, 65536)
+    plan = shared_module(box, "agents.codex").plan_change(path, ROOT, 65536)
     assert plan.reason and reason in plan.reason, plan.reason
 
 
@@ -6153,7 +6155,7 @@ def test_setup_links_the_skills_of_the_list_it_generated_them_from(box: Sandbox)
 
 
 def test_codex_config_keeps_everything_else_as_toml_reads_it(box: Sandbox) -> None:
-    codex = shared_module(box, "codex_config")
+    codex = shared_module(box, "agents.codex")
     old = (
         '# mine\nmodel = "x"\nproject_doc_max_bytes = 1_000\n\n[sandbox_workspace_write]\n'
         "network_access = true\nwritable_roots = [\n  'D:\\Other', # a comment\n]\n"
@@ -6161,7 +6163,7 @@ def test_codex_config_keeps_everything_else_as_toml_reads_it(box: Sandbox) -> No
     path = box.root / "plans" / "kept.toml"
     path.parent.mkdir(exist_ok=True)
     path.write_bytes(old.encode("utf-8"))
-    plan = codex.plan(path, ROOT, 65536)
+    plan = codex.plan_change(path, ROOT, 65536)
     assert not plan.reason, plan.reason
     assert codex.same_apart_from_change(old, plan.new_text, ROOT, 65536)
     # And the check catches a change to anything else.
@@ -6190,7 +6192,7 @@ def test_claude_settings_takes_out_only_the_folders_named(
     path = box.root / "plans" / "remove.json"
     path.parent.mkdir(exist_ok=True)
     path.write_text(json.dumps(before, indent=2) + "\n", encoding="utf-8")
-    plan = shared_module(box, "claude_settings").plan_removal(path, ENTRIES)
+    plan = shared_module(box, "agents.claude_code").plan_removal(path, ENTRIES)
     assert not plan.reason, plan.reason
     assert json.loads(plan.new_text) == after
 
@@ -6210,7 +6212,7 @@ def test_claude_settings_refuses_a_removal_it_cant_make_safely(
     path = box.root / "plans" / "remove-refused.json"
     path.parent.mkdir(exist_ok=True)
     path.write_bytes(text.encode("utf-8"))
-    plan = shared_module(box, "claude_settings").plan_removal(path, ENTRIES)
+    plan = shared_module(box, "agents.claude_code").plan_removal(path, ENTRIES)
     assert plan.reason and reason in plan.reason, plan.reason
 
 
@@ -6244,7 +6246,7 @@ def test_claude_settings_adds_patterns_to_claude_md_excludes(
     path = box.root / "plans" / "excludes.json"
     path.parent.mkdir(exist_ok=True)
     path.write_text(json.dumps(before, indent=2) + "\n", encoding="utf-8")
-    plan = shared_module(box, "claude_settings").plan(path, folders, EXCLUDES)
+    plan = shared_module(box, "agents.claude_code").plan_change(path, folders, EXCLUDES)
     assert not plan.reason, plan.reason
     assert json.loads(plan.new_text) == after
 
@@ -6263,7 +6265,7 @@ def test_claude_settings_refuses_patterns_it_cant_add_safely(
     path = box.root / "plans" / "excludes-refused.json"
     path.parent.mkdir(exist_ok=True)
     path.write_bytes(text.encode("utf-8"))
-    plan = shared_module(box, "claude_settings").plan(path, [], EXCLUDES)
+    plan = shared_module(box, "agents.claude_code").plan_change(path, [], EXCLUDES)
     assert plan.reason and reason in plan.reason, plan.reason
 
 
@@ -6284,7 +6286,7 @@ def test_claude_settings_takes_out_only_the_patterns_named(
     path = box.root / "plans" / "excludes-remove.json"
     path.parent.mkdir(exist_ok=True)
     path.write_text(json.dumps(before, indent=2) + "\n", encoding="utf-8")
-    plan = shared_module(box, "claude_settings").plan_removal(path, [], EXCLUDES)
+    plan = shared_module(box, "agents.claude_code").plan_removal(path, [], EXCLUDES)
     assert not plan.reason, plan.reason
     assert json.loads(plan.new_text) == after
 
@@ -6297,7 +6299,8 @@ def test_claude_settings_takes_out_only_the_patterns_named(
 def test_the_patterns_name_the_profile_folder(box: Sandbox, name: str, written: str) -> None:
     # A backslash doesn't escape those characters on Windows, and ? matches any one character:
     # both tested in Claude Code 2.1.301 (docs/development/research/claude-md-excludes.md).
-    patterns = shared_module(box, "setup").home_claude_excludes(Path("C:/Users") / name)
+    claude = shared_module(box, "agents.claude_code")
+    patterns = claude.home_claude_excludes(Path("C:/Users") / name)
     assert patterns == [f"**/{written}/.claude/CLAUDE.md", f"**/{written}/.claude/rules/**"]
 
 
@@ -6435,7 +6438,7 @@ def test_codex_config_takes_out_only_dev_home(box: Sandbox, before: str, after: 
     path = box.root / "plans" / "remove.toml"
     path.parent.mkdir(exist_ok=True)
     path.write_bytes(before.encode("utf-8"))
-    codex = shared_module(box, "codex_config")
+    codex = shared_module(box, "agents.codex")
     plan = codex.plan_removal(path, ROOT)
     assert not plan.reason, plan.reason
     assert plan.new_text == after
@@ -6471,7 +6474,7 @@ def test_codex_config_refuses_a_removal_it_cant_make_safely(
     path = box.root / "plans" / "remove-refused.toml"
     path.parent.mkdir(exist_ok=True)
     path.write_bytes(text.encode("utf-8"))
-    plan = shared_module(box, "codex_config").plan_removal(path, ROOT)
+    plan = shared_module(box, "agents.codex").plan_removal(path, ROOT)
     assert plan.reason and reason in plan.reason, plan.reason
 
 
@@ -6482,7 +6485,7 @@ def test_codex_config_takes_out_a_root_that_starts_with_a_slash(box: Sandbox) ->
     path.write_bytes(
         b"[sandbox_workspace_write]\nwritable_roots = ['/home/you/dev-home', '/srv/x']\n"
     )
-    plan = shared_module(box, "codex_config").plan_removal(path, "/home/you/dev-home")
+    plan = shared_module(box, "agents.codex").plan_removal(path, "/home/you/dev-home")
     assert not plan.reason, plan.reason
     assert plan.new_text == "[sandbox_workspace_write]\nwritable_roots = ['/srv/x']\n"
 
@@ -6502,14 +6505,14 @@ def test_codex_config_finds_dev_home_in_any_writable_roots(
     box: Sandbox, text: str, mentioned: bool
 ) -> None:
     # So a removal setup can't make is a problem it names, not one it misses.
-    assert shared_module(box, "codex_config").mentions_root(text, ROOT) is mentioned
+    assert shared_module(box, "agents.codex").mentions_root(text, ROOT) is mentioned
 
 
 def test_claude_settings_refuses_half_a_character(box: Sandbox) -> None:
     path = box.root / "plans" / "surrogate.json"
     path.parent.mkdir(exist_ok=True)
     path.write_bytes(b'{"x": "\\ud800"}\n')
-    plan = shared_module(box, "claude_settings").plan(path, ENTRIES)
+    plan = shared_module(box, "agents.claude_code").plan_change(path, ENTRIES)
     assert plan.reason and "unpaired surrogate" in plan.reason, plan.reason
 
 
@@ -6519,7 +6522,7 @@ def test_a_read_only_settings_file_is_never_planned_or_written(box: Sandbox) -> 
     path.write_bytes(b"{}\n")
     path.chmod(stat.S_IREAD)
     try:
-        plan = shared_module(box, "claude_settings").plan(path, ENTRIES)
+        plan = shared_module(box, "agents.claude_code").plan_change(path, ENTRIES)
         with pytest.raises(PermissionError):
             shared_module(box, "settings_files").write_settings_file(
                 path, "[]\n", bom=False, backup=True

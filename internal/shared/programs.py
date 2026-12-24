@@ -16,17 +16,22 @@ SYNC_HOLDS_LOCK = "DEV_HOME_SYNC_HOLDS_LOCK"
 
 
 def _shared_file_times() -> dict[str, int] | None:
-    """Each shared file's modification time, or None when they can't all be read: the Python
-    files, and the data they load with them, such as setting-definitions.json."""
+    """Each shared file's modification time, by its path, or None when they can't all be read: the
+    Python files, those in subfolders such as agents/ included, and the data they load with them,
+    such as setting-definitions.json."""
+    times: dict[str, int] = {}
+    folders = [str(SHARED_ROOT)]
     try:
-        with os.scandir(SHARED_ROOT) as entries:
-            return {
-                entry.name: entry.stat().st_mtime_ns
-                for entry in entries
-                if entry.name.endswith((".py", ".json")) and entry.is_file()
-            }
+        while folders:
+            with os.scandir(folders.pop()) as entries:
+                for entry in entries:
+                    if entry.name.endswith((".py", ".json")) and entry.is_file():
+                        times[entry.path] = entry.stat().st_mtime_ns
+                    elif entry.name != "__pycache__" and entry.is_dir():
+                        folders.append(entry.path)
     except OSError:
         return None
+    return times
 
 
 _LOADED_SHARED_FILE_TIMES = _shared_file_times()

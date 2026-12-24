@@ -379,7 +379,7 @@ Everything beyond getting started is in the `docs/` folder:
 | `templates/per-agent/` | The files setup writes into only one agent's folders, such as Codex's command rules. Filled in on every setup run, straight into each of that agent's folders answered yes. |
 | `templates/dev-home/` | The files dev-home-toolkit owns in each dev-home. A new dev-home starts with them, filled in, apart from `AGENTS.md` and `CLAUDE.md`, which every setup run fills in for that PC. |
 | `internal/` | dev-home-toolkit's own machinery, which nobody runs directly. |
-| `internal/shared/` | The code the scripts load, one file per job: `setup.py`, `sync.py`, and `update.py`, and the modules they share, such as `git.py` and `output.py`. The skills' `prepare.py` loads it too. |
+| `internal/shared/` | The code the scripts load, one file per job: `setup.py`, `sync.py`, and `update.py`, and the modules they share, such as `git.py` and `output.py`. Its `agents/` holds the table of agents and each agent's own code. The skills' `prepare.py` loads it too. |
 | `development/` | Only for changing dev-home-toolkit: the development tools' settings (`pyproject.toml`, `uv.lock`), the tests (`tests/`, run with pytest), and `which_checks.py`, which picks the checks a change needs. People who only use dev-home-toolkit never need it. |
 | `docs/` | Everything this README leaves out (see [Documentation](#documentation)). |
 

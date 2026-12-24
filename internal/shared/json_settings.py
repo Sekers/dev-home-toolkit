@@ -1,19 +1,19 @@
-"""Claude Code's settings.json: which folders it lets Claude Code use, which instruction files its
-sessions skip, and which keys it has more than once, and planning the change that adds dev-home
-and dev-home-toolkit to the first and setup's patterns to the second, or takes them back out.
-Every change keeps only the last copy of a key written more than once, the one Claude Code
-uses."""
+"""An agent's settings file written as JSON, such as Claude Code's settings.json: reading the lists
+in it, and which keys it has more than once, and planning a change that adds entries to its lists
+and sets values, or takes entries back out. The caller says which lists and values, as
+claude_code.py in agents/ does for Claude Code's. Every change keeps only the last copy of a key
+written more than once, the one Claude Code uses."""
 
 import copy
 import json
+from collections.abc import Sequence
 from pathlib import Path
 from typing import Any
 
 from .settings_files import Plan, SettingsFile, read_settings_file
 
-# Where each list setup changes is in the settings.
-FOLDERS = ("permissions", "additionalDirectories")
-EXCLUDES = ("claudeMdExcludes",)
+# A list in the settings, by the keys that lead to it, with entries to add to it or take out.
+ListEntries = tuple[tuple[str, ...], list[str]]
 # A key the settings don't have, as plan keeps each value it replaces.
 ABSENT = object()
 
@@ -50,9 +50,9 @@ def without_comments(text: str) -> str:
 
 
 def listed(text: str, keys: tuple[str, ...]) -> list[str] | None:
-    """The strings in the list at keys, such as FOLDERS, or None when the text isn't JSON even
-    with comments taken out. Comments don't stop this check, though setup won't edit a file
-    that has them. An empty file has none."""
+    """The strings in the list at keys, or None when the text isn't JSON even with comments taken
+    out. Comments don't stop this check, though setup won't edit a file that has them. An empty
+    file has none."""
     if not text.strip():
         return []
     try:
@@ -66,11 +66,6 @@ def listed(text: str, keys: tuple[str, ...]) -> list[str] | None:
     if not isinstance(value, list):
         return []
     return [item for item in value if isinstance(item, str)]
-
-
-def folders_allowed(text: str) -> list[str] | None:
-    """The folders in permissions.additionalDirectories (see listed)."""
-    return listed(text, FOLDERS)
 
 
 class RewrittenError(ValueError):
@@ -182,6 +177,15 @@ def read_file(path: Path) -> SettingsFile:
         return SettingsFile(reason=f"it can't be read ({error.strerror or error})")
 
 
+def read_json_object(path: Path) -> dict[str, Any] | None:
+    """A file's JSON object, or None when it's missing, can't be read, or isn't one."""
+    try:
+        data = json.loads(path.read_text(encoding="utf-8-sig"))
+    except (OSError, ValueError):
+        return None
+    return data if isinstance(data, dict) else None
+
+
 def settings_object(file: SettingsFile) -> tuple[dict[str, Any] | None, str]:
     """The settings in a settings.json, as read (see read_file), as Claude Code reads them, with
     the last copy of a key written more than once, or None with why setup won't rewrite the file
@@ -257,20 +261,17 @@ def value_at(data: dict[str, Any], keys: tuple[str, ...]) -> Any:
 
 def plan(
     path: Path,
-    folders: list[str],
-    excludes: list[str] | None = None,
+    additions: Sequence[ListEntries],
     values: dict[str, Any] | None = None,
     file: SettingsFile | None = None,
 ) -> Plan:
-    """Plans adding folders to permissions.additionalDirectories, and patterns to
-    claudeMdExcludes, and setting each key in values, at the top of the settings, to its value:
-    in its place when it's there, and otherwise last. With none of them, it plans rewriting the
-    file alone, which keeps only the last copy of a key written more than once (see
-    read_object). It plans on file, the file as already read, if given, so a check of what the
-    file had is of what the write replaces. As a check, the new text is parsed again with the
-    additions and values taken back out, and has to match the original exactly, as Claude Code
-    reads it."""
-    additions = [(FOLDERS, folders), (EXCLUDES, excludes or [])]
+    """Plans adding each list's entries in additions, and setting each key in values, at the top
+    of the settings, to its value: in its place when it's there, and otherwise last. With none of
+    them, it plans rewriting the file alone, which keeps only the last copy of a key written more
+    than once (see read_object). It plans on file, the file as already read, if given, so a check
+    of what the file had is of what the write replaces. As a check, the new text is parsed again
+    with the additions and values taken back out, and has to match the original exactly, as
+    Claude Code reads it."""
     values = values or {}
     file = read_settings_file(path) if file is None else file
     result = Plan(file, reason=file.reason)
@@ -348,17 +349,13 @@ def take_list(data: dict[str, Any], keys: tuple[str, ...]) -> list[Any] | None:
     return found
 
 
-def plan_removal(path: Path, folders: list[str], excludes: list[str] | None = None) -> Plan:
-    """Plans taking folders out of permissions.additionalDirectories, and patterns out of
-    claudeMdExcludes, each exactly as written, after a no to the folder whose settings these are,
-    then each list once it's empty, and "permissions" once that's empty, as they were before setup
-    added them. As a check, both versions are read again: each new list has to be the old one
-    without those entries, and everything else has to read the same."""
-    removals = [
-        (keys, entries)
-        for keys, entries in ((FOLDERS, folders), (EXCLUDES, excludes or []))
-        if entries
-    ]
+def plan_removal(path: Path, removals: Sequence[ListEntries]) -> Plan:
+    """Plans taking each list's entries in removals out, each exactly as written, after a no to
+    the folder whose settings these are, then each list once it's empty, and each object a list
+    was in once that's empty, as they were before setup added them. As a check, both versions are
+    read again: each new list has to be the old one without those entries, and everything else has
+    to read the same."""
+    removals = [(keys, entries) for keys, entries in removals if entries]
     file = read_settings_file(path)
     result = Plan(file, reason=file.reason)
     if result.reason:
