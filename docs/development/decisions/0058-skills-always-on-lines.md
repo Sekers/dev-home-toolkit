@@ -53,9 +53,7 @@ the knowledge base, which is true on every PC, so it also says to change them on
 skills: without that line, a fresh agent's read of the built text (2026-10-23) found that, where
 a skill isn't added, it would consider writing into dev-home directly. One complete file keeps the
 rules easy to read whole after
-a change, as AGENTS.md's "Clarity for agents" asks, and the marker is the kind the planned shared
-skill text uses
-([0012: Shared skill text](0012-shared-skill-text.md)).
+a change, as AGENTS.md's "Clarity for agents" asks.
 Measured on 2026-10-16: the rules are 317 words, about 150 general, 50 for `handoff`, and 117 for
 `knowledge`. As built on 2026-10-23, with the general part's lines about the two skills reworded
 to name neither: 313 words before, and 343 with both blocks, 219 with `handoff`'s alone, and 194
