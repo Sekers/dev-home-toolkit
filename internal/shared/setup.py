@@ -26,7 +26,7 @@ A run goes in this order, so the questions come first and the work after:
    of dev-home are in active use. Each is asked whenever its answer isn't saved yet, not only on
    the first run. A no is saved too, so it's asked about once. Every run, quiet ones included,
    also gives each Codex home the main home's answer, saying so.
-3. At a console, the settings menu that --configure shows, so any setting can be changed.
+3. At a console, the settings menu, so any setting can be changed.
 4. The change to confirm to dev-home.json. Then each hand edit to dev-home's AGENTS.md or
    CLAUDE.md that the Recycle Bin can't take, shown, with whether to delete it for good. Then the
    lines setup didn't write in each agent's rules file, and each file waiting in this PC's
@@ -341,12 +341,12 @@ FAILED_PYTHONS = GENERATED_ROOT / "failed-pythons.json"
 FOLDER_NOTE = (
     "Setup writes everything in this folder: the files from templates/skills/ and\n"
     "templates/shared-skill-scripts/, with this PC's paths filled in; last-written/, a copy of\n"
-    "the rules file it last wrote in each agent's folder, and of dev-home's AGENTS.md and\n"
-    "CLAUDE.md; skill-states.json, what it decided for each skill on this PC; while there are\n"
-    "any, failed-pythons.json, the Pythons that didn't run when setup checked them; and\n"
-    "new-dev-home.lock, the file it locks while it clones or creates dev-home. Don't edit it:\n"
-    "the next setup run rewrites it. Python writes the __pycache__ folders when the scripts run,\n"
-    "to start them faster, and setup leaves those alone.\n"
+    "the rules file it last wrote in each agent's folder, of Codex's command rules in each Codex\n"
+    "home, and of dev-home's AGENTS.md and CLAUDE.md; skill-states.json, what it decided for each\n"
+    "skill on this PC; while there are any, failed-pythons.json, the Pythons that didn't run when\n"
+    "setup checked them; and new-dev-home.lock, the file it locks while it clones or creates\n"
+    "dev-home. Don't edit it: the next setup run rewrites it. Python writes the __pycache__\n"
+    "folders when the scripts run, to start them faster, and setup leaves those alone.\n"
 )
 OPERATING_TEMPLATE = TOOLKIT_ROOT / "templates" / "operating-rules" / "operating-rules.md"
 # The rules file setup writes in each Claude Code folder's rules/, which Claude Code loads with

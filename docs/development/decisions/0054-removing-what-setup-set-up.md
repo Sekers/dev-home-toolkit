@@ -1,7 +1,7 @@
 # 0054: Removing what setup set up
 
-**Built:** yes, except: the change of 2026-10-18: a no still removes the two `dev-home-` links in
-`rules\`, since setup writes no rules file yet.
+**Built:** yes, except: the line about a rules file setup removes doesn't say yet that the end
+user's rules are still in dev-home.
 
 **Decision:** once a Claude Code folder, or Codex, is answered no, every run of setup, quiet ones
 included, removes what setup set up there, and lists each removal as it goes:
@@ -21,7 +21,7 @@ included, removes what setup set up there, and lists each removal as it goes:
 
 ```text
 REMOVED   Link in a folder you said no to: C:\Users\you\.claude-second\skills\handoff
-REMOVED   Rules file in a Codex home you said no to: C:\Users\you\.codex\AGENTS.md
+REMOVED   Rules file in a folder you said no to: C:\Users\you\.codex\AGENTS.md
 REMOVED   Link for Codex, which you said no to: C:\Users\you\.agents\skills\handoff
 SET       Claude Code settings in .claude-second: removed dev-home and dev-home-toolkit from permissions.additionalDirectories in C:\Users\you\.claude-second\settings.json. Backup of the old file: C:\Users\you\.claude-second\settings.json.bak-YYYYMMDD-HHMMSS
 SET       Codex config in .codex: removed dev-home from writable_roots in C:\Users\you\.codex\config.toml. Backup of the old file: C:\Users\you\.codex\config.toml.bak-YYYYMMDD-HHMMSS

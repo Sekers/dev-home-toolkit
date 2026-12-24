@@ -40,8 +40,8 @@ setup.py, and sync.py) lives in my clone of dev-home-toolkit, at `{{TOOLKIT_DIR}
 - Frontmatter uses the standard fields, `name`, `description`, and `allowed-tools`, plus a field
   an agent documents for its own use where a skill needs it and no other agent reads that field
   differently. For a skill I only start myself, do as
-  `{{TOOLKIT_DIR}}/templates/skills/think-it-through` does, for both agents. The name matches the
-  folder name.
+  `{{TOOLKIT_DIR}}/templates/skills/think-it-through` does, for Claude Code and Codex. The name
+  matches the folder name.
 - After adding, renaming, or removing one, run
   `{{PYTHON}} -I {{TOOLKIT_DIR}}/setup.py --quiet`.
 - When renaming one, add its old name to `formerNames` in its `dev-home-skill.json` before

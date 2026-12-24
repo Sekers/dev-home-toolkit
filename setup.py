@@ -1,6 +1,6 @@
-"""Sets up dev-home-toolkit on this PC: finds or creates your dev-home, fills in the skills and
-operating rules with this PC's paths, links them into Claude Code and Codex, and checks the
-settings they need. Run it with Python 3.12 or later, such as:
+"""Sets up dev-home-toolkit on this PC: finds or creates your dev-home, fills in the skills with
+this PC's paths and links them into Claude Code and Codex, writes each agent's always-on rules,
+and checks the settings they need. Run it with Python 3.12 or later, such as:
 
     py C:/Users/you/dev-home-toolkit/setup.py
 
