@@ -304,6 +304,40 @@ def test_leaves_out_links_after_see_also_in_their_item(box: Sandbox) -> None:
     assert found == [url + n for n in ("1", "4", "5", "2", "3", "6", "8", "7")], found
 
 
+def test_a_see_also_split_across_two_lines_counts_only_within_its_item(box: Sandbox) -> None:
+    module = load(box)
+    url = "https://github.com/you/tool/issues/"
+    text = (
+        f"- Waiting on {url}1, a bug in how long names wrap. See\n"
+        f"  also: {url}2\n"
+        f"  and {url}3, on the item's next line.\n"
+        f"- The next item: {url}4. See\n"
+        f"- also: {url}5, in an item of its own\n"
+        "\n"
+        f"A paragraph on {url}6. See\n"
+        "\n"
+        f"also: {url}7, in a paragraph of its own\n"
+    )
+    found = [issue.url for issue in module.issue_links(text)]
+    assert found == [url + n for n in ("1", "4", "5", "6", "7")], found
+
+
+def test_a_line_that_starts_with_an_issue_number_stays_in_its_item(box: Sandbox) -> None:
+    # A heading has a space after its # signs, or nothing at all.
+    module = load(box)
+    url = "https://github.com/you/tool/issues/"
+    text = (
+        f"- Waiting on {url}1. See also: the first report,\n"
+        f"  #2 ({url}2)\n"
+        f"### A heading: {url}3. See also:\n"
+        f"#4 ({url}4)\n"
+        "##\n"
+        f"Under an empty heading: {url}5\n"
+    )
+    found = [issue.url for issue in module.issue_links(text)]
+    assert found == [url + n for n in ("1", "3", "5")], found
+
+
 def test_checks_the_further_files_beside_the_handoff_after_it(
     box: Sandbox,
     project: Path,

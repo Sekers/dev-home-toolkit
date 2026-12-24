@@ -66,11 +66,13 @@ ISSUE_LINK = re.compile(
     r"https://github\.com/([A-Za-z0-9_.-]+)/([A-Za-z0-9_.-]+)/issues/([1-9][0-9]{0,8})(?![0-9])"
 )
 # Links after "See also:" are kept for what those issues hold, until the end of the item: the
-# next line that starts an item, a heading, or a new paragraph. Only that exact text counts: a
-# missed match only means a link is checked as usual, while a match in ordinary wording would
-# leave a tracked link unchecked without a word.
-SEE_ALSO = re.compile(r"See also:")
-ITEM_START = re.compile(r"^\s*(?:[-*+]\s|\d+[.)]\s|#|$)")
+# next line that starts an item, a heading, or a new paragraph. Only that exact text counts, on
+# one line or wrapped onto the next: a missed match only means a link is checked as usual, while a
+# match in ordinary wording would leave a tracked link unchecked without a word.
+SEE_ALSO = re.compile(r"See\s+also:")
+# A heading's # signs have a space after them, or nothing, so a line that starts with an issue
+# number, such as #12, isn't one.
+ITEM_START = re.compile(r"^\s*(?:[-*+]\s|\d+[.)]\s|#{1,6}(?:\s|$)|$)")
 # What gh exits with when it isn't signed in.
 GH_SIGNED_OUT = 4
 GH_TIMEOUT_SECONDS = 60
@@ -164,24 +166,30 @@ def handoff_text(handoff: Path) -> str:
     return "\n\n".join(texts)
 
 
+def split_items(text: str) -> list[str]:
+    """The text cut before each line that starts an item, a heading, or a new paragraph, so an
+    item that runs over several lines is one piece."""
+    pieces: list[list[str]] = [[]]
+    for line in text.splitlines():
+        if ITEM_START.match(line):
+            pieces.append([])
+        pieces[-1].append(line)
+    return ["\n".join(lines) for lines in pieces]
+
+
 def issue_links(text: str) -> list[Issue]:
     """Each issue the text links to, once, in the order they first come, leaving out links after
     "See also:" in their item. GitHub's names ignore case, so two links that differ only in case
     are one issue."""
     issues: dict[tuple[str, str, int], Issue] = {}
-    see_also = False
-    for line in text.splitlines():
-        if ITEM_START.match(line):
-            see_also = False
-        marker = SEE_ALSO.search(line)
-        for match in ISSUE_LINK.finditer(line):
-            if see_also or (marker is not None and match.start() > marker.start()):
-                continue
+    for item in split_items(text):
+        marker = SEE_ALSO.search(item)
+        tracked = item if marker is None else item[: marker.start()]
+        for match in ISSUE_LINK.finditer(tracked):
             owner, repo, number = match.group(1), match.group(2), int(match.group(3))
             key = (owner.lower(), repo.lower(), number)
             if key not in issues:
                 issues[key] = Issue(match.group(0), owner, repo, number)
-        see_also = see_also or marker is not None
     return list(issues.values())
 
 
