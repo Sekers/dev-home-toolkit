@@ -20,13 +20,15 @@ from collections.abc import Callable, Collection, Iterable, Sequence
 from dataclasses import dataclass
 from pathlib import Path
 
+from .agents import AGENTS
+
 if sys.platform == "win32":
     import winreg
 
 # The operating systems and agents a requirement can name, each by the name a skill's file uses,
 # with the name people know it by.
 OS_NAMES = {"windows": "Windows", "macos": "macOS", "linux": "Linux"}
-AGENT_NAMES = {"claude-code": "Claude Code", "codex": "Codex"}
+AGENT_NAMES = {agent.id: agent.name for agent in AGENTS}
 # The lists a dev-home-skill.json declares requirements in, each with the types it takes. A type
 # under the other list is one that list doesn't know.
 SUPPORTED_ON = "supportedOn"

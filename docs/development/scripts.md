@@ -35,7 +35,8 @@ such as `.venv/`, their caches, and the tests' `.test-sandbox/`
   forms, and how long a path in dev-home may be, by Windows' count); `console.py` (questions at a
   console, which setup asks, and `update.py` run by hand);
   `agents/` (the table of agents setup sets up, in its `__init__.py`, and each agent's own code, in
-  `claude_code.py` and `codex.py`: [0100: Kind first](decisions/0100-kind-first.md));
+  `claude_code.py` and `codex.py`; `setup.py` and `configure.py` go through the table and name no
+  agent, as a test checks: [0100: Kind first](decisions/0100-kind-first.md));
   and setup's own parts: `links.py`, `generated.py`, `python_link.py`,
   `settings_files.py`, `json_settings.py` (planning a change to a settings file written as JSON,
   such as Claude Code's), `configure.py`

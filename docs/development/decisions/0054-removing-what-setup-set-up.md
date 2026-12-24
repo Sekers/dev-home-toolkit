@@ -59,7 +59,8 @@ SET       Codex config in .codex: removed dev-home from writable_roots in C:\Use
   to take out by hand: one with comments, a form of `writable_roots` setup doesn't edit, such as
   a dotted key, and a `settings.json` that isn't JSON at all but names either folder.
 
-Changed on 2026-10-18, 2026-10-19, and by the developer on 2026-11-18 (Codex's command rules).
+Changed on 2026-10-18, 2026-10-19, and by the developer on 2026-11-18 (Codex's command rules) and
+2026-12-24 (code for agents that share a skills folder).
 
 **Why:**
 
@@ -105,14 +106,15 @@ agents up, so they had the skills only because those folders were set up for Cla
 setup ever sets up another agent that reads `~/.agents/skills`:
 
 - Setup links the skills there while any agent that reads it is answered yes, and removes its
-  links only once every one of them is answered no.
+  links only once every one of them is answered no. One on this PC with no answer yet keeps them.
 - A no to one of them can't hide the skills from it while another is answered yes. Only that
   agent's own switch for skills could, if it has one: a decision to make then.
 - Its question says that it shares the folder, as Codex's says that every Codex home shares one
   answer.
 
-The code that has to change then carries a comment starting "Adding an agent": search for it,
-starting at `AGENTS` in `internal/shared/agents/__init__.py`.
+Setup does the first already, for any agent in the table of agents
+([0100: Kind first](0100-kind-first.md)), and the tests check it with a made-up one. The other two
+are for whoever adds the agent, whose module holds its question.
 
 **Options set aside:**
 
@@ -129,8 +131,10 @@ starting at `AGENTS` in `internal/shared/agents/__init__.py`.
   a no given in chat would leave the access until the next run by hand, a no to the removal would
   be asked again on every run unless it was saved, and it would bring back the prompt that
   decision took away for these same entries.
-- Code for several agents sharing a folder, written now: of the agents setup sets up, only Codex
-  reads `~/.agents/skills`, so the rule is the same today, and the comments mark where it changes.
+- Waiting to write the code for several agents sharing a folder until one is added, with comments
+  marking where it changes (chosen on 2026-10-16, replaced on 2026-12-24): since decision 0100,
+  setup does the same for every agent in its table, so the rule comes with that code, and adding
+  an agent changes none of it.
 
 **Look again if:** setup sets up another agent that reads `~/.agents/skills`, Claude Code starts
 reading it, or Codex gets a skills folder for each home that isn't deprecated.

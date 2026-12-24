@@ -14,6 +14,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
+from .. import console
 from ..output import describe
 from ..settings import CODEX_INSTRUCTIONS_MAX, setting_value
 from ..settings_files import (
@@ -24,12 +25,16 @@ from ..settings_files import (
     read_settings_file,
     to_lines,
 )
+from . import CODEX
 
 if TYPE_CHECKING:
     from ..setup import Setup
 
 # The rules file setup writes in each Codex home, the one file Codex reads there.
 RULES_FILE = "AGENTS.md"
+SETTINGS_FILE = "config.toml"
+# Codex reads its command rules only when it starts.
+LOAD_ADVICE = "Restart Codex to load the change."
 # The file Codex reads in a home in place of AGENTS.md while it has text, which its docs call a
 # temporary override. Setup never changes it, and reports it (decision 0064).
 OVERRIDE = "AGENTS.override.md"
@@ -656,6 +661,29 @@ def same_apart_from_change(
     return old == new
 
 
+def yes_does(run: "Setup", _homes: Sequence[Path]) -> str:
+    """What a yes to setting up Codex does in every Codex home, and a no (see AgentCode)."""
+    yes, no = console.key("yes"), console.key("no")
+    agent = CODEX
+    doc_bytes = codex_doc_bytes(run.settings_data)
+    raises = (
+        f", and raises project_doc_max_bytes to {doc_bytes} where it's lower, so "
+        f"{agent.name} reads all of your rules"
+        if not reads_enough(None, doc_bytes)
+        else ""
+    )
+    return (
+        f"Every {agent.name} {agent.folder} reads the same skills, so they share one answer. A "
+        f"{yes} sets up dev-home's skills and rules in each {agent.folder}. In each "
+        f"{agent.folder}'s config.toml, it also adds your dev-home folder to writable_roots, "
+        f"so {agent.name} can write there from any project{raises}. It also writes "
+        f"rules/dev-home-toolkit.rules in each {agent.name} {agent.folder}, so {agent.name} "
+        "runs dev-home-toolkit's own commands, such as its syncs, outside its sandbox, where "
+        f"your GitHub sign-in works. A {no} removes all of that but project_doc_max_bytes, if "
+        "it's there. Setup backs up each file first."
+    )
+
+
 def codex_doc_bytes(data: dict[str, Any]) -> int:
     """The least each Codex home's project_doc_max_bytes is set to, in bytes, from this PC's
     settings, given as the file's data. Codex joins its global AGENTS.md with the project's
@@ -679,7 +707,7 @@ def check_settings(run: "Setup", home: Path, content_root: str) -> SettingsCheck
             f"{path} could not be read, so its settings were not checked. {error}",
         )
     subject = f"Codex config in {home.name}"
-    doc_bytes = run.codex_doc_bytes
+    doc_bytes = codex_doc_bytes(run.settings_data)
     has_root, has_doc_bytes = configured_parts(text, content_root, doc_bytes)
     if has_root and has_doc_bytes:
         return ("OK", f"{subject}: writable_roots and project_doc_max_bytes")
@@ -745,20 +773,19 @@ def changes_to_remove(run: "Setup", home: Path, content_root: str) -> SettingsCh
     )
 
 
-def report_overrides(run: "Setup", homes: Sequence[str]) -> None:
-    """A PROBLEM line for each Codex home whose AGENTS.override.md has text, on every run while
-    it does: Codex reads it there in place of setup's AGENTS.md. Setup never changes it."""
-    for home in homes:
-        path = Path(home) / OVERRIDE
-        try:
-            data = path.read_bytes() if path.is_file() else b""
-        except OSError:
-            continue
-        if data.decode("utf-8-sig", errors="replace").strip():
-            run.status(
-                "PROBLEM",
-                f"Codex home {home}: its {OVERRIDE} has text, so Codex reads it instead "
-                f"of setup's {RULES_FILE} there, and loads neither the operating rules "
-                "nor your rules. Codex's docs call it a temporary override: remove it to load "
-                "setup's file again.",
-            )
+def rules_problem(home: Path) -> str:
+    """Why Codex doesn't read setup's AGENTS.md in a Codex home: its AGENTS.override.md has text,
+    which Codex reads in its place, said on every run while it does. Setup never changes that
+    file."""
+    path = home / OVERRIDE
+    try:
+        data = path.read_bytes() if path.is_file() else b""
+    except OSError:
+        return ""
+    if not data.decode("utf-8-sig", errors="replace").strip():
+        return ""
+    return (
+        f"Codex home {home}: its {OVERRIDE} has text, so Codex reads it instead of setup's "
+        f"{RULES_FILE} there, and loads neither the operating rules nor your rules. Codex's docs "
+        "call it a temporary override: remove it to load setup's file again."
+    )

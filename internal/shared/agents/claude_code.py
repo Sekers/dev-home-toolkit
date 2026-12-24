@@ -6,11 +6,12 @@ from collections.abc import Collection, Sequence
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
-from .. import json_settings
+from .. import console, json_settings
 from ..output import and_list, describe
 from ..paths import comparable, forward, real_path, resolve_home, same_path
 from ..recommended_settings import Current, for_agent, keys_for
 from ..recommended_settings import shown as json_text
+from ..settings import TOOLKIT_ROOT
 from ..settings_files import Plan, SettingsChange, SettingsCheck, SettingsFile
 from . import CLAUDE_CODE
 
@@ -19,16 +20,68 @@ if TYPE_CHECKING:
 
 # The rules file setup writes in each Claude Code folder's rules/, which Claude Code loads with
 # every other .md file there.
-RULES_FILE = "dev-home-rules.md"
+RULES_FILE = "rules/dev-home-rules.md"
+SETTINGS_FILE = "settings.json"
+LOAD_ADVICE = ""
+CHANGED_IN = "Claude Code's /config"
 # Where each list setup changes is in the settings.
 FOLDERS = ("permissions", "additionalDirectories")
 EXCLUDES = ("claudeMdExcludes",)
 # What each folder Claude Code's settings.json gets in additionalDirectories is called, in the
-# order settings_checks lists them.
+# order wanted_folders lists them.
 ALLOWED_NAMES = ("dev-home", "dev-home-toolkit")
 # Characters a claudeMdExcludes pattern reads as more than themselves. A backslash doesn't escape
 # them on Windows, so home_claude_excludes writes ? for each, which matches any one character.
 GLOB_SPECIAL = "*?[]{}()!@+\\"
+
+
+def yes_does(run: "Setup", folders: Sequence[Path]) -> str:
+    """What a yes to setting up these Claude Code folders does, and a no (see AgentCode), with
+    why some of them get home_claude_excludes, when any does."""
+    yes, no = console.key("yes"), console.key("no")
+    agent = CLAUDE_CODE
+    where, settings_file, backup, adds, whose = (
+        (
+            "in each",
+            f"each {agent.folder}'s settings.json",
+            "each file",
+            f"In each {agent.folder} other than .claude, it also adds two patterns to "
+            "claudeMdExcludes.",
+            "that",
+        )
+        if len(folders) > 1
+        else (
+            "there",
+            "its settings.json",
+            "the file",
+            "It also adds two patterns to claudeMdExcludes there.",
+            "this",
+        )
+    )
+    guard = (
+        f" {adds} {agent.name} loads the CLAUDE.md and rules in .claude, the default account's "
+        "folder, into a session started anywhere under your user folder, as if they were the "
+        f"project's own instructions, and the patterns keep them out of {whose} {agent.folder}'s "
+        "sessions."
+        if any(guarded(run, folder) for folder in folders)
+        else ""
+    )
+    return (
+        f"A {yes} sets up dev-home's skills and rules {where}. It also adds your dev-home and "
+        f"dev-home-toolkit folders to permissions.additionalDirectories in {settings_file}, so "
+        f"{agent.name} can use them from any project.{guard} A {no} removes all of that, if it's "
+        f"there. Setup backs up {backup} first."
+    )
+
+
+def rules_problem(folder: Path) -> str:
+    """Always "": Claude Code loads every .md file in a folder's rules/."""
+    return ""
+
+
+def wanted_folders(content_root: str) -> list[str]:
+    """The folders a folder set up needs in permissions.additionalDirectories."""
+    return [content_root, comparable(TOOLKIT_ROOT)]
 
 
 def folders_allowed(text: str) -> list[str] | None:
@@ -111,7 +164,7 @@ def guarded(run: "Setup", claude_dir: Path) -> bool:
     ) != real_path(default / "settings.json")
 
 
-def check_settings(run: "Setup", claude_dir: Path, wanted_dirs: list[str]) -> SettingsCheck:
+def check_settings(run: "Setup", claude_dir: Path, content_root: str) -> SettingsCheck:
     """What a Claude Code folder set up needs in its settings.json: dev-home and
     dev-home-toolkit in permissions.additionalDirectories; in a folder other than ~/.claude,
     the patterns in claudeMdExcludes that keep ~/.claude's instructions out of its sessions
@@ -122,12 +175,14 @@ def check_settings(run: "Setup", claude_dir: Path, wanted_dirs: list[str]) -> Se
     changed since is left out, with a NEW line saying so, and its offer comes back."""
     claude_name = claude_dir.name
     path = claude_dir / "settings.json"
+    wanted_dirs = wanted_folders(content_root)
     wanted_excludes = home_claude_excludes(run.home) if guarded(run, claude_dir) else []
     file = json_settings.read_file(path) if run.yeses_in(claude_dir) else None
-    values, ids, already, left, reason = run.recommended_to_write(claude_dir, file)
-    run.recommended_already += [(claude_dir, setting_id) for setting_id in already]
+    values, ids, already, left, reason = run.recommended_to_write(CLAUDE_CODE, claude_dir, file)
+    run.recommended_already += [(CLAUDE_CODE, claude_dir, setting_id) for setting_id in already]
     one = len(left) == 1
     run.leave_out(
+        CLAUDE_CODE,
         claude_dir,
         left,
         f"setup won't change the file now: {reason}"
@@ -234,9 +289,7 @@ def check_settings(run: "Setup", claude_dir: Path, wanted_dirs: list[str]) -> Se
     )
 
 
-def changes_to_remove(
-    run: "Setup", claude_dir: Path, wanted_dirs: list[str]
-) -> SettingsCheck | None:
+def changes_to_remove(run: "Setup", claude_dir: Path, content_root: str) -> SettingsCheck | None:
     """What a Claude Code folder answered no needs in its settings.json: dev-home and
     dev-home-toolkit taken back out of permissions.additionalDirectories, written however they
     are, such as with ~, and setup's patterns out of claudeMdExcludes. A problem when the file
@@ -246,6 +299,7 @@ def changes_to_remove(
         text = path.read_bytes().decode("utf-8-sig", errors="replace")
     except OSError:
         return None
+    wanted_dirs = wanted_folders(content_root)
     patterns = home_claude_excludes(run.home) if guarded(run, claude_dir) else []
     folders = folders_allowed(text)
     if folders is None:

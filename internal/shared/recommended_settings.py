@@ -20,12 +20,14 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
+from .agents import AGENTS, Agent
 from .settings import SUMMARY_LIMIT
 
 CATALOG_PATH = Path(__file__).parent / "recommended-settings.json"
 ENTRY_FIELDS = ("summary",)
-# Each agent that can have a recommended setting, by its group in local-settings.json.
-AGENT_GROUPS = ("claudeCode",)
+# Each agent that can have a recommended setting, by its group in local-settings.json. One that has
+# any needs what RecommendedCode in agents/__init__.py lists in its module.
+AGENT_GROUPS = tuple(agent.group for agent in AGENTS)
 AGENT_FIELDS = (
     "key",
     "value",
@@ -298,6 +300,11 @@ def for_agent(group: str) -> list[RecommendedSetting]:
 def ids_for(group: str) -> list[str]:
     """The id of every recommended setting an agent has, by the agent's group."""
     return [entry.id for entry in for_agent(group)]
+
+
+def agents_with() -> list[Agent]:
+    """Each agent that has a recommended setting, in the order of AGENTS."""
+    return [agent for agent in AGENTS if for_agent(agent.group)]
 
 
 @dataclass(frozen=True)

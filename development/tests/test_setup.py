@@ -5055,7 +5055,11 @@ def test_a_skills_folder_shared_through_a_junction_is_one_folder_both_tools_read
     make_junction(claude / "skills", home / ".agents" / "skills")
     run = setup_module.Setup(quiet=True, what_if=True)
     run.home = home
-    agent_folders = setup_module.AgentFolders([str(claude)], [str(home / ".codex")], [], [])
+    agents = shared_module(box, "agents")
+    agent_folders = [
+        setup_module.AgentFolders(agents.CLAUDE_CODE, [str(claude)], []),
+        setup_module.AgentFolders(agents.CODEX, [str(home / ".codex")], []),
+    ]
     only = (requirements.Requirement("agent", ("claude-code",)),)
     claude_only = settings.Skill("claude-only", own=True, requires=only)
     plain = settings.SkillDeclarations(skills={"plain": settings.Skill("plain", own=True)})

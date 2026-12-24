@@ -220,7 +220,7 @@ from . import (
     requirements,
     rules,
 )
-from .agents import CLAUDE_CODE, CODEX, Agent, claude_code, codex
+from .agents import AGENTS, Agent, code_for, recommended_code_for
 from .computer import computer_name
 from .git import run_git, with_pc_name
 from .links import (
@@ -247,6 +247,7 @@ from .recommended_settings import (
     OLDER,
     Current,
     RecommendedSetting,
+    agents_with,
     for_agent,
     offer_text,
     state_of,
@@ -351,15 +352,10 @@ OPERATING_TEMPLATE = TOOLKIT_ROOT / "templates" / "operating-rules" / "operating
 # at in each of that agent's folders, such as rules/dev-home-toolkit.rules in each Codex home
 # (decision 0094, "Pre-approved commands").
 PER_AGENT_TEMPLATES = TOOLKIT_ROOT / "templates" / "per-agent"
-# What the line saying setup wrote or removed such a file adds, for an agent that reads it only
-# when it starts.
-LOAD_ADVICE = {"codex": "Restart Codex to load the change."}
 # What the note of each file setup moves into rules/ from an agent's rules file says it holds
 # (decision 0066).
 MOVED_WHOLE = "The whole file, as it was before setup wrote its own there."
 MOVED_LINES = "Lines setup didn't write in that file, under the headings they were under there."
-# Each agent setup sets up, by the name a skill's supportedOn gives it, such as claude-code.
-REQUIRES_NAMES = {shown: name for name, shown in requirements.AGENT_NAMES.items()}
 # The files dev-home-toolkit owns in a dev-home that a new one starts with, filled in with this
 # PC's paths (decision 0070, "Who owns each file in dev-home").
 DEV_HOME_TEMPLATES = TOOLKIT_ROOT / "templates" / "dev-home"
@@ -384,15 +380,6 @@ NEW_DEV_HOME_LOCK = GENERATED_ROOT / "new-dev-home.lock"
 # after a clone writes it, so setup tries this many times, this many seconds apart.
 MOVE_TRIES = 10
 MOVE_WAIT_SECONDS = 0.2
-# The skills folder every Codex home reads, in the profile folder. Of the agents setup sets up, only
-# Codex reads it, so setup links the skills here for a yes to Codex, and removes its links here
-# for a no.
-# Adding an agent: other agents read this folder too, such as GitHub Copilot, Gemini CLI,
-# and Cursor (their docs, read 2026-10-16). If setup ever sets up one of them, a no to Codex alone
-# must no longer remove these links: setup links here while any agent that reads the folder is
-# answered yes, and removes its links only once every one of them is answered no. See
-# docs/development/decisions/0054-removing-what-setup-set-up.md.
-AGENTS_SKILLS = Path(".agents") / "skills"
 
 
 class CannotGoOnError(Exception):
@@ -431,9 +418,9 @@ class SkillPlan:
 
 @dataclass(frozen=True)
 class SkillsFolder:
-    """A skills folder setup links skills into, and its readers: each Claude Code folder or Codex
-    home whose agent loads skills from it, as the agent's name in a skill's supportedOn and that
-    folder's full path."""
+    """A skills folder setup links skills into, and its readers: each of the agents' folders whose
+    agent loads skills from it, such as a Codex home, as the agent's id and that folder's full
+    path."""
 
     path: Path
     readers: tuple[tuple[str, str], ...]
@@ -446,13 +433,12 @@ class SkillsFolder:
 
 @dataclass(frozen=True)
 class AgentFolders:
-    """Where setup sets up each agent, by full path: each Claude Code folder and Codex home answered
-    yes. And where it removes what it set up: each one answered no."""
+    """Where setup sets up one agent, by full path: each of its folders answered yes. And where it
+    removes what it set up: each one answered no."""
 
-    claude_dirs: list[str]
-    codex_homes: list[str]
-    declined_claude_dirs: list[str]
-    declined_codex_homes: list[str]
+    agent: Agent
+    set_up: list[str]
+    declined: list[str]
 
 
 @dataclass(frozen=True)
@@ -601,11 +587,12 @@ CHANGED_SINCE = "but the value changed since"
 
 @dataclass(frozen=True)
 class RecommendedOffer:
-    """A recommended setting in a Claude Code folder set up (decision 0032): the folder, by its
-    full path; its entry in this PC's settings, as written; the setting; what the folder has now;
-    and its answer, if any: yes, no, or a reminder, as saved, or a yes this run has given, which
-    pending marks, since the work writes and saves it later."""
+    """A recommended setting in one of an agent's folders set up (decision 0032): the agent; the
+    folder, by its full path; its entry in this PC's settings, as written; the setting; what the
+    folder has now; and its answer, if any: yes, no, or a reminder, as saved, or a yes this run
+    has given, which pending marks, since the work writes and saves it later."""
 
+    agent: Agent
     folder: Path
     entry: str
     setting: RecommendedSetting
@@ -617,7 +604,7 @@ class RecommendedOffer:
     def state(self) -> str:
         """What the folder's value is: the recommended one, missing, an older form, or another
         (see recommended_settings.state_of)."""
-        return state_of(self.setting.agents[CLAUDE_CODE.group], self.current)
+        return state_of(self.setting.agents[self.agent.group], self.current)
 
     @property
     def recommended(self) -> bool:
@@ -640,7 +627,8 @@ class RecommendedOffer:
     @property
     def about(self) -> tuple[console.Row, ...]:
         """What the offer says about it, fitted to what the folder has now."""
-        rows = offer_text(self.setting, CLAUDE_CODE.group, self.current, "settings.json")
+        file = code_for(self.agent).SETTINGS_FILE
+        rows = offer_text(self.setting, self.agent.group, self.current, file)
         return tuple(console.Row(*row) for row in rows)
 
     @property
@@ -725,9 +713,9 @@ class Setup:
         self.problems: list[str] = []
         self.unknown_placeholders: list[str] = []
         self.generated_changes = 0
-        # The least each Codex home's project_doc_max_bytes is set to, from this PC's settings as
-        # this run has them (see codex.codex_doc_bytes).
-        self.codex_doc_bytes = codex.codex_doc_bytes({})
+        # This PC's settings as this run has them, the file's data, from which an agent's module
+        # reads a setting of its own, such as codex.codex_doc_bytes. Empty until they're read.
+        self.settings_data: dict[str, Any] = {}
         # The line saying which of a shared agent's folders got the main folder's answer, by the
         # agent's setting, printed once the settings are saved, unless a person answers for the
         # agent's folders first.
@@ -761,15 +749,15 @@ class Setup:
         # Where a person chose at this run's questions that lines setup didn't write go, by the
         # path of the agent's rules file or of the file in unanswered/ (see ask_about_rules).
         self.rules_choices: dict[str, RulesChoice] = {}
-        # Each yes to a recommended setting in this run, by the Claude Code folder's full path and
+        # Each yes to a recommended setting in this run, by the agent's folder's full path and
         # the setting's id, with what the folder had when the person answered. The work writes it
         # only while the folder still has that, then saves the yes (see save_recommended).
         self.recommended_yes: dict[tuple[str, str], Current] = {}
         # Each such yes whose folder has the recommended value by the work, so it's saved with no
         # write; and each the work leaves out, whose answer goes, so its offer comes back; by the
-        # folder's full path and the setting's id.
-        self.recommended_already: list[tuple[Path, str]] = []
-        self.recommended_left_out: list[tuple[Path, str]] = []
+        # agent, its folder's full path, and the setting's id.
+        self.recommended_already: list[tuple[Agent, Path, str]] = []
+        self.recommended_left_out: list[tuple[Agent, Path, str]] = []
         # Set once this run's save backs up this PC's settings, so a later save in the run
         # doesn't back them up again; and when the save couldn't be made, so no later one is.
         self.settings_backed_up = False
@@ -869,35 +857,25 @@ class Setup:
         the setting's label, after a paragraph saying what dev-home-toolkit is and what each
         answer does (decision 0025)."""
         self.explain(
-            "dev-home-toolkit sets up your dev-home and connects it to Claude Code and Codex. A "
-            "sync that finds a new version of dev-home-toolkit can install it right away, or only "
-            "tell you, so you can look at it first and install it with update.py."
+            "dev-home-toolkit sets up your dev-home and connects it to "
+            f"{and_list([agent.name for agent in AGENTS])}. A sync that finds a new version of "
+            "dev-home-toolkit can install it right away, or only tell you, so you can look at it "
+            "first and install it with update.py."
         )
         setting = BY_PATH[AUTO_UPDATE]
         return self.choose_or_default(f"{setting.label}?", setting, data)
 
     def introduce_folders(self, agent: Agent, folders: Sequence[Path]) -> None:
         """Before a question about an agent's folders: which they are, then what a yes does (see
-        yes_does), each after a blank line."""
+        AgentCode.yes_does), each after a blank line."""
         several = len(folders) > 1 or agent.shared
         kind = f"{agent.name} {agent.folder}{'s' if several else ''}"
         self.line()
         self.line(f"{kind}: {folder_list(folders) or 'none found yet'}")
         self.line()
-        does = yes_does(
-            agent,
-            several=len(folders) > 1,
-            guarded=self.any_guarded(agent, folders),
-            doc_bytes=self.codex_doc_bytes,
-        )
-        for text in console.wrap(does):
+        for text in console.wrap(code_for(agent).yes_does(self, folders)):
             self.line(text)
         self.line()
-
-    def any_guarded(self, agent: Agent, folders: Sequence[Path]) -> bool:
-        """Whether any of the folders a question is about gets claude_code.home_claude_excludes
-        (see claude_code.guarded)."""
-        return agent == CLAUDE_CODE and any(claude_code.guarded(self, folder) for folder in folders)
 
     def ask_folder(
         self, agent: Agent, folder: Path, current: bool | Reminder | None
@@ -910,15 +888,17 @@ class Setup:
             return self.choose(question, current)
         return self.choose_offer(question, True, current)
 
-    def ask_codex(
-        self, homes: Sequence[Path], current: bool | Reminder | None
+    def ask_shared(
+        self, agent: Agent, folders: Sequence[Path], current: bool | Reminder | None
     ) -> console.OfferAnswer | None:
-        """Whether to set up Codex, in every Codex home, which all read the same skills, asked as
-        ask_folder asks about a folder. None when no answer came."""
-        self.introduce_folders(CODEX, homes)
+        """Whether to set up a shared agent, in every one of its folders, which all read the same
+        skills, such as every Codex home, asked as ask_folder asks about a folder. None when no
+        answer came."""
+        self.introduce_folders(agent, folders)
+        question = f"Set up {agent.name} in every {agent.name} {agent.folder}?"
         if isinstance(current, bool):
-            return self.choose(CODEX_QUESTION, current)
-        return self.choose_offer(CODEX_QUESTION, True, current)
+            return self.choose(question, current)
+        return self.choose_offer(question, True, current)
 
     def ask_copies(self, current: bool | None) -> bool | None:
         """Whether dev-home is in active use anywhere besides this PC. With no answer yet, there's
@@ -1175,7 +1155,7 @@ class Setup:
             apply_changes(start, before, after)
         result = settings_in(start)
         self.matched = {}
-        for agent in (CLAUDE_CODE, CODEX):
+        for agent in AGENTS:
             if agent.shared:
                 self.match_shared_answer(agent, result)
         new_skills = self.note_new_skills(result, declared)
@@ -1390,82 +1370,87 @@ class Setup:
             same_path(resolve_home(entry, self.home), folder) for entry in entries if entry.strip()
         )
 
-    # Recommended settings, in each Claude Code folder set up (decision 0032)
+    # Recommended settings, in each folder set up of an agent that has any (decision 0032)
 
     def recommended_in(
-        self, settings: LocalSettings, entry: str, folder: Path
+        self, agent: Agent, settings: LocalSettings, entry: str, folder: Path
     ) -> tuple[list[RecommendedOffer], str]:
-        """Every recommended setting in one Claude Code folder, by its entry and full path, with
-        what the folder has now and its answer: the one saved, or a yes this run has given, which
-        the work writes. None, with why, when setup won't rewrite the folder's settings.json."""
-        current, reason = claude_code.current_values(self, folder)
+        """Every recommended setting in one of an agent's folders, by its entry and full path,
+        with what the folder has now and its answer: the one saved, or a yes this run has given,
+        which the work writes. None, with why, when setup won't rewrite the folder's settings
+        file."""
+        current, reason = recommended_code_for(agent).current_values(self, folder)
         if reason:
             return [], reason
-        return self.offers_of(settings, entry, folder, current), ""
+        return self.offers_of(agent, settings, entry, folder, current), ""
 
     def offers_of(
-        self, settings: LocalSettings, entry: str, folder: Path, current: Mapping[str, Current]
+        self,
+        agent: Agent,
+        settings: LocalSettings,
+        entry: str,
+        folder: Path,
+        current: Mapping[str, Current],
     ) -> list[RecommendedOffer]:
-        """Each recommended setting in current, what one Claude Code folder has now, by id, with
-        its answer: the one saved in the folder's entry, or a yes this run has given."""
-        answers = recommended_answers(get(settings.data, CLAUDE_CODE.setting), entry)
+        """Each recommended setting in current, what one of an agent's folders has now, by id,
+        with its answer: the one saved in the folder's entry, or a yes this run has given."""
+        answers = recommended_answers(get(settings.data, agent.setting), entry)
         offers = []
-        for setting in for_agent(CLAUDE_CODE.group):
+        for setting in for_agent(agent.group):
             if setting.id not in current:
                 continue
             pending = (yes_key(folder), setting.id) in self.recommended_yes
             answer = True if pending else answers.get(setting.id)
-            offers.append(
-                RecommendedOffer(folder, entry, setting, current[setting.id], answer, pending)
-            )
+            now = current[setting.id]
+            offers.append(RecommendedOffer(agent, folder, entry, setting, now, answer, pending))
         return offers
 
     def recommended_offers(
         self, settings: LocalSettings
     ) -> list[tuple[str, Path, list[RecommendedOffer]]]:
-        """For each Claude Code folder set up that's there, by its entry and full path, the
-        recommended settings that wait for an answer there (see RecommendedOffer.waiting). None
-        where setup won't rewrite the folder's settings.json, since a yes couldn't be written."""
+        """For each folder set up that's there of each agent with recommended settings, by its
+        entry and full path, those that wait for an answer there (see RecommendedOffer.waiting).
+        None where setup won't rewrite the folder's settings file, since a yes couldn't be
+        written."""
         today = date.today()
         found: list[tuple[str, Path, list[RecommendedOffer]]] = []
-        for entry, full in self.folders_answered(CLAUDE_CODE, settings, True):
-            # Only one with no yes or no, and no reminder before its date, can wait, so once
-            # none can, every sync after that reads none of the folder's files, and none but
-            # those is read for.
-            answers = recommended_answers(get(settings.data, CLAUDE_CODE.setting), entry)
-            open_ids = [
-                setting.id
-                for setting in for_agent(CLAUDE_CODE.group)
-                if not answered_for_now(answers.get(setting.id), today)
-                and (yes_key(full), setting.id) not in self.recommended_yes
-            ]
-            if not open_ids:
-                continue
-            current, _ = claude_code.current_values(self, Path(full), open_ids)
-            offers = self.offers_of(settings, entry, Path(full), current)
-            waiting = [offer for offer in offers if offer.waiting(today)]
-            if waiting:
-                found.append((entry, Path(full), waiting))
+        for agent in agents_with():
+            for entry, full in self.folders_answered(agent, settings, True):
+                # Only one with no yes or no, and no reminder before its date, can wait, so once
+                # none can, every sync after that reads none of the folder's files, and none but
+                # those is read for.
+                answers = recommended_answers(get(settings.data, agent.setting), entry)
+                open_ids = [
+                    setting.id
+                    for setting in for_agent(agent.group)
+                    if not answered_for_now(answers.get(setting.id), today)
+                    and (yes_key(full), setting.id) not in self.recommended_yes
+                ]
+                if not open_ids:
+                    continue
+                current, _ = recommended_code_for(agent).current_values(self, Path(full), open_ids)
+                offers = self.offers_of(agent, settings, entry, Path(full), current)
+                waiting = [offer for offer in offers if offer.waiting(today)]
+                if waiting:
+                    found.append((entry, Path(full), waiting))
         return found
 
     def ask_about_recommended(self, settings: LocalSettings) -> None:
         """Offers the recommended settings with no answer yet, or a reminder that's due, in each
-        Claude Code folder set up: at a console, in the shared prompt for optional lists, one list
-        for each folder, each setting described in plain words, fitted to what the folder has
-        now. A quiet run, or one where no answer came, names the settings and their folders in a
-        NEW line instead."""
-        offers = self.recommended_offers(settings)
-        if not offers:
-            return
-        unanswered: list[tuple[str, list[RecommendedSetting]]] = []
-        for entry, folder, items in offers:
+        folder set up of an agent that has any: at a console, in the shared prompt for optional
+        lists, one list for each folder, each setting described in plain words, fitted to what the
+        folder has now. A quiet run, or one where no answer came, names the settings and their
+        folders in a NEW line for each agent instead."""
+        unanswered: dict[Agent, list[tuple[str, list[RecommendedSetting]]]] = {}
+        for entry, folder, items in self.recommended_offers(settings):
             answer = self.choose_recommended(folder, items) if self.can_ask else None
             if answer is None:
-                unanswered.append((entry, [offer.setting for offer in items]))
+                waiting = unanswered.setdefault(items[0].agent, [])
+                waiting.append((entry, [offer.setting for offer in items]))
             else:
                 self.answer_recommended(settings, items, answer.answers)
-        if unanswered:
-            self.status("NEW", recommended_new_text(unanswered))
+        for agent, waiting in unanswered.items():
+            self.status("NEW", recommended_new_text(agent, waiting))
 
     def choose_recommended(
         self, folder: Path, offers: Sequence[RecommendedOffer]
@@ -1477,7 +1462,8 @@ class Setup:
             console.ListItem(offer.setting.summary, offer.recommended, offer.question, offer.about)
             for offer in offers
         ]
-        intro = f"Settings dev-home-toolkit recommends for Claude Code in {folder}:"
+        agent = offers[0].agent
+        intro = f"Settings dev-home-toolkit recommends for {agent.name} in {folder}:"
         self.line()
         if len(items) == 1:
             self.line(intro)
@@ -1485,9 +1471,8 @@ class Setup:
             console.show_items(items, RECOMMENDED_MARKS)
             self.line()
             return self.choose_from_list("", "", items)
-        return self.choose_from_list(
-            intro, "Make these changes in its settings.json?", items, marks=RECOMMENDED_MARKS
-        )
+        question = f"Make these changes in its {code_for(agent).SETTINGS_FILE}?"
+        return self.choose_from_list(intro, question, items, marks=RECOMMENDED_MARKS)
 
     def answer_recommended(
         self,
@@ -1500,48 +1485,40 @@ class Setup:
         unanswered again. A yes waits for the work, which saves it once its change is written
         (see recommended_yes). KEEP changes nothing."""
         for offer in offers:
+            where = (offer.agent.setting, offer.entry, offer.setting.id)
             answer = answers.get(offer.setting.summary, console.KEEP)
             if answer is True:
                 self.recommended_yes[(yes_key(offer.folder), offer.setting.id)] = offer.current
             elif answer is False:
-                put_recommended(
-                    settings.data, CLAUDE_CODE.setting, offer.entry, offer.setting.id, False
-                )
+                put_recommended(settings.data, *where, False)
             elif isinstance(answer, console.RemindIn):
-                put_recommended(
-                    settings.data,
-                    CLAUDE_CODE.setting,
-                    offer.entry,
-                    offer.setting.id,
-                    Reminder(answer.on),
-                )
+                put_recommended(settings.data, *where, Reminder(answer.on))
             elif answer == console.SKIP and isinstance(offer.answer, Reminder):
-                put_recommended(
-                    settings.data, CLAUDE_CODE.setting, offer.entry, offer.setting.id, None
-                )
+                put_recommended(settings.data, *where, None)
 
     def recommended_to_write(
-        self, claude_dir: Path, file: SettingsFile | None
+        self, agent: Agent, folder: Path, file: SettingsFile | None
     ) -> tuple[dict[str, Any], list[str], list[str], list[str], str]:
-        """What the work does with this run's yeses to recommended settings in one Claude Code
-        folder (see recommended_yes), from what the folder has now, with its settings.json as
+        """What the work does with this run's yeses to recommended settings in one of an agent's
+        folders (see recommended_yes), from what the folder has now, with its settings file as
         file has it, the read the write plans on: the values to write, by key, with each one's
         id; the ids whose folder has the recommended value already, so the yes is saved with no
         write; the id of each the work leaves out, since the folder's value changed after the
-        person answered, or setup won't rewrite its settings.json any more; and then why not, or
+        person answered, or setup won't rewrite its settings file any more; and then why not, or
         "" for none."""
-        wanted = self.yeses_in(claude_dir)
+        wanted = self.yeses_in(folder)
         if not wanted:
             return {}, [], [], [], ""
-        current, reason = claude_code.current_values(self, claude_dir, list(wanted), file)
+        code = recommended_code_for(agent)
+        current, reason = code.current_values(self, folder, list(wanted), file)
         values: dict[str, Any] = {}
         ids: list[str] = []
         already: list[str] = []
         left: list[str] = []
-        for setting in for_agent(CLAUDE_CODE.group):
+        for setting in for_agent(agent.group):
             if setting.id not in wanted:
                 continue
-            form = setting.agents[CLAUDE_CODE.group]
+            form = setting.agents[agent.group]
             now = current.get(setting.id)
             if now is None or now.described != wanted[setting.id].described:
                 left.append(setting.id)
@@ -1552,39 +1529,41 @@ class Setup:
                 ids.append(setting.id)
         return values, ids, already, left, reason
 
-    def yeses_in(self, claude_dir: Path) -> dict[str, Current]:
-        """This run's yeses to recommended settings in one Claude Code folder, by each setting's
-        id, with what the folder had when the person answered."""
-        key = yes_key(claude_dir)
+    def yeses_in(self, folder: Path) -> dict[str, Current]:
+        """This run's yeses to recommended settings in one of the agents' folders, by each
+        setting's id, with what the folder had when the person answered."""
+        key = yes_key(folder)
         return {
             setting_id: offered
-            for (folder, setting_id), offered in self.recommended_yes.items()
-            if folder == key
+            for (answered_in, setting_id), offered in self.recommended_yes.items()
+            if answered_in == key
         }
 
-    def leave_out(self, claude_dir: Path, ids: Sequence[str], why: str) -> None:
-        """Leaves out of the work each of this run's yeses to recommended settings in a Claude
-        Code folder that it can't write, saying why, so its offer comes back: any answer the
+    def leave_out(self, agent: Agent, folder: Path, ids: Sequence[str], why: str) -> None:
+        """Leaves out of the work each of this run's yeses to recommended settings in one of an
+        agent's folders that it can't write, saying why, so its offer comes back: any answer the
         folder had for it goes too (see save_recommended), since the yes replaced it."""
         if not ids:
             return
-        self.recommended_left_out += [(claude_dir, setting_id) for setting_id in ids]
+        self.recommended_left_out += [(agent, folder, setting_id) for setting_id in ids]
         keys = [
-            setting.agents[CLAUDE_CODE.group].key
-            for setting in for_agent(CLAUDE_CODE.group)
+            setting.agents[agent.group].key
+            for setting in for_agent(agent.group)
             if setting.id in ids
         ]
         one = len(keys) == 1
         self.status(
             "NEW",
-            f"Claude Code settings in {claude_dir.name}: left {and_list(keys)} as "
-            f"{'it is' if one else 'they are'} in {claude_dir / 'settings.json'}, since {why}. "
-            "Setup asks again.",
+            f"{agent.name} settings in {folder.name}: left {and_list(keys)} as "
+            f"{'it is' if one else 'they are'} in {folder / code_for(agent).SETTINGS_FILE}, since "
+            f"{why}. Setup asks again.",
         )
 
-    def save_recommended(self, settled: Settled, written: Sequence[tuple[Path, str]]) -> None:
-        """Saves each yes to a recommended setting whose change the work wrote, by its Claude Code
-        folder's full path and the setting's id, and takes out any answer for one the work left
+    def save_recommended(
+        self, settled: Settled, written: Sequence[tuple[Agent, Path, str]]
+    ) -> None:
+        """Saves each yes to a recommended setting whose change the work wrote, by the agent, its
+        folder's full path, and the setting's id, and takes out any answer for one the work left
         out, so its offer comes back, each in the folder's entry the offers read (see
         set_up_entry), in this PC's settings as the work saved them, while it still
         holds the sync's lock. It backs the file up as the save does, unless this run backed it up
@@ -1594,17 +1573,17 @@ class Setup:
         data = settled.settings.data
         before = local_settings_text(settled.settings)
         yeses: list[tuple[str, str]] = []
-        for folder, setting_id in written:
-            entry = self.set_up_entry(CLAUDE_CODE, settled.settings, folder)
+        for agent, folder, setting_id in written:
+            entry = self.set_up_entry(agent, settled.settings, folder)
             if entry is None:
                 continue
-            put_recommended(data, CLAUDE_CODE.setting, entry, setting_id, True)
+            put_recommended(data, agent.setting, entry, setting_id, True)
             if (entry, setting_id) not in yeses:
                 yeses.append((entry, setting_id))
-        for folder, setting_id in self.recommended_left_out:
-            entry = self.set_up_entry(CLAUDE_CODE, settled.settings, folder)
+        for agent, folder, setting_id in self.recommended_left_out:
+            entry = self.set_up_entry(agent, settled.settings, folder)
             if entry is not None:
-                put_recommended(data, CLAUDE_CODE.setting, entry, setting_id, None)
+                put_recommended(data, agent.setting, entry, setting_id, None)
         text = local_settings_text(settled.settings)
         if text == before:
             return
@@ -2448,24 +2427,19 @@ class Setup:
 
     # Each agent's rules file
 
-    def rules_targets(self, agent_folders: AgentFolders) -> list[RulesTarget]:
+    def rules_targets(self, agent_folders: Sequence[AgentFolders]) -> list[RulesTarget]:
         """Each agent's rules file: the one setup writes in each folder answered yes, then the one
         it removes in each folder answered no, unless that folder's rules are really a folder set
         up here, through a junction, whose file stays (see remove_rules_file)."""
-        claude_name, codex_name = REQUIRES_NAMES[CLAUDE_CODE.name], REQUIRES_NAMES[CODEX.name]
 
-        def claude(dirs: Iterable[str], setting_up: bool) -> list[RulesTarget]:
-            within = Path("rules") / claude_code.RULES_FILE
-            return [RulesTarget(Path(d), Path(d) / within, claude_name, setting_up) for d in dirs]
+        def in_folders(agent: Agent, folders: Iterable[str], setting_up: bool) -> list[RulesTarget]:
+            within = code_for(agent).RULES_FILE
+            return [RulesTarget(Path(f), Path(f) / within, agent.id, setting_up) for f in folders]
 
-        def codex_homes(homes: Iterable[str], setting_up: bool) -> list[RulesTarget]:
-            within = codex.RULES_FILE
-            return [RulesTarget(Path(h), Path(h) / within, codex_name, setting_up) for h in homes]
-
-        targets = claude(agent_folders.claude_dirs, True)
-        targets += codex_homes(agent_folders.codex_homes, True)
-        declined = claude(agent_folders.declined_claude_dirs, False)
-        declined += codex_homes(agent_folders.declined_codex_homes, False)
+        targets = [t for each in agent_folders for t in in_folders(each.agent, each.set_up, True)]
+        declined = [
+            t for each in agent_folders for t in in_folders(each.agent, each.declined, False)
+        ]
         if declined:
             set_up = {real_path(target.path.parent) for target in targets}
             declined = [t for t in declined if real_path(t.path.parent) not in set_up]
@@ -3382,7 +3356,7 @@ class Setup:
 
     def run(self, content_dir_option: str) -> None:
         settings, read = self.read_settings()
-        self.codex_doc_bytes = codex.codex_doc_bytes(settings.data)
+        self.settings_data = settings.data
         # A PC's first setup: no dev-home folder saved yet, such as after settings are set aside.
         first_setup = not settings.content_dir
         if self.configure is not None:
@@ -3399,7 +3373,7 @@ class Setup:
         # Each of a shared agent's folders gets the answer they share, so the questions and the
         # menu show it. It's setup's own change, not an answer, so the work works it out again
         # (see settle).
-        for agent in (CLAUDE_CODE, CODEX):
+        for agent in AGENTS:
             if agent.shared:
                 self.match_shared_answer(agent, settings)
 
@@ -3445,7 +3419,7 @@ class Setup:
                 if not self.save_failed:
                     self.status("PROBLEM", settled.problem)
                 self.recommended_yes.clear()
-            self.codex_doc_bytes = codex.codex_doc_bytes(settled.settings.data)
+            self.settings_data = settled.settings.data
             for matched in settled.matched.values():
                 if self.what_if:
                     self.line(f"What if: {matched}")
@@ -3466,17 +3440,17 @@ class Setup:
             # a backup. See repair_setting. Then each such yes whose change is written is saved.
             checks = self.settings_checks(content_root, agent_folders)
             # A yes whose folder has the recommended value already needs no write.
-            written: list[tuple[Path, str]] = list(self.recommended_already)
-            for check in checks:
+            written: list[tuple[Agent, Path, str]] = list(self.recommended_already)
+            for agent, check in checks:
                 if isinstance(check, SettingsChange):
+                    changed_in = check.path.parent
                     # A preview says what it would save too.
                     shown = self.what_if and not check.plan.reason
                     if self.repair_setting(check) or shown:
-                        written += [(check.path.parent, done) for done in check.recommended]
+                        written += [(agent, changed_in, done) for done in check.recommended]
                     elif not self.what_if:
-                        self.leave_out(
-                            check.path.parent, check.recommended, "setup couldn't write the file"
-                        )
+                        why = "setup couldn't write the file"
+                        self.leave_out(agent, changed_in, check.recommended, why)
                 else:
                     self.status(*check)
             self.save_recommended(settled, written)
@@ -3676,7 +3650,7 @@ class Setup:
             updates = self.ask_auto_update(settings.data)
             if updates is not MISSING:
                 put(settings.data, AUTO_UPDATE, updates)
-        for agent in (CLAUDE_CODE, CODEX):
+        for agent in AGENTS:
             self.ask_about_folders(agent, settings)
         self.ask_about_copies(settings, content_root, first_setup=first_setup)
         self.ask_about_recommended(settings)
@@ -3734,14 +3708,14 @@ class Setup:
             return
         if self.can_ask:
             if agent.shared:
-                shared = self.ask_codex(known, None)
+                shared = self.ask_shared(agent, known, None)
                 if shared is not None:
                     self.answer_offer_every_folder(agent, settings, shared)
                     return
             else:
                 if len(unanswered) == 1:
                     # A list of one asks its item's question alone, so the folder and what a
-                    # yes does come first, as for Codex.
+                    # yes does come first, as for a shared agent.
                     self.introduce_folders(agent, unanswered)
                     question = f"Set up {agent.name} in this {agent.folder}?"
                     items = [console.ListItem(str(unanswered[0]), True, question)]
@@ -3756,12 +3730,7 @@ class Setup:
                             console.ListItem(str(f), True, folder_question(agent, f))
                             for f in unanswered
                         ],
-                        yes_does(
-                            agent,
-                            several=True,
-                            guarded=self.any_guarded(agent, unanswered),
-                            doc_bytes=self.codex_doc_bytes,
-                        ),
+                        code_for(agent).yes_does(self, unanswered),
                     )
                 if answer is not None:
                     for folder in unanswered:
@@ -3805,26 +3774,23 @@ class Setup:
                 "terminal, and it asks.",
             )
 
-    def agent_folders(self, settings: LocalSettings) -> AgentFolders:
-        """Where setup sets up each agent, from the answers: each Claude Code folder and Codex home
-        answered yes. And each one answered no, unless a yes covers it too: a folder saved under
-        two names, or reached through a junction, or a Codex home while another is answered yes,
-        since every home shares one answer."""
-        claude_dirs = [full for _, full in self.folders_answered(CLAUDE_CODE, settings, True)]
-        codex_homes = [full for _, full in self.folders_answered(CODEX, settings, True)]
-        declined_claude_dirs = [
-            full for _, full in self.folders_answered(CLAUDE_CODE, settings, False)
-        ]
-        # Following links takes a little time, so only a run with a folder answered no does it.
-        if declined_claude_dirs:
-            set_up = {real_path(d) for d in claude_dirs}
-            declined_claude_dirs = [d for d in declined_claude_dirs if real_path(d) not in set_up]
-        declined_codex_homes = (
-            []
-            if codex_homes
-            else [full for _, full in self.folders_answered(CODEX, settings, False)]
-        )
-        return AgentFolders(claude_dirs, codex_homes, declined_claude_dirs, declined_codex_homes)
+    def agent_folders(self, settings: LocalSettings) -> list[AgentFolders]:
+        """Where setup sets up each agent, from the answers, in the order of AGENTS: each of its
+        folders answered yes. And each one answered no, unless a yes covers it too: a folder saved
+        under two names, or reached through a junction, or one of a shared agent's, such as a
+        Codex home, while another is answered yes, since they all share one answer."""
+        found: list[AgentFolders] = []
+        for agent in AGENTS:
+            set_up = [full for _, full in self.folders_answered(agent, settings, True)]
+            declined: list[str] = []
+            if not (agent.shared and set_up):
+                declined = [full for _, full in self.folders_answered(agent, settings, False)]
+            # Following links takes a little time, so only a run with a folder answered no does it.
+            if declined and set_up:
+                real = {real_path(folder) for folder in set_up}
+                declined = [folder for folder in declined if real_path(folder) not in real]
+            found.append(AgentFolders(agent, set_up, declined))
+        return found
 
     def folders_answered(
         self, agent: Agent, settings: LocalSettings, answer: bool
@@ -3903,24 +3869,22 @@ class Setup:
         return new
 
     def skills_folders(
-        self, agent_folders: AgentFolders, declared: SkillDeclarations
+        self, agent_folders: Sequence[AgentFolders], declared: SkillDeclarations
     ) -> list[SkillsFolder]:
-        """Each skills folder setup links skills into, with the Claude Code folders and Codex homes
-        it sets up that read it: each Claude Code folder's skills/, and for every Codex home,
-        ~/.agents/skills. Adding an agent: see AGENTS_SKILLS, which other agents read too,
-        so its readers would grow.
+        """Each skills folder setup links skills into, with the agents' folders it sets up that
+        read it (see Agent.skills_folder): each Claude Code folder's skills/, and for every Codex
+        home, ~/.agents/skills, which any other shared agent that reads it shares with them.
 
         A folder that is really another one, through a junction, such as ~/.claude/skills made a
         junction to ~/.agents/skills to share skills, is one folder that both agents read, under
         the first name it has here. Only a skill supported on one agent tells them apart, so only
         then does setup follow the links, which takes a little time."""
-        claude_name, codex_name = REQUIRES_NAMES[CLAUDE_CODE.name], REQUIRES_NAMES[CODEX.name]
-        folders = [
-            SkillsFolder(Path(d) / "skills", ((claude_name, d),)) for d in agent_folders.claude_dirs
-        ]
-        if agent_folders.codex_homes:
-            homes = tuple((codex_name, home) for home in agent_folders.codex_homes)
-            folders.append(SkillsFolder(self.home / AGENTS_SKILLS, homes))
+        readers: dict[Path, list[tuple[str, str]]] = {}
+        for each in agent_folders:
+            for set_up in each.set_up:
+                place = each.agent.skills_folder(Path(set_up), self.home)
+                readers.setdefault(place, []).append((each.agent.id, set_up))
+        folders = [SkillsFolder(place, tuple(reads)) for place, reads in readers.items()]
         if not any(r.kind == "agent" for s in declared.skills.values() for r in s.requires):
             return folders
         merged: dict[str, SkillsFolder] = {}
@@ -3997,7 +3961,7 @@ class Setup:
         self,
         settings: LocalSettings,
         content_root: Path,
-        agent_folders: AgentFolders,
+        agent_folders: Sequence[AgentFolders],
         folders: Sequence[SkillsFolder],
         plans: dict[str, SkillPlan],
     ) -> None:
@@ -4037,11 +4001,7 @@ class Setup:
         self.write_copies(content_root)
         # The end user's files setup keeps in dev-home, for the agents set up on this PC.
         pc = rules.pc_folder(computer_name())
-        claude_name, codex_name = REQUIRES_NAMES[CLAUDE_CODE.name], REQUIRES_NAMES[CODEX.name]
-        agents = [
-            *([claude_name] if agent_folders.claude_dirs else []),
-            *([codex_name] if agent_folders.codex_homes else []),
-        ]
+        agents = [each.agent.id for each in agent_folders if each.set_up]
         self.sync_own_files(content_root, pc, agents)
         self.sync_guidance(content_root, values)
 
@@ -4085,12 +4045,12 @@ class Setup:
         self.unknown_placeholders.extend(operating_rendered.unknown)
         # The files setup writes into only one agent's folders, filled in here for the same
         # reason; step 6 writes them, and step 7 removes them from each folder answered no.
-        per_agent: dict[str, list[tuple[Path, bytes]]] = {}
-        for agent in REQUIRES_NAMES.values():
+        per_agent: dict[Agent, list[tuple[Path, bytes]]] = {agent: [] for agent in AGENTS}
+        for agent, files in per_agent.items():
             for relative in per_agent_files(agent):
-                rendered = generated.render(PER_AGENT_TEMPLATES / agent / relative, values)
+                rendered = generated.render(PER_AGENT_TEMPLATES / agent.id / relative, values)
                 self.unknown_placeholders.extend(rendered.unknown)
-                per_agent.setdefault(agent, []).append((relative, rendered.data))
+                files.append((relative, rendered.data))
         # A folder here with no templates, such as one left from an older layout, is removed.
         # A link here isn't setup's, so it stays.
         if GENERATED_ROOT.exists():
@@ -4123,8 +4083,7 @@ class Setup:
             self.status("OK", label)
 
         # 4. Skills, linked into each agent's personal skills folder: the dev-home-toolkit skills,
-        # then the personal skills in dev-home, each where its plan adds it. Every Codex home
-        # reads ~/.agents/skills.
+        # then the personal skills in dev-home, each where its plan adds it.
         tool_skill_folders = [folder.path for folder in folders]
 
         links, same_names = skill_links(content_root, skill_sources)
@@ -4202,67 +4161,87 @@ class Setup:
         # until they shrink or the end user raises the size (decision 0065).
         warn_kib = int(setting_value(settings.data, RULES_WARN_ABOVE)[0])
         large = [
-            (requirements.AGENT_NAMES[agent], size)
-            for agent, size in sizes.items()
+            (requirements.AGENT_NAMES[name], size)
+            for name, size in sizes.items()
             if warn_kib and size > warn_kib * 1024
         ]
         if large:
             self.status("LARGE", large_rules_text(large, warn_kib))
         self.report_waiting(content_root, pc)
-        codex.report_overrides(self, agent_folders.codex_homes)
+        for each in agent_folders:
+            for agent_dir in each.set_up:
+                unread = code_for(each.agent).rules_problem(Path(agent_dir))
+                if unread:
+                    self.status("PROBLEM", unread)
 
         # 6. The files setup writes into only one agent's folders, from templates/per-agent/, in
         # each of that agent's folders answered yes, such as Codex's command rules (decision
         # 0094, "Pre-approved commands").
-        folders_of = {
-            claude_name: (agent_folders.claude_dirs, agent_folders.declined_claude_dirs),
-            codex_name: (agent_folders.codex_homes, agent_folders.declined_codex_homes),
-        }
-        for agent, files in per_agent.items():
-            for agent_dir in folders_of[agent][0]:
-                for relative, data in files:
-                    self.sync_agent_file(Path(agent_dir), relative, data, agent)
+        for each in agent_folders:
+            for agent_dir in each.set_up:
+                for relative, data in per_agent[each.agent]:
+                    self.sync_agent_file(Path(agent_dir), relative, data, each.agent)
 
         # 7. What setup set up in each folder answered no, each removal listed as it goes: the
-        # links it made in a Claude Code folder, and for Codex, the links it made in
-        # ~/.agents/skills; the rules file it wrote in each, once the lines it didn't write
-        # there are saved in rules/ (step 5); and the files of step 6, once the Recycle Bin has
-        # any hand edit to them. A link counts as setup's when it points where
+        # links it made in the skills folder that folder alone reads, such as a Claude Code
+        # folder's; the rules file it wrote there, once the lines it didn't write are saved in
+        # rules/ (step 5); the files of step 6, once the Recycle Bin has any hand edit to them;
+        # and the links it made in a shared agent's skills folder, such as ~/.agents/skills (see
+        # shared_links_to_remove). A link counts as setup's when it points where
         # setup's links point, so one of the person's own stays, as does anything that isn't a
         # link. A folder that is really one setup sets up, through a junction, such as
         # ~/.claude/skills made a junction to ~/.agents/skills to share skills, keeps its links
         # and its rules file. What a yes added to the agents' settings files is taken out last,
         # with the other settings changes (see settings_checks).
         set_up: set[str] = set()
-        if agent_folders.declined_claude_dirs or agent_folders.declined_codex_homes:
+        if any(each.declined for each in agent_folders):
             set_up = {real_path(folder) for folder in tool_skill_folders}
             set_up |= {real_path(target.path.parent) for target in targets if target.setting_up}
-        for claude_dir in agent_folders.declined_claude_dirs:
+        for each in agent_folders:
+            for declined in map(Path, each.declined):
+                if not each.agent.shared:
+                    self.remove_links_in(
+                        each.agent.skills_folder(declined, self.home),
+                        skill_targets,
+                        set_up,
+                        "Remove a link in a folder you said no to",
+                        "Link in a folder you said no to",
+                    )
+                path = declined / code_for(each.agent).RULES_FILE
+                self.remove_rules_file(declined, path, set_up, checked)
+        for each in agent_folders:
+            for declined in map(Path, each.declined):
+                for relative, data in per_agent[each.agent]:
+                    self.remove_agent_file(declined, relative, data, each.agent, set_up)
+        for place, names in self.shared_links_to_remove(settings, agent_folders):
             self.remove_links_in(
-                Path(claude_dir) / "skills",
+                place,
                 skill_targets,
                 set_up,
-                "Remove a link in a folder you said no to",
-                "Link in a folder you said no to",
+                f"Remove a link for {names}, which you said no to",
+                f"Link for {names}, which you said no to",
             )
-            path = Path(claude_dir) / "rules" / claude_code.RULES_FILE
-            self.remove_rules_file(Path(claude_dir), path, set_up, checked)
-        for home in agent_folders.declined_codex_homes:
-            self.remove_rules_file(Path(home), Path(home) / codex.RULES_FILE, set_up, checked)
-        for agent, files in per_agent.items():
-            for agent_dir in folders_of[agent][1]:
-                for relative, data in files:
-                    self.remove_agent_file(Path(agent_dir), relative, data, agent, set_up)
-        # Adding an agent: see AGENTS_SKILLS. Only Codex reads that folder today, of the
-        # agents setup sets up, so a no to Codex is enough to remove the links there.
-        if agent_folders.declined_codex_homes:
-            self.remove_links_in(
-                self.home / AGENTS_SKILLS,
-                skill_targets,
-                set_up,
-                "Remove a link for Codex, which you said no to",
-                "Link for Codex, which you said no to",
-            )
+
+    def shared_links_to_remove(
+        self, settings: LocalSettings, agent_folders: Sequence[AgentFolders]
+    ) -> list[tuple[Path, str]]:
+        """Each skills folder that every folder of a shared agent reads, such as ~/.agents/skills,
+        whose links setup removes, with the agents answered no there, by name: once every agent on
+        this PC that reads it is answered no, since a link there serves them all (decision 0054).
+        One with no answer yet keeps the links until it has one."""
+        readers: dict[Path, list[AgentFolders]] = {}
+        for each in agent_folders:
+            if each.agent.shared:
+                readers.setdefault(self.home / each.agent.skills, []).append(each)
+        found: list[tuple[Path, str]] = []
+        for place, reading in readers.items():
+            declined = [each.agent.name for each in reading if each.declined]
+            if declined and not any(
+                each.set_up or (not each.declined and self.known_folders(each.agent, settings))
+                for each in reading
+            ):
+                found.append((place, and_list(declined)))
+        return found
 
     def remove_links_in(
         self,
@@ -4333,7 +4312,7 @@ class Setup:
             with contextlib.suppress(OSError):
                 copy.unlink()
 
-    def sync_agent_file(self, folder: Path, relative: Path, data: bytes, agent: str) -> None:
+    def sync_agent_file(self, folder: Path, relative: Path, data: bytes, agent: Agent) -> None:
         """Writes one of the files from templates/per-agent/ at relative in one of the agent's
         folders answered yes, with data, its template filled in (decision 0094): when there's
         none; when it still matches the copy setup keeps of what it last wrote there, such as
@@ -4404,7 +4383,8 @@ class Setup:
             except OSError as error:
                 self.status("PROBLEM", f"{label}: could not write {path}. {error}")
                 return
-            self.status("WROTE", f"{label}: {path}{said}. {LOAD_ADVICE.get(agent, '')}".rstrip())
+            advice = code_for(agent).LOAD_ADVICE
+            self.status("WROTE", f"{label}: {path}{said}. {advice}".rstrip())
         if kept != data and self.should(copy, "Keep a copy of the file setup wrote"):
             try:
                 copy.parent.mkdir(parents=True, exist_ok=True)
@@ -4413,7 +4393,7 @@ class Setup:
                 self.status("PROBLEM", f"Could not write {copy}. {error}")
 
     def remove_agent_file(
-        self, folder: Path, relative: Path, data: bytes, agent: str, set_up: set[str]
+        self, folder: Path, relative: Path, data: bytes, agent: Agent, set_up: set[str]
     ) -> None:
         """Removes one of the files from templates/per-agent/ from a folder answered no, with its
         copy (decision 0094): one that holds what setup last wrote there, or writes now, at once,
@@ -4461,7 +4441,7 @@ class Setup:
             except OSError as error:
                 self.status("PROBLEM", f"{label}: could not remove {path}. {error}")
                 return
-            advice = LOAD_ADVICE.get(agent, "")
+            advice = code_for(agent).LOAD_ADVICE
             self.status(
                 "REMOVED", f"{label}, in a folder you said no to: {path}{said}. {advice}".rstrip()
             )
@@ -4470,37 +4450,30 @@ class Setup:
                 copy.unlink()
 
     def settings_checks(
-        self, content_root: Path, agent_folders: AgentFolders
-    ) -> list[SettingsCheck]:
-        """What each agent's settings file needs, planned from the file as it is now: each Claude
-        Code folder's and each Codex home's set up, and what a yes added taken back out of each one
+        self, content_root: Path, agent_folders: Sequence[AgentFolders]
+    ) -> list[tuple[Agent, SettingsCheck]]:
+        """What each agent's settings file needs, with its agent, planned from the file as it is
+        now: that of each folder set up, and what a yes added taken back out of that of each one
         answered no, which that no approves as the yes approved adding it."""
-        wanted_dirs = [comparable(content_root), comparable(TOOLKIT_ROOT)]
-        checks: list[SettingsCheck] = [
-            claude_code.check_settings(self, Path(claude_dir), wanted_dirs)
-            for claude_dir in agent_folders.claude_dirs
+        root = comparable(content_root)
+        checks: list[tuple[Agent, SettingsCheck]] = [
+            (each.agent, code_for(each.agent).check_settings(self, Path(folder), root))
+            for each in agent_folders
+            for folder in each.set_up
         ]
-        checks += [
-            codex.check_settings(self, Path(home), comparable(content_root))
-            for home in agent_folders.codex_homes
-        ]
-        # A file that is really one a folder set up uses, through a link, keeps what that folder
-        # needs.
-        set_up = (
-            {real_path(Path(d) / "settings.json") for d in agent_folders.claude_dirs}
-            if agent_folders.declined_claude_dirs
-            else set()
-        )
-        removals: list[SettingsCheck | None] = [
-            claude_code.changes_to_remove(self, Path(claude_dir), wanted_dirs)
-            for claude_dir in agent_folders.declined_claude_dirs
-            if real_path(Path(claude_dir) / "settings.json") not in set_up
-        ]
-        removals += [
-            codex.changes_to_remove(self, Path(home), comparable(content_root))
-            for home in agent_folders.declined_codex_homes
-        ]
-        checks += [removal for removal in removals if removal is not None]
+        for each in agent_folders:
+            code = code_for(each.agent)
+            # A file that is really one a folder set up uses, through a link, keeps what that
+            # folder needs.
+            kept: set[str] = set()
+            if each.declined:
+                kept = {real_path(Path(folder) / code.SETTINGS_FILE) for folder in each.set_up}
+            for declined in map(Path, each.declined):
+                if kept and real_path(declined / code.SETTINGS_FILE) in kept:
+                    continue
+                removal = code.changes_to_remove(self, declined, root)
+                if removal is not None:
+                    checks.append((each.agent, removal))
         return checks
 
 
@@ -4510,9 +4483,11 @@ class Setup:
 RECOMMENDED_MARKS = ("recommended", "Enter keeps its value")
 
 
-def recommended_new_text(waiting: Sequence[tuple[str, Sequence[RecommendedSetting]]]) -> str:
-    """The NEW line naming each recommended setting that waits for an answer, by its id and
-    summary, as the line for new skills names a skill, with the Claude Code folders it waits in,
+def recommended_new_text(
+    agent: Agent, waiting: Sequence[tuple[str, Sequence[RecommendedSetting]]]
+) -> str:
+    """The NEW line naming each of an agent's recommended settings that waits for an answer, by
+    its id and summary, as the line for new skills names a skill, with the folders it waits in,
     by their entries, and how to answer. waiting is each folder with the settings that wait
     there. Settings that wait in the same folders are named together, so the usual case, one
     new setting in every folder, names the folders once."""
@@ -4536,14 +4511,14 @@ def recommended_new_text(waiting: Sequence[tuple[str, Sequence[RecommendedSettin
     about = "a setting" if count == 1 else f"{count} settings"
     them = "it as it is" if count == 1 else "them as they are"
     return (
-        f"Setup has no answer yet about {about} dev-home-toolkit recommends for Claude Code"
+        f"Setup has no answer yet about {about} dev-home-toolkit recommends for {agent.name}"
         f"{listed}. It leaves {them}. Answer with /dev-home configure: all recommended, none, "
         f"each, or remind me in N days. Or run {by_hand('setup.py')} in a terminal, and it asks."
     )
 
 
 def yes_key(folder: str | Path) -> str:
-    """A Claude Code folder as Setup.recommended_yes keys it: its full path, in one case where
+    """An agent's folder as Setup.recommended_yes keys it: its full path, in one case where
     the file system ignores case, so it's the same however a person typed it."""
     return os.path.normcase(comparable(folder))
 
@@ -4571,69 +4546,6 @@ def answered_for_now(answer: bool | Reminder | None, today: date) -> bool:
 
 def folder_question(agent: Agent, folder: Path) -> str:
     return f"Set up {agent.name} in {folder}?"
-
-
-def yes_does(agent: Agent, *, several: bool, doc_bytes: int, guarded: bool = False) -> str:
-    """What a yes to setting up an agent's folders does, and a no, said before the question: the
-    change setup also makes in each folder's settings file, which the yes approves (see
-    repair_setting), and its removal, which the no approves, included. guarded says some of the
-    folders get claude_code.home_claude_excludes, and why. doc_bytes is the least a Codex home's
-    project_doc_max_bytes is set to (see codex.codex_doc_bytes)."""
-    yes, no = console.key("yes"), console.key("no")
-    # Adding an agent: see AGENTS_SKILLS. An agent that reads ~/.agents/skills, as Codex
-    # does, shares that folder's links with Codex, and its question says so.
-    if agent.shared:
-        raises = (
-            f", and raises project_doc_max_bytes to {doc_bytes} where it's lower, so "
-            f"{agent.name} reads all of your rules"
-            if not codex.reads_enough(None, doc_bytes)
-            else ""
-        )
-        return (
-            f"Every {agent.name} {agent.folder} reads the same skills, so they share one answer. A "
-            f"{yes} sets up dev-home's skills and rules in each {agent.folder}. In each "
-            f"{agent.folder}'s config.toml, it also adds your dev-home folder to writable_roots, "
-            f"so {agent.name} can write there from any project{raises}. It also writes "
-            f"rules/dev-home-toolkit.rules in each {agent.name} {agent.folder}, so {agent.name} "
-            "runs dev-home-toolkit's own commands, such as its syncs, outside its sandbox, where "
-            f"your GitHub sign-in works. A {no} removes all of that but project_doc_max_bytes, if "
-            "it's there. Setup backs up each file first."
-        )
-    where, settings_file, backup, adds, whose = (
-        (
-            "in each",
-            f"each {agent.folder}'s settings.json",
-            "each file",
-            f"In each {agent.folder} other than .claude, it also adds two patterns to "
-            "claudeMdExcludes.",
-            "that",
-        )
-        if several
-        else (
-            "there",
-            "its settings.json",
-            "the file",
-            "It also adds two patterns to claudeMdExcludes there.",
-            "this",
-        )
-    )
-    guard = (
-        f" {adds} {agent.name} loads the CLAUDE.md and rules in .claude, the default account's "
-        "folder, into a session started anywhere under your user folder, as if they were the "
-        f"project's own instructions, and the patterns keep them out of {whose} {agent.folder}'s "
-        "sessions."
-        if guarded
-        else ""
-    )
-    return (
-        f"A {yes} sets up dev-home's skills and rules {where}. It also adds your dev-home and "
-        f"dev-home-toolkit folders to permissions.additionalDirectories in {settings_file}, so "
-        f"{agent.name} can use them from any project.{guard} A {no} removes all of that, if it's "
-        f"there. Setup backs up {backup} first."
-    )
-
-
-CODEX_QUESTION = "Set up Codex in every Codex home?"
 
 
 def folder_list(folders: Sequence[Path]) -> str:
@@ -4694,19 +4606,19 @@ def bin_name(name: str) -> str:
     return f"{Path(name).stem} from dev-home, as edited.md"
 
 
-def per_agent_files(agent: str) -> list[Path]:
+def per_agent_files(agent: Agent) -> list[Path]:
     """Each file setup writes into only this agent's folders, by its path in each folder: the
-    templates in PER_AGENT_TEMPLATES under the agent's name, such as codex."""
-    folder = PER_AGENT_TEMPLATES / agent
+    templates in PER_AGENT_TEMPLATES under the agent's id, such as codex."""
+    folder = PER_AGENT_TEMPLATES / agent.id
     if not folder.is_dir():
         return []
     return sorted(path.relative_to(folder) for path in folder.rglob("*") if path.is_file())
 
 
-def agent_file_label(folder: Path, relative: Path, agent: str) -> str:
+def agent_file_label(folder: Path, relative: Path, agent: Agent) -> str:
     """What a status line calls one of the files from templates/per-agent/ in one of the agent's
     folders, such as "Codex's rules/dev-home-toolkit.rules in .codex"."""
-    return f"{requirements.AGENT_NAMES[agent]}'s {relative.as_posix()} in {folder.name}"
+    return f"{agent.name}'s {relative.as_posix()} in {folder.name}"
 
 
 def agent_bin_name(folder: Path, relative: Path) -> str:
@@ -4880,7 +4792,8 @@ def plan_skill(
         why = and_list(list(dict.fromkeys(u.reason for u in everywhere)))
         return added_nowhere(why, f"{NOT_ADDED}: {why}", told=True)
     if not folders:
-        why = "no Claude Code folder or Codex home is set up"
+        kinds = [f"{agent.name} {agent.folder}" for agent in AGENTS]
+        why = f"no {requirements.either(kinds, {})} is set up"
         return added_nowhere(why, f"{NOT_ADDED}: {why}", told=True)
 
     # From here on, only the agent can keep it out of a skills folder.

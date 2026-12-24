@@ -146,13 +146,15 @@ def test_the_new_line_names_settings_that_wait_in_the_same_folders_together(
     new_text = shared_module(box, "setup").recommended_new_text
     by_id = {entry.id: entry for entry in shared_module(box, "recommended_settings").RECOMMENDED}
     idle = by_id["idle-compaction-off"]
-    one = new_text([("~/.claude", [idle]), ("~/.claude-second", [idle])])
+    agent = shared_module(box, "agents").CLAUDE_CODE
+    one = new_text(agent, [("~/.claude", [idle]), ("~/.claude-second", [idle])])
     assert one.startswith(
         "Setup has no answer yet about a setting dev-home-toolkit recommends for Claude Code in "
         "~/.claude and ~/.claude-second: 'idle-compaction-off' (Stop Claude Code from compacting "
         "a long conversation while you're away). It leaves it as it is. Answer with "
     ), one
-    mixed = new_text([("~/.claude", [by_id[each] for each in ALL]), ("~/.claude-second", [idle])])
+    every = [by_id[each] for each in ALL]
+    mixed = new_text(agent, [("~/.claude", every), ("~/.claude-second", [idle])])
     assert mixed.startswith(
         "Setup has no answer yet about 5 settings dev-home-toolkit recommends for Claude Code: in "
         "~/.claude, 'attribution-off' (Leave Claude Code's name out of your commits and pull "
@@ -613,7 +615,8 @@ def test_the_menu_removes_a_gone_folders_answers_to_its_recommended_settings(
         lambda question, default=None: True if "no longer exists" in question else default,
     )
     configure_module = shared_module(box, "configure")
-    assert configure_module.change_claude_folders(run, settings) is True
+    agent = shared_module(box, "agents").CLAUDE_CODE
+    assert configure_module.change_folders(run, settings, agent) is True
     assert "~/.claude-gone" not in settings.data["claudeCode"]["folders"], settings.data
 
 
@@ -654,7 +657,8 @@ def test_a_yes_is_judged_on_the_read_the_write_plans_on(box: Sandbox, claude: Pa
     current = shared_module(box, "recommended_settings").Current
     run.recommended_yes[(code.yes_key(claude.parent), "attribution-off")] = current()
     seen = shared_module(box, "settings_files").SettingsFile(text='{"attribution": true}\n')
-    values, ids, already, left, reason = run.recommended_to_write(claude.parent, seen)
+    agent = shared_module(box, "agents").CLAUDE_CODE
+    values, ids, already, left, reason = run.recommended_to_write(agent, claude.parent, seen)
     assert (values, ids, already, left, reason) == ({}, [], [], ["attribution-off"], "")
 
 

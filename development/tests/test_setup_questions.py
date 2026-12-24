@@ -421,14 +421,15 @@ def test_the_recommended_settings_row_counts_every_answer_by_the_value_the_folde
     recommended = shared_module(box, "recommended_settings")
     settings = shared_module(box, "settings")
     counts = shared_module(box, "configure").recommended_counts
-    group = shared_module(box, "agents").CLAUDE_CODE.group
+    agent = shared_module(box, "agents").CLAUDE_CODE
+    group = agent.group
     setting = recommended.for_agent(group)[0]
 
     def offer(answer: Any, recommended_value: bool, pending: bool = False) -> Any:
         value = setting.agents[group].value if recommended_value else "another value"
         current = recommended.Current("settings.json", value)
         folder = box.profile / ".claude"
-        return setup.RecommendedOffer(folder, "~/.claude", setting, current, answer, pending)
+        return setup.RecommendedOffer(agent, folder, "~/.claude", setting, current, answer, pending)
 
     reminder = settings.Reminder(None)
     answers = (True, False, reminder, None)
@@ -471,7 +472,8 @@ def test_the_menu_shows_each_value_that_differs_from_its_answer_in_yellow(
     settings.folders[agent.setting]["~/.claude-gone"] = True
     setting = recommended.for_agent(agent.group)[0]
     other = recommended.Current("settings.json", "another value")
-    changed = setup.RecommendedOffer(box.profile / ".claude", "~/.claude", setting, other, True)
+    where = (agent, box.profile / ".claude", "~/.claude")
+    changed = setup.RecommendedOffer(*where, setting, other, True)
     plain = configure.folders_text(run, settings, agent)
     assert "~/.claude-gone: yes (not found)" in plain, plain
     assert configure.answer_shown(changed) == "yes, but the value changed since"
@@ -483,7 +485,7 @@ def test_the_menu_shows_each_value_that_differs_from_its_answer_in_yellow(
     assert configure.answer_shown(changed) == f"yes, {yellow}but the value changed since{reset}"
     # A yes the folder still has, and any other answer, stay plain.
     done = recommended.Current("settings.json", setting.agents[agent.group].value)
-    kept = setup.RecommendedOffer(box.profile / ".claude", "~/.claude", setting, done, True)
+    kept = setup.RecommendedOffer(*where, setting, done, True)
     assert configure.answer_shown(kept) == "yes"
 
 
@@ -1722,6 +1724,21 @@ def test_the_menu_answers_codex_once_for_every_home(
     assert saved["codex"] == {"homes": {"~/.codex": {"setUp": False}}}, saved
 
 
+def test_the_codex_question_says_the_limit_just_chosen_in_the_menu(
+    box: Sandbox, backups_removed: Path, person: Person, capsys: pytest.CaptureFixture[str]
+) -> None:
+    # What a yes does is said from the settings as they stand in the menu, which the yes writes.
+    with profile_kept(box):
+        person.echo = True
+        person.answers.update({MENU: ["6", "8", ""], CODEX_LIMIT: "256", CODEX_ANSWERED: ""})
+        returned = setup_here(box, "--configure")
+        out = capsys.readouterr().out
+        config = tomllib.loads((box.profile / ".codex" / "config.toml").read_text(encoding="utf-8"))
+    assert returned == 0, out
+    assert "raises project_doc_max_bytes to 262144 where" in " ".join(out.split()), out
+    assert config["project_doc_max_bytes"] == 262144, out
+
+
 def test_no_answer_about_codex_leaves_every_home_as_it_is(
     box: Sandbox, settings: Path, person: Person, capsys: pytest.CaptureFixture[str]
 ) -> None:
@@ -1895,8 +1912,9 @@ def test_a_menu_pick_with_nothing_to_ask_says_why_and_returns_none(
     configure = shared_module(box, "configure")
     capsys.readouterr()
     # With no Claude Code folder set up, there are no recommended settings to ask about.
-    settings.folders[shared_module(box, "agents").CLAUDE_CODE.setting] = {}
-    assert configure.change_recommended(run, settings) is None
+    agent = shared_module(box, "agents").CLAUDE_CODE
+    settings.folders[agent.setting] = {}
+    assert configure.change_recommended(run, settings, agent) is None
     # With dev-home.json unreadable, there's no answer to ask about.
     folder = box.root / "unreadable-dev-home"
     write_text(folder / "dev-home.json", "{")

@@ -30,14 +30,15 @@ import re
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 from datetime import date
+from functools import partial
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
 from . import console, rules
-from .agents import AGENTS, CLAUDE_CODE, CODEX, Agent
+from .agents import AGENTS, Agent, code_for, recommended_code_for
 from .output import CYAN, GREEN, YELLOW, color, status_line
 from .paths import comparable, forward, is_inside, resolve_home, same_path, unsafe_reason
-from .recommended_settings import DONE, ids_for
+from .recommended_settings import DONE, agents_with, ids_for
 from .requirements import closest
 from .settings import (
     ADD_TO_AGENTS,
@@ -82,9 +83,6 @@ if TYPE_CHECKING:
     from .setup import Guidance, RecommendedOffer, Setup, Waiting, WaitingFile
 
 NAMES = (*(setting.path for setting in SETTINGS), *FOLDER_SETTINGS, "multiMachine")
-# The name of the answers to the recommended settings in a Claude Code folder, as --configure
-# takes them, followed by a setting's id for one alone (decision 0032).
-RECOMMENDED_NAME = f"{CLAUDE_CODE.group}.{RECOMMENDED_ANSWERS}"
 # How the list for an agent marks each recommended setting, where only some are recommended in a
 # folder: one where a yes is recommended, and one with any other value, which a no keeps.
 CHAT_MARKS = ("recommended", "all recommended keeps its value")
@@ -111,6 +109,18 @@ def usage_entry(name: str, text: str) -> list[str]:
     else:
         lines = [first]
     return lines + [" " * USAGE_COLUMN + line for line in wrapped]
+
+
+def recommended_name(agent: Agent) -> str:
+    """The name of the answers to the recommended settings in one of an agent's folders, such as
+    claudeCode.recommendedSettings, as --configure takes them, followed by a setting's id for one
+    alone (decision 0032)."""
+    return f"{agent.group}.{RECOMMENDED_ANSWERS}"
+
+
+def recommended_label(agent: Agent) -> str:
+    """The menu's row for an agent's recommended settings."""
+    return f"Recommended {agent.name} settings"
 
 
 def reminder_help(agent: Agent) -> str:
@@ -153,29 +163,35 @@ def usage() -> str:
             ),
             (f"{agent.setting}?=<folder>@<days>", reminder_help(agent)),
         ]
+    for agent in agents_with():
+        name, code = recommended_name(agent), recommended_code_for(agent)
+        entries += [
+            (
+                f"{name}.<id>+=<folder>@<fingerprint>",
+                f"Yes to a setting dev-home-toolkit recommends, in a {agent.name} {agent.folder} "
+                f"set up: setup writes it in the {agent.folder}'s {code.SETTINGS_FILE}. The "
+                "listing gives the fingerprint, which makes setup write it only while the value "
+                "is still what the user saw.",
+            ),
+            (
+                f"{name}.<id>-=<folder>",
+                f"No to it. Setup leaves the setting as it is in {code.SETTINGS_FILE}, and "
+                "doesn't ask again. To change the setting itself, the user changes it in "
+                f"{code.CHANGED_IN}.",
+            ),
+            (
+                f"{name}.<id>?=<folder>@<days>",
+                "Ask again in that many days, while it has no answer yet. Until then, syncs don't "
+                "mention it.",
+            ),
+            (
+                f"{name}+=<folder>@<fingerprint>",
+                f"Every recommended setting waiting for an answer in that {agent.folder}: yes to "
+                "each one the listing marks recommended, and no to the others. -=<folder> says no "
+                "to each, and ?=<folder>@<days> asks again about each in that many days.",
+            ),
+        ]
     entries += [
-        (
-            f"{RECOMMENDED_NAME}.<id>+=<folder>@<fingerprint>",
-            "Yes to a setting dev-home-toolkit recommends, in a Claude Code folder set up: setup "
-            "writes it in the folder's settings.json. The listing gives the fingerprint, which "
-            "makes setup write it only while the value is still what the user saw.",
-        ),
-        (
-            f"{RECOMMENDED_NAME}.<id>-=<folder>",
-            "No to it. Setup leaves the setting as it is in settings.json, and doesn't ask again. "
-            "To change the setting itself, the user changes it in Claude Code's /config.",
-        ),
-        (
-            f"{RECOMMENDED_NAME}.<id>?=<folder>@<days>",
-            "Ask again in that many days, while it has no answer yet. Until then, syncs don't "
-            "mention it.",
-        ),
-        (
-            f"{RECOMMENDED_NAME}+=<folder>@<fingerprint>",
-            "Every recommended setting waiting for an answer in that folder: yes to each one the "
-            "listing marks recommended, and no to the others. -=<folder> says no to each, and "
-            "?=<folder>@<days> asks again about each in that many days.",
-        ),
         (
             f"skills.<skill>.{ADD_TO_AGENTS}=true|false",
             "Whether to add a skill to your agents on this PC.",
@@ -306,7 +322,8 @@ def show_waiting(run: "Setup", settings: LocalSettings) -> None:
 def recommended_command(offer: "RecommendedOffer") -> str:
     """The command that gives a yes to one recommended setting in its folder, through
     --configure."""
-    return f"--configure '{RECOMMENDED_NAME}.{offer.setting.id}+={offer.entry}@{offer.fingerprint}'"
+    name = f"{recommended_name(offer.agent)}.{offer.setting.id}"
+    return f"--configure '{name}+={offer.entry}@{offer.fingerprint}'"
 
 
 def batch_fingerprint(offers: Sequence["RecommendedOffer"]) -> str:
@@ -320,15 +337,18 @@ def batch_fingerprint(offers: Sequence["RecommendedOffer"]) -> str:
 def show_waiting_recommended(
     run: "Setup", entry: str, folder: Path, offers: Sequence["RecommendedOffer"]
 ) -> None:
-    """The recommended settings waiting for an answer in one Claude Code folder, as the listing
+    """The recommended settings waiting for an answer in one of an agent's folders, as the listing
     shows them: each as setup's question shows it, with its command for a yes, then the commands
     for all of them at once, and how to answer one by its id."""
+    agent = offers[0].agent
+    name = recommended_name(agent)
     run.line()
-    run.line(f"Recommended settings for Claude Code in {entry}")
+    run.line(f"Recommended settings for {agent.name} in {entry}")
     wrapped(
         run,
         "Settings dev-home-toolkit recommends there, with no answer yet. Until the user answers, "
-        f"setup leaves them as they are. A yes is written in {folder / 'settings.json'}.",
+        "setup leaves them as they are. A yes is written in "
+        f"{folder / code_for(agent).SETTINGS_FILE}.",
         "  ",
     )
     run.line()
@@ -345,11 +365,11 @@ def show_waiting_recommended(
     rows = [
         (
             "all recommended",
-            f"--configure '{RECOMMENDED_NAME}+={entry}@{batch_fingerprint(offers)}' (yes to "
+            f"--configure '{name}+={entry}@{batch_fingerprint(offers)}' (yes to "
             "each marked recommended, and no to the others)",
         ),
-        ("none", f"--configure '{RECOMMENDED_NAME}-={entry}'"),
-        ("remind me in N days", f"--configure '{RECOMMENDED_NAME}?={entry}@<days>'"),
+        ("none", f"--configure '{name}-={entry}'"),
+        ("remind me in N days", f"--configure '{name}?={entry}@<days>'"),
     ]
     # All is the same as all recommended when every one is recommended.
     if not all(offer.recommended for offer in offers):
@@ -358,8 +378,8 @@ def show_waiting_recommended(
     wrapped(
         run,
         "Or each one, by the id in its Yes command: no is "
-        f"--configure '{RECOMMENDED_NAME}.<id>-={entry}', and remind me in N days is "
-        f"--configure '{RECOMMENDED_NAME}.<id>?={entry}@<days>'.",
+        f"--configure '{name}.<id>-={entry}', and remind me in N days is "
+        f"--configure '{name}.<id>?={entry}@<days>'.",
         "  ",
     )
 
@@ -549,7 +569,11 @@ def overview(run: "Setup", settings: LocalSettings, *, menu: bool = False) -> li
         (f"{agent.name} {agent.folder}s to set up", folders_text(run, settings, agent))
         for agent in AGENTS
     ]
-    this_pc.append((RECOMMENDED_LABEL, recommended_summary(run, settings)))
+    recommended = {
+        recommended_label(agent): recommended_summary(run, settings, agent)
+        for agent in agents_with()
+    }
+    this_pc += recommended.items()
     # Last under This PC, since a skill's answer is per PC, unlike a built-in rule's, whose row
     # goes under the shared heading (decision 0026).
     if menu:
@@ -561,14 +585,14 @@ def overview(run: "Setup", settings: LocalSettings, *, menu: bool = False) -> li
 
     def row(number: int, label: str, value: str) -> list[str]:
         # A value in parts, one for each folder, puts each after the first on a line of its own,
-        # under the first, each but the last ending with a semicolon. In the menu, the recommended
+        # under the first, each but the last ending with a semicolon. In the menu, a recommended
         # settings' row breaks a folder's part between its counts to fit the console, never inside
         # a count or a folder's name, with a hanging indent. The list for an agent keeps each part
         # on one line, so an agent reading it can't split a folder's counts apart.
         column = 2 + numbers + width
         parts = value.split(NEXT)
         texts = [f"{part};" for part in parts[:-1]] + parts[-1:]
-        if menu and label == RECOMMENDED_LABEL:
+        if menu and label in recommended:
             room = console.LINE_WIDTH - column
             texts = [line for text in texts for line in console.wrap_items(text, room)]
         start = f"  {color(str(number), GREEN)}{' ' * (numbers - len(str(number)))}{label:<{width}}"
@@ -583,9 +607,8 @@ def overview(run: "Setup", settings: LocalSettings, *, menu: bool = False) -> li
     return lines
 
 
-# The menu's row for the recommended settings, and what separates its value's parts, one for each
-# Claude Code folder set up, which the menu puts each on a line of its own.
-RECOMMENDED_LABEL = f"Recommended {CLAUDE_CODE.name} settings"
+# What separates the parts of a recommended settings' row's value in the menu, one for each of the
+# agent's folders set up, which the menu puts each on a line of its own.
 NEXT = "\n"
 
 
@@ -615,40 +638,50 @@ def recommended_counts(offers: Sequence["RecommendedOffer"]) -> str:
     return ", ".join(counts)
 
 
-def recommended_summary(run: "Setup", settings: LocalSettings) -> str:
-    """The recommended settings' row in the menu: each Claude Code folder set up, with its answers
-    counted, the parts separated by NEXT."""
+def recommended_summary(run: "Setup", settings: LocalSettings, agent: Agent) -> str:
+    """An agent's recommended settings' row in the menu: each of its folders set up, with its
+    answers counted, the parts separated by NEXT."""
     parts = []
-    for entry, full in run.folders_answered(CLAUDE_CODE, settings, True):
-        offers, reason = run.recommended_in(settings, entry, Path(full))
+    for entry, full in run.folders_answered(agent, settings, True):
+        offers, reason = run.recommended_in(agent, settings, entry, Path(full))
         parts.append(
-            f"{entry}: setup can't change its settings.json"
+            f"{entry}: setup can't change its {code_for(agent).SETTINGS_FILE}"
             if reason
             else f"{entry}: {recommended_counts(offers)}"
         )
-    return NEXT.join(parts) or f"no {CLAUDE_CODE.name} {CLAUDE_CODE.folder} set up"
+    return NEXT.join(parts) or f"no {agent.name} {agent.folder} set up"
 
 
 def value_now(offer: "RecommendedOffer") -> str:
     """Where a recommended setting's value is now, and what it is, in words."""
     current = offer.current
+    file = code_for(offer.agent).SETTINGS_FILE
     if not current.place:
-        return "settings.json doesn't set it now"
+        return f"{file} doesn't set it now"
     value = json.dumps(current.value, ensure_ascii=False)
-    if current.place == "settings.json":
-        return f"settings.json has {value} now"
-    return f"settings.json doesn't set it, and {current.place} has {value} now"
+    if current.place == file:
+        return f"{file} has {value} now"
+    return f"{file} doesn't set it, and {current.place} has {value} now"
 
 
 def recommended_overview(run: "Setup", settings: LocalSettings) -> list[str]:
-    """For an agent: each recommended setting in each Claude Code folder set up that has an
+    """For an agent: each recommended setting in each folder set up of each agent that has any
+    (see agent_recommended_overview)."""
+    return [
+        line for agent in agents_with() for line in agent_recommended_overview(run, settings, agent)
+    ]
+
+
+def agent_recommended_overview(run: "Setup", settings: LocalSettings, agent: Agent) -> list[str]:
+    """Each of one agent's recommended settings, in each of its folders set up, that has an
     answer or waits for one, by the folder and the setting's id, with its answer, and where its
     value isn't what the answer gave, the value, with the commands that change it."""
     lines: list[str] = []
-    for entry, full in run.folders_answered(CLAUDE_CODE, settings, True):
-        offers, reason = run.recommended_in(settings, entry, Path(full))
+    for entry, full in run.folders_answered(agent, settings, True):
+        offers, reason = run.recommended_in(agent, settings, entry, Path(full))
         if reason:
-            lines.append(f"  {entry}: setup won't change its settings.json: {reason}.")
+            file = code_for(agent).SETTINGS_FILE
+            lines.append(f"  {entry}: setup won't change its {file}: {reason}.")
             continue
         today = date.today()
         for offer in offers:
@@ -665,9 +698,10 @@ def recommended_overview(run: "Setup", settings: LocalSettings) -> list[str]:
             if offer.answer is not True or not done:
                 line += f". For yes: {recommended_command(offer)}"
             if offer.answer is not False:
-                line += f". For no: --configure '{RECOMMENDED_NAME}.{offer.setting.id}-={entry}'"
+                name = f"{recommended_name(agent)}.{offer.setting.id}"
+                line += f". For no: --configure '{name}-={entry}'"
             lines.append(line + ".")
-    return ["", color(RECOMMENDED_LABEL, CYAN), *lines] if lines else []
+    return ["", color(recommended_label(agent), CYAN), *lines] if lines else []
 
 
 def recorded_states() -> dict[str, dict[str, Any]] | None:
@@ -1069,15 +1103,11 @@ def menu(run: "Setup", settings: LocalSettings) -> bool:
     }
     # Numbered as overview numbers the rows: dev-home-toolkit's own settings in the order
     # setting-definitions.json has them, then each agent's folders, then the recommended
-    # settings, then the Skills section, then the shared setting.
+    # settings of each agent that has any, then the Skills section, then the shared setting.
     order = [changers[setting.path] for setting in SETTINGS]
-    order += [
-        change_claude_folders,
-        change_codex_homes,
-        change_recommended,
-        skills_menu,
-        change_copies,
-    ]
+    order += [partial(change_folders, agent=agent) for agent in AGENTS]
+    order += [partial(change_recommended, agent=agent) for agent in agents_with()]
+    order += [skills_menu, change_copies]
     steps = {str(number): step for number, step in enumerate(order, 1)}
     changed = False
     show = True
@@ -1349,7 +1379,7 @@ def change_folders(run: "Setup", settings: LocalSettings, agent: Agent) -> bool 
     every: bool | Reminder | None = shared
     if shared is None:
         every = run.reminder_of(agent, settings, folders[0], folders)
-    answer = run.ask_codex(folders, every)
+    answer = run.ask_shared(agent, folders, every)
     if answer is None or answer in (console.KEEP, console.SKIP):
         return changed
     # The same yes or no still goes to every folder when one has another answer.
@@ -1360,37 +1390,29 @@ def change_folders(run: "Setup", settings: LocalSettings, agent: Agent) -> bool 
     return True
 
 
-def change_claude_folders(run: "Setup", settings: LocalSettings) -> bool | None:
-    return change_folders(run, settings, CLAUDE_CODE)
-
-
-def change_codex_homes(run: "Setup", settings: LocalSettings) -> bool | None:
-    return change_folders(run, settings, CODEX)
-
-
-def change_recommended(run: "Setup", settings: LocalSettings) -> bool | None:
-    """Goes through each recommended setting in each Claude Code folder set up, shown as setup's
-    offer shows it, with its answer (see ask_recommended). Returns whether an answer changed, or
-    None when no folder is set up, after a line saying so (see menu)."""
+def change_recommended(run: "Setup", settings: LocalSettings, agent: Agent) -> bool | None:
+    """Goes through each of an agent's recommended settings in each of its folders set up, shown
+    as setup's offer shows it, with its answer (see ask_recommended). Returns whether an answer
+    changed, or None when no folder is set up, after a line saying so (see menu)."""
     # Loaded here, since setup loads this module.
     from .setup import RECOMMENDED_MARKS
 
-    folders = run.folders_answered(CLAUDE_CODE, settings, True)
+    folders = run.folders_answered(agent, settings, True)
     if not folders:
         run.line(
-            f"No {CLAUDE_CODE.name} {CLAUDE_CODE.folder} is set up, so there are no recommended "
-            "settings to answer."
+            f"No {agent.name} {agent.folder} is set up, so there are no recommended settings to "
+            "answer."
         )
         return None
     changed = False
     for entry, full in folders:
         folder = Path(full)
-        offers, reason = run.recommended_in(settings, entry, folder)
+        offers, reason = run.recommended_in(agent, settings, entry, folder)
         run.line()
         if reason:
-            run.line(f"Setup won't change {folder / 'settings.json'}: {reason}.")
+            run.line(f"Setup won't change {folder / code_for(agent).SETTINGS_FILE}: {reason}.")
             continue
-        run.line(f"Settings dev-home-toolkit recommends for Claude Code in {folder}:")
+        run.line(f"Settings dev-home-toolkit recommends for {agent.name} in {folder}:")
         items = [
             console.ListItem(
                 offer.setting.summary,
@@ -1468,7 +1490,7 @@ def record_recommended(
         saved = None
     else:
         return False
-    put_recommended(settings.data, CLAUDE_CODE.setting, offer.entry, offer.setting.id, saved)
+    put_recommended(settings.data, offer.agent.setting, offer.entry, offer.setting.id, saved)
     return True
 
 
@@ -1512,9 +1534,10 @@ def assign(run: "Setup", settings: LocalSettings, text: str) -> None:
     name, operator, value = match.group(1), match.group(2), match.group(3).strip()
     if run.answer_question(settings, name, operator, value):
         return
-    if name == RECOMMENDED_NAME or name.startswith(RECOMMENDED_NAME + "."):
-        assign_recommended(run, settings, name, operator, value)
-        return
+    for each in agents_with():
+        if name == recommended_name(each) or name.startswith(recommended_name(each) + "."):
+            assign_recommended(run, settings, each, name, operator, value)
+            return
     if name not in NAMES and not name.startswith("skills."):
         raise SettingError(f"There is no setting named {name}.")
     agent = AGENT_FOR.get(name)
@@ -1589,17 +1612,18 @@ def assign(run: "Setup", settings: LocalSettings, text: str) -> None:
 
 
 def assign_recommended(
-    run: "Setup", settings: LocalSettings, name: str, operator: str, value: str
+    run: "Setup", settings: LocalSettings, agent: Agent, name: str, operator: str, value: str
 ) -> None:
-    """Takes an agent's answer to recommended settings in a Claude Code folder set up: with an id
-    after RECOMMENDED_NAME, to that setting alone, answered or not; without, to every one waiting
-    for an answer there, as the listing shows them. += is yes, with the fingerprint the listing
-    gave, which has to match what the folder has now; for all of them, it's yes to each one
-    recommended there and no to the others. -= is no, and ?= a reminder, only for a setting with
-    no yes or no. A yes waits for the work, which writes and saves it; a no or a reminder is shown
-    as the change to this PC's settings. Raises SettingError for one it can't take."""
-    setting_id = name[len(RECOMMENDED_NAME) + 1 :]
-    known = ids_for(CLAUDE_CODE.group)
+    """Takes the answer --configure gives to recommended settings in one of agent's folders set
+    up: with an id after recommended_name, to that setting alone, answered or not; without, to
+    every one waiting for an answer there, as the listing shows them. += is yes, with the
+    fingerprint the listing gave, which has to match what the folder has now; for all of them,
+    it's yes to each one recommended there and no to the others. -= is no, and ?= a reminder, only
+    for a setting with no yes or no. A yes waits for the work, which writes and saves it; a no or
+    a reminder is shown as the change to this PC's settings. Raises SettingError for one it can't
+    take."""
+    setting_id = name[len(recommended_name(agent)) + 1 :]
+    known = ids_for(agent.group)
     if setting_id and setting_id not in known:
         raise SettingError(
             f"There is no recommended setting named {setting_id}. There are: {', '.join(known)}."
@@ -1613,24 +1637,25 @@ def assign_recommended(
     seen = ""
     folder_text = value
     if operator == "?=":
-        folder_text, days = reminder_value(name, CLAUDE_CODE, value)
+        folder_text, days = reminder_value(name, agent, value)
     elif operator == "+=":
         folder_text, at, seen = value.rpartition("@")
         if not at or not folder_text.strip() or not seen.strip():
             raise SettingError(
                 f"{name}+= takes a folder and the fingerprint the listing gives, as in "
-                f"{name}+=~/.claude@<fingerprint>."
+                f"{name}+=~/{agent.default}@<fingerprint>."
             )
     full = Path(comparable(resolve_home(folder_text.strip(), run.home)))
-    entry = run.set_up_entry(CLAUDE_CODE, settings, full)
+    entry = run.set_up_entry(agent, settings, full)
     if entry is None:
         raise SettingError(
-            f"{full} isn't a {CLAUDE_CODE.name} {CLAUDE_CODE.folder} set up, so setup has no "
-            "recommended settings for it."
+            f"{full} isn't a {agent.name} {agent.folder} set up, so setup has no recommended "
+            "settings for it."
         )
-    offers, reason = run.recommended_in(settings, entry, full)
+    offers, reason = run.recommended_in(agent, settings, entry, full)
     if reason:
-        raise AnswerError(f"Setup won't change {full / 'settings.json'}: {reason}.")
+        file = full / code_for(agent).SETTINGS_FILE
+        raise AnswerError(f"Setup won't change {file}: {reason}.")
     if setting_id:
         targets = [offer for offer in offers if offer.setting.id == setting_id]
         shown_print = targets[0].fingerprint
