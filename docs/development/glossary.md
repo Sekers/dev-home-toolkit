@@ -49,6 +49,9 @@ as "both tools" for Claude Code and Codex.
   mypy, pinned in `development/`, and uv, which installs and runs them. Always written
   out in full.\
   _Avoid_: the tools, dev tools, test tools.
+- **Development task**: a job that only developers run on dev-home-toolkit itself, such as making
+  each skill's **built copy** (not built yet).\
+  _Avoid_: dev task, script, command (a skill's word).
 - **Tool**: not a word of its own here: write agent, program, or development tools. "Tool" stays
   only inside names: an agent's own tools, such as Claude Code's Bash tool; fields and sections,
   such as `allowed-tools` and `[tool.uv]`; file names, such as the planned
@@ -97,6 +100,40 @@ as "both tools" for Claude Code and Codex.
 - **Built-in rule**: a rule dev-home-toolkit ships for end users to add to their own rules, which
   applies only after a yes, from `templates/built-in-rules/<name>/` (not built yet).\
   _Avoid_: example rule, starter rule, default rule.
+
+## Templates
+
+- **PC placeholder**: a placeholder in a template for a value that differs from PC to PC, such as
+  `{{PYTHON}}`.\
+  _Avoid_: variable.
+- **Passage**: text that several of dev-home-toolkit's skills share, written once and put into each
+  of them by a `{{passage:<name>}}` placeholder (not built yet).\
+  _Avoid_: snippet, fragment, include, partial, block.
+- **Phrase**: the words in a **passage** that differ from skill to skill, marked by a
+  `{{phrase:<name>}}` placeholder (not built yet).\
+  _Avoid_: variable, slot, key, value.
+- **Agent text**: words in a skill that differ from one **agent** to another, such as an
+  instruction only one agent needs (not built yet). An **agent placeholder**, `{{agent:<name>}}`,
+  marks where one goes; `<name>` names the agent text, never an agent.\
+  _Avoid_: variant, snippet, item, slot, key, value.
+- **Default wording**: the wording a **phrase** or **agent text** takes for any skill or **agent**
+  that isn't given one of its own (not built yet).\
+  _Avoid_: usual wording, fallback (compatibility code's word), base wording.
+- **Command placeholder**: a `{{command:<command>}}` placeholder in a skill, such as
+  `{{command:handoff next}}`, which `build-skills` fills with that command in each **agent**'s
+  form, such as `/handoff next` or `$handoff next` (not built yet).\
+  _Avoid_: command variable, slash command (only some agents' form).
+- **Built copy**: a skill's text for one **agent**, with its **passages**, **agent texts**,
+  **phrases**, and **command placeholders** filled in but not its **PC placeholders**, as committed
+  in the repo (not built yet).\
+  _Avoid_: compiled copy, rendered copy, output, snapshot.
+- **Generated copy**: a file or folder that setup writes to `internal/.generated/` on each PC, made
+  from what's in `templates/`, such as a skill's copy for one **skills folder** (for now, every
+  skills folder links to the same copy).\
+  _Avoid_: live copy, installed copy.
+- **Merged copy**: a skill's **generated copy** for a **skills folder** that several of the PC's
+  **agents** read, with what differs between those agents labeled by agent (not built yet).\
+  _Avoid_: shared copy ("shared" means used by several skills, as in `_shared`), combined copy.
 
 ## Answers and fields
 
