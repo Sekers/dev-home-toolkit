@@ -23,7 +23,7 @@ line on), and 2026-10-31 (what isn't about `rules/` in the path length moved to
 [0088: Path lengths](0088-path-lengths.md)).
 
 - **Names.** `<pc>` is the PC's name ([0083: The PC's name](0083-the-pcs-name.md)) in
-  lowercase, any other character a hyphen.
+  lowercase, any other character a hyphen, until 0083's capitals in folder names are built.
   `claude-code/` and `codex/` exist only for agents set up on some PC.
   `claude-code` matches the agent's name in `dev-home-skill.json`.
 - **`mine/`.** Setup makes sure every `mine/` exists and holds a `my-rules.md`, recreating an empty
