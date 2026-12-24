@@ -87,7 +87,10 @@ them. Decided by the developer on 2026-12-01, 2026-12-02, and 2026-12-03, and ch
 **Costs:** one more folder in `internal/`; a second file setup can't rebuild would need a folder
 of its own, or a shared one. The steps every agent goes through are designed from
 two built agents, though the docs of Gemini CLI, GitHub Copilot, Cursor, and OpenCode, read
-2026-12-03, lower the risk; those for hosts from one, kept to what GitHub does today.
+2026-12-03, lower the risk; those for hosts from one, kept to what GitHub does today. Loading the
+code from more files, and checking them for changes, adds about 1.7 ms to a sync that commits and
+1.9 ms to one that also runs setup, measured on a PC faster than most (the developer accepted about
+2 ms on 2026-12-24).
 
 **Options set aside:**
 
@@ -113,3 +116,7 @@ two built agents, though the docs of Gemini CLI, GitHub Copilot, Cursor, and Ope
   code for what differs between agents would be built into today's spread, then reworked.
 - Leaving GitHub's code inline until a second host is built: adding a host would rework setup's
   offer and every line naming GitHub.
+- Making the JSON settings editor part of `claude_code.py`, since only Claude Code uses it so far:
+  Gemini CLI and GitHub Copilot CLI also keep user settings in a `settings.json` (their docs, read
+  2026-12-24), so adding an agent like those would mean moving it out. It's in `json_settings.py`
+  instead.
