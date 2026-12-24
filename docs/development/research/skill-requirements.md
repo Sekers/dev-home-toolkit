@@ -408,8 +408,9 @@ because there "tools" means development tools.
   change and need approving again, and every new page adds to the sweep); both before 6b's commit
   (6b, uncommitted and live on the developer's PC, would wait longer).
 
-**Still waiting:** the decision about generating the end user's own skills gets its decision file
-when it's built. The rename's is
+**Still waiting:** generating the end user's own skills is decided but not built yet:
+[0110: Generating end users' skills](../decisions/0110-generating-end-users-skills.md). The
+rename's is
 [0063: The product's name](../decisions/0063-the-products-name.md),
 and the words' is
 [0075: Glossary](../decisions/0075-glossary.md).
