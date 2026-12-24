@@ -268,12 +268,12 @@ def test_the_skills_topic_reads_each_description_form_and_says_what_isnt_set_up(
             shutil.rmtree(skills / name)
     assert result.code == 0, str(result)
     # Setup hasn't run since they were added, so it hasn't recorded their states.
-    unseen = "yours, not added yet: setup hasn't seen it"
+    unseen = "yours, not added: setup hasn't seen it yet"
     assert [line for line in result.lines if "(yours" in line] == [
         f"skill: bare ({unseen}): no description",
         f"skill: carried ({unseen}): Starts here and carries on.",
         f"skill: folded ({unseen}): Folded onto one line.",
-        "skill: handoff (yours, not added: it has the same name as a dev-home-toolkit skill): "
+        "skill: handoff (yours, not added: has the same name as a dev-home-toolkit skill): "
         "Mine too.",
         "skill: mine (yours, added to your agents): A personal test skill.",
         f'skill: quoted ({unseen}): Quoted: with a "colon".',
@@ -341,7 +341,7 @@ def test_the_skills_topic_shows_a_recorded_summary_in_place_of_the_description(
         shutil.rmtree(skills / "handoff")
     assert result.code == 0, str(result)
     assert [line for line in result.lines if "(yours" in line] == [
-        "skill: handoff (yours, not added: it has the same name as a dev-home-toolkit skill): "
+        "skill: handoff (yours, not added: has the same name as a dev-home-toolkit skill): "
         "Mine too.",
         'skill: mine (yours, added to your agents): summary "Tidy up downloaded files" '
         "Compatibility: Needs the office network.",

@@ -31,7 +31,7 @@ from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 from datetime import date
 from pathlib import Path
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Any
 
 from . import console, rules
 from .output import CYAN, GREEN, YELLOW, color, status_line
@@ -673,9 +673,10 @@ def recommended_overview(run: "Setup", settings: LocalSettings) -> list[str]:
     return ["", color(RECOMMENDED_LABEL, CYAN), *lines] if lines else []
 
 
-def recorded_states() -> dict[str, str] | None:
-    """Each skill's state on this PC, by its name in lowercase, as setup last recorded it, such
-    as "not supported: works only on macOS", or None when setup has recorded none."""
+def recorded_states() -> dict[str, dict[str, Any]] | None:
+    """Each skill's entry on this PC, by its name in lowercase, as setup last recorded it (see
+    recorded_state in setup.py): its state, such as "not supported: works only on macOS", and
+    what goes with it. None when setup has recorded none."""
     # Loaded here, since setup loads this module.
     from .setup import SKILL_STATES
 
@@ -686,7 +687,7 @@ def recorded_states() -> dict[str, str] | None:
     if not isinstance(data, dict):
         return None
     return {
-        name.lower(): entry["state"]
+        name.lower(): entry
         for name, entry in data.items()
         if isinstance(entry, dict) and isinstance(entry.get("state"), str)
     }
@@ -698,11 +699,12 @@ def skills_overview(settings: LocalSettings) -> list[str]:
     each with its value and the name --configure changes it by, so a skill can name a preference
     by its label alone. Where the state setup last recorded for a skill isn't what its answer
     alone gives, such as for one that works only in Claude Code, the line says so, so nobody
-    changes an answer for nothing. One this PC's operating system can't run shows that state in
-    place of its answer, with no way to change it, and none of its preferences, since nothing
-    changed here can add it or change what it does."""
+    changes an answer for nothing: after a yes, only what the yes doesn't already say (decision
+    0113). One this PC's operating system can't run shows that state in place of its answer, with
+    no way to change it, and none of its preferences, since nothing changed here can add it or
+    change what it does."""
     # Loaded here, since setup loads this module.
-    from .setup import NOT_SUPPORTED
+    from .setup import ALWAYS_STATE, DEFAULT_NO_STATE, NO_STATE, NOT_ADDED, YES_STATE
 
     skills = skill_declarations(settings.content_dir).skills
     states = recorded_states()
@@ -710,25 +712,27 @@ def skills_overview(settings: LocalSettings) -> list[str]:
     unsupported: set[str] = set()
     for name, skill in skills.items():
         shown = f"  {name} ({skill.summary})" if skill.summary else f"  {name}"
-        state = None
+        recorded: dict[str, Any] | None = None
         if states is not None:
-            state = states.get(name.lower(), "not added yet: setup hasn't seen it")
-            if state.startswith(f"{NOT_SUPPORTED}:"):
-                added.append(f"{shown}: {state}")
+            unseen = {"state": f"{NOT_ADDED}: setup hasn't seen it yet"}
+            recorded = states.get(name.lower(), unseen)
+            if recorded.get("runsHere") is False:
+                added.append(f"{shown}: {recorded['state']}")
                 unsupported.add(name)
                 continue
         setting = skill.added_setting
+        wanted = True
         if setting is None:
-            line, expected = f"{shown}: always", "always added to your agents"
+            line, expected = f"{shown}: always", ALWAYS_STATE
         else:
             saved = get(settings.data, setting.path, MISSING)
             line = f"{shown}: {value_shown(setting, saved)}"
-            if read_value(saved, setting)[0]:
-                expected = "added to your agents"
-            else:
-                expected = "not added: you said no" if saved is False else "not added by default"
-        if state is not None and state != expected:
-            line += f", but on this PC it's {state}"
+            wanted = bool(read_value(saved, setting)[0])
+            no = NO_STATE if saved is False else DEFAULT_NO_STATE
+            expected = YES_STATE if wanted else no
+        if recorded is not None and recorded["state"] != expected:
+            exceptions = recorded.get("exceptions") if wanted else None
+            line += f", but on this PC it's {exceptions or recorded['state']}"
         if setting is not None:
             line += f". To change it: {setting.path}=true|false|default"
         added.append(line)
@@ -765,15 +769,16 @@ SKILLS_HEADING = "Skills added to your agents on this PC"
 class SkillsRow:
     """One row of the Skills section: what it names, a skill or a preference's label; its value
     as the row shows it, then, for a skill, the part saying how its state differs from its
-    answer, a problem, if any; its state, for a skill, as setup's planning gives it; its summary,
-    under it; the setting a pick changes, or None for one nothing changes, dev-home's; the
-    question a pick asks, with the help above it; and whether it has a number, which a skill
-    this PC's operating system can't run doesn't."""
+    answer, a problem, if any; its outcome, for a skill, as setup's planning gives it (see
+    SkillPlan in setup.py), which the menu's Skills row counts by; its summary, under it; the
+    setting a pick changes, or None for one nothing changes, dev-home's; the question a pick asks,
+    with the help above it; and whether it has a number, which a skill this PC's operating system
+    can't run doesn't."""
 
     name: str
     value: str
     problem: str = ""
-    state: str = ""
+    outcome: str = ""
     summary: str = ""
     setting: Setting | None = None
     question: str = ""
@@ -789,7 +794,7 @@ def skills_section(run: "Setup", settings: LocalSettings) -> list[tuple[str, lis
     system can't run shows its state in place of its answer, and none of its preferences: nothing
     changed here can add it or change what it does."""
     # Loaded here, since setup loads this module.
-    from .setup import NOT_SUPPORTED
+    from .setup import ADDED
 
     declared = run.skills_declared(settings)
     folders = run.skills_folders(run.agent_folders(settings), declared)
@@ -797,20 +802,21 @@ def skills_section(run: "Setup", settings: LocalSettings) -> list[tuple[str, lis
     skills: list[SkillsRow] = []
     preferences: list[tuple[str, list[SkillsRow]]] = []
     for name, skill in declared.skills.items():
-        state = plans[name.lower()].state
-        if state.startswith(f"{NOT_SUPPORTED}:"):
-            skills.append(SkillsRow(name, state, "", state, skill.summary, numbered=False))
+        plan = plans[name.lower()]
+        outcome = plan.outcome
+        if not plan.runs_here:
+            skills.append(SkillsRow(name, plan.state, "", outcome, skill.summary, numbered=False))
             continue
         setting = skill.added_setting
         if setting is None:
-            value, wanted, whole = "always", True, "always added to your agents"
+            value, wanted = "always", True
         else:
             saved = get(settings.data, setting.path, MISSING)
             value, wanted = value_shown(setting, saved), bool(read_value(saved, setting)[0])
-            whole = "added to your agents"
         problem = ""
-        if wanted and state != whole:
-            problem = f"but {state}"
+        if wanted and outcome != ADDED:
+            # The yes already says it's added, so only what isn't as it says (decision 0113).
+            problem = f"but {plan.exceptions or plan.state}"
         elif not wanted and skill.kept_off:
             # A yes wouldn't add it either, until it's renamed.
             value += f"; {skill.kept_off}"
@@ -821,10 +827,10 @@ def skills_section(run: "Setup", settings: LocalSettings) -> list[tuple[str, lis
         # PROBLEM line says to rename it (see name_problem in settings.py). So its row has no
         # number, and its preferences aren't listed.
         if "." in name:
-            skills.append(SkillsRow(name, value, problem, state, skill.summary, numbered=False))
+            skills.append(SkillsRow(name, value, problem, outcome, skill.summary, numbered=False))
             continue
         skills.append(
-            SkillsRow(name, value, problem, state, skill.summary, setting, question, help_text)
+            SkillsRow(name, value, problem, outcome, skill.summary, setting, question, help_text)
         )
         rows = [
             SkillsRow(
@@ -930,24 +936,19 @@ def waiting_lines(sections: list[tuple[str, list[SkillsRow]]]) -> list[str]:
 
 
 def skills_summary(run: "Setup", settings: LocalSettings) -> str:
-    """The menu's Skills row: how many skills have each state, as the Skills section works them
+    """The menu's Skills row: how many skills have each outcome, as the Skills section works them
     out, leaving out any with none, then how many preferences it lists, such as "3 added, 1
     preference"."""
     # Loaded here, since setup loads this module.
-    from .setup import NOT_SUPPORTED
+    from .setup import ADDED, ADDED_TO_SOME, NOT_ADDED, NOT_SUPPORTED
 
     sections = skills_section(run, settings)
-    states = [row.state for row in sections[0][1]]
-    whole = ("added to your agents", "always added to your agents")
-    # Added to the agents of some skills folders, and not others, such as only in Claude Code.
-    some = tuple(f"{state} in " for state in whole)
-    counts = [
-        (sum(state in whole for state in states), "added"),
-        (sum(state.startswith(some) for state in states), "added to some agents"),
-        (sum(state.startswith("not added") for state in states), "not added"),
-        (sum(state.startswith(f"{NOT_SUPPORTED}:") for state in states), "not supported"),
+    outcomes = [row.outcome for row in sections[0][1]]
+    parts = [
+        f"{outcomes.count(outcome)} {outcome}"
+        for outcome in (ADDED, ADDED_TO_SOME, NOT_ADDED, NOT_SUPPORTED)
+        if outcome in outcomes
     ]
-    parts = [f"{count} {words}" for count, words in counts if count]
     preferences = sum(len(rows) for _, rows in sections[1:])
     if preferences:
         parts.append(f"{preferences} preference{'' if preferences == 1 else 's'}")

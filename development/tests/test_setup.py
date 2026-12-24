@@ -3443,9 +3443,8 @@ def test_configure_alone_says_where_a_skill_isnt_added_as_its_answer_says(
         for folder in folders:
             remove_personal_skill(box, folder)
     pattern = (
-        r"^\s+one-agent: not answered yet \(defaults to yes\), but on this PC it's added to your "
-        r"agents in Claude Code, not in Codex: works only in Claude Code\. To change it: "
-        r"skills\.one-agent\.addToAgents="
+        r"^\s+one-agent: not answered yet \(defaults to yes\), but on this PC it's not supported "
+        r"in Codex\. To change it: skills\.one-agent\.addToAgents="
     )
     assert result.code == 0 and result.has_line(pattern), str(result)
     # One this PC's operating system can't run shows that in place of its answer, whatever the
@@ -4860,9 +4859,8 @@ def test_a_new_skill_follows_its_default_and_is_named_once(
         r"'fresh' \(added to your agents\), 'needy' \(added to your agents; "
         r"no-such-program-here isn't on the PATH, and the skill uses it for testing\), "
         r"'newer-python' \(added to your agents; the skill needs Python 99\.0 or later, and "
-        r"this PC's is \d+\.\d+\.\d+\), 'offered' \(not added by default\), 'one-agent' \(added "
-        r"to your agents in Claude Code, not in Codex: works only in Claude Code\)\. To choose, "
-        r"use /dev-home configure\.$"
+        r"this PC's is \d+\.\d+\.\d+\), 'offered' \(not added: defaults to no\), 'one-agent' "
+        r"\(added to Claude Code; not supported in Codex\)\. To choose, use /dev-home configure\.$"
     )
     assert first.code == 0 and first.has_line(named), str(first)
     assert not first.has_line(r"^SET\s+This PC's settings"), "the NEW line says it all"
@@ -4874,8 +4872,15 @@ def test_a_new_skill_follows_its_default_and_is_named_once(
     assert links["one-agent"] == (box.content / "skills" / "one-agent", None), links
     for name in ("elsewhere", "offered"):
         assert links[name] == (None, None), links
-    assert states["elsewhere"] == {"state": "not supported: works only on macOS"}, states
-    assert states["offered"] == {"state": "not added by default"}, states
+    # With what the list for agents shows after a yes, and in place of an answer.
+    rest = "not supported in Codex"
+    assert states["one-agent"] == {
+        "state": f"added to Claude Code; {rest}",
+        "exceptions": rest,
+    }, states
+    unsupported = {"state": "not supported: works only on macOS", "runsHere": False}
+    assert states["elsewhere"] == unsupported, states
+    assert states["offered"] == {"state": "not added: defaults to no"}, states
     # What it needs that setup only warns about, for /dev-home skills to check again.
     added = "added to your agents"
     program = {"name": "no-such-program-here", "usedFor": "testing"}
@@ -4992,7 +4997,7 @@ def test_a_skill_for_another_operating_system_is_not_supported_whatever_its_answ
     flawed = settings.Skill("flawed", own=True, requires=(*mac_only, mistake))
     plain = settings.Skill("plain", own=True, recommended=False)
     folder = box.profile / ".claude" / "skills"
-    folders = [(folder, frozenset({"claude-code"}))]
+    folders = [setup_module.SkillsFolder(folder, (("claude-code", str(folder.parent)),))]
     data = {
         "skills": {
             "refused": {"addToAgents": False},
@@ -5004,17 +5009,25 @@ def test_a_skill_for_another_operating_system_is_not_supported_whatever_its_answ
     for skill in (offered, refused, wanted, defaulted, flawed):
         plan = setup_module.plan_skill(skill, data, pc, folders)
         assert (plan.state, plan.told) == (f"not supported: {why}", False), plan
+        assert (plan.outcome, plan.runs_here) == ("not supported", False), plan
         assert plan.added_to == () and plan.left_out == ((folder, why),), plan
     # With no skills folder set up, the same.
     plan = setup_module.plan_skill(flawed, data, pc, [])
     assert (plan.state, plan.told) == (f"not supported: {why}", False), plan
-    # A mistake alone is one the end user can fix, so the NEW line names it.
-    only_flawed = settings.Skill("only-flawed", own=True, requires=(mistake,))
-    plan = setup_module.plan_skill(only_flawed, {}, pc, [])
-    assert plan.state.startswith("not added: ") and plan.told, plan
+    # A mistake alone is one the end user can fix, so the NEW line names it. It keeps the skill out
+    # of every agent, so the state leaves out which ones it works in, until it's fixed.
+    why = "has a mistake in its dev-home-skill.json"
+    codex_only = requirements.Requirement("agent", ("codex",))
+    for requires in ((mistake,), (codex_only, mistake)):
+        only_flawed = settings.Skill("only-flawed", own=True, requires=requires)
+        for places in ([], folders):
+            plan = setup_module.plan_skill(only_flawed, {}, pc, places)
+            assert (plan.state, plan.told) == (f"not added: {why}", True), plan
+            assert plan.outcome == "not added" and plan.runs_here, plan
+            assert plan.left_out == tuple((place.path, why) for place in places), plan
     # Not recommended, and nothing else in the way: the NEW line says so, as the default.
     plan = setup_module.plan_skill(plain, {}, pc, folders)
-    assert (plan.state, plan.told) == ("not added by default", True), plan
+    assert (plan.state, plan.told) == ("not added: defaults to no", True), plan
 
 
 def test_skills_are_read_again_once_dev_home_is_in_place(box: Sandbox) -> None:
@@ -5052,12 +5065,245 @@ def test_a_skills_folder_shared_through_a_junction_is_one_folder_both_tools_read
         together = run.skills_folders(agent_folders, with_agent)
     finally:
         remove_link(claude / "skills")
-    both = frozenset({"claude-code", "codex"})
+    readers = (("claude-code", str(claude)), ("codex", str(home / ".codex")))
     assert len(apart) == 2, apart
-    assert together == [(claude / "skills", both)], together
+    assert together == [setup_module.SkillsFolder(claude / "skills", readers)], together
     pc = requirements.ThisPC("windows", (3, 13, 0), frozenset())
     plan = setup_module.plan_skill(claude_only, {}, pc, together)
-    assert plan.added_to == () and plan.state == "not added: works only in Claude Code", plan
+    assert plan.added_to == () and plan.state == (
+        "not added to Claude Code: its skills folder is shared with Codex; not supported in Codex"
+    ), plan
+
+
+# The skills folders a PC may have, each with who reads it: a Claude Code folder or a Codex home.
+# Gemini CLI and Cursor stand for agents added later (decision 0073), which read a skills folder of
+# their own and ~/.agents/skills, so that one is shared with no junction.
+CLAUDE = ("claude-code", "C:/Users/you/.claude")
+CLAUDE_WORK = ("claude-code", "C:/Users/you/.claude-work")
+CODEX_HOME = ("codex", "C:/Users/you/.codex")
+GEMINI = ("gemini-cli", "C:/Users/you/.gemini")
+CURSOR = ("cursor", "C:/Users/you/.cursor")
+SHARED_WITH_CODEX = "its skills folder is shared with Codex"
+
+
+@pytest.mark.parametrize(
+    ("works_in", "readers", "outcome", "state", "exceptions", "left_out"),
+    [
+        pytest.param(
+            ("claude-code", "codex"),
+            [[CLAUDE], [CODEX_HOME]],
+            "added",
+            "added to your agents",
+            "",
+            [],
+            id="works in every agent",
+        ),
+        pytest.param(
+            ("claude-code",),
+            [[CLAUDE], [CODEX_HOME]],
+            "added to some agents",
+            "added to Claude Code; not supported in Codex",
+            "not supported in Codex",
+            ["works only in Claude Code"],
+            id="one agent, folders of their own",
+        ),
+        pytest.param(
+            ("codex",),
+            [[CLAUDE], [CLAUDE_WORK], [CODEX_HOME]],
+            "added to some agents",
+            "added to Codex; not supported in Claude Code",
+            "not supported in Claude Code",
+            ["works only in Codex", "works only in Codex"],
+            id="only Codex, two Claude Code folders",
+        ),
+        pytest.param(
+            ("claude-code",),
+            [[CLAUDE, CODEX_HOME]],
+            "not added",
+            f"not added to Claude Code: {SHARED_WITH_CODEX}; not supported in Codex",
+            "",
+            ["isn't supported in Codex, and Codex reads this folder too"],
+            id="one shared folder",
+        ),
+        pytest.param(
+            ("codex",),
+            [[CLAUDE, CODEX_HOME]],
+            "not added",
+            "not added to Codex: its skills folder is shared with Claude Code; not supported in "
+            "Claude Code",
+            "",
+            ["isn't supported in Claude Code, and Claude Code reads this folder too"],
+            id="one shared folder, only Codex",
+        ),
+        pytest.param(
+            ("claude-code",),
+            [[CLAUDE, CODEX_HOME], [CLAUDE_WORK]],
+            "added to some agents",
+            f"added to Claude Code in {CLAUDE_WORK[1]}; not added to Claude Code in {CLAUDE[1]}: "
+            f"{SHARED_WITH_CODEX}; not supported in Codex",
+            f"not added to Claude Code in {CLAUDE[1]}: {SHARED_WITH_CODEX}; not supported in Codex",
+            ["isn't supported in Codex, and Codex reads this folder too"],
+            id="one Claude Code folder shared, one not",
+        ),
+        pytest.param(
+            ("claude-code",),
+            [[CLAUDE, CLAUDE_WORK, CODEX_HOME]],
+            "not added",
+            f"not added to Claude Code: {SHARED_WITH_CODEX}; not supported in Codex",
+            "",
+            ["isn't supported in Codex, and Codex reads this folder too"],
+            id="both Claude Code folders shared",
+        ),
+        pytest.param(
+            ("claude-code",),
+            [[CODEX_HOME]],
+            "not supported",
+            "not supported in Codex: works only in Claude Code",
+            "",
+            ["works only in Claude Code"],
+            id="none of the agents set up",
+        ),
+        pytest.param(
+            ("claude-code",),
+            [[CLAUDE], [CODEX_HOME, GEMINI, CURSOR], [GEMINI], [CURSOR]],
+            "added to some agents",
+            "added to Claude Code; not supported in Codex, Gemini CLI, or Cursor",
+            "not supported in Codex, Gemini CLI, or Cursor",
+            ["works only in Claude Code"] * 3,
+            id="four agents, one supported",
+        ),
+        pytest.param(
+            ("gemini-cli",),
+            [[CLAUDE], [CODEX_HOME, GEMINI], [GEMINI]],
+            "added to some agents",
+            "added to Gemini CLI; not supported in Claude Code or Codex",
+            "not supported in Claude Code or Codex",
+            [
+                "works only in Gemini CLI",
+                "isn't supported in Codex, and Codex reads this folder too",
+            ],
+            id="in one of the two folders its agent reads",
+        ),
+        pytest.param(
+            ("codex",),
+            [[CLAUDE], [CODEX_HOME, GEMINI, CURSOR], [GEMINI], [CURSOR]],
+            "not added",
+            "not added to Codex: its skills folder is shared with Gemini CLI and Cursor; not "
+            "supported in Claude Code, Gemini CLI, or Cursor",
+            "",
+            [
+                "works only in Codex",
+                "isn't supported in Gemini CLI or Cursor, and Gemini CLI and Cursor read this "
+                "folder too",
+                "works only in Codex",
+                "works only in Codex",
+            ],
+            id="its agent's only folder shared with two others",
+        ),
+    ],
+)
+def test_a_skills_state_says_what_each_agent_gets_when_they_differ(
+    box: Sandbox,
+    monkeypatch: pytest.MonkeyPatch,
+    works_in: tuple[str, ...],
+    readers: list[list[tuple[str, str]]],
+    outcome: str,
+    state: str,
+    exceptions: str,
+    left_out: list[str],
+) -> None:
+    # A part for each outcome, naming its agents (decision 0113). An agent that reads several
+    # skills folders has a skill that's in one of them, and a Claude Code folder is named only
+    # when another one comes to something else.
+    setup_module = shared_module(box, "setup")
+    settings = shared_module(box, "settings")
+    requirements = shared_module(box, "requirements")
+    monkeypatch.setitem(requirements.AGENT_NAMES, "gemini-cli", "Gemini CLI")
+    monkeypatch.setitem(requirements.AGENT_NAMES, "cursor", "Cursor")
+    skill = settings.Skill("s", own=True, requires=(requirements.Requirement("agent", works_in),))
+    folders = [
+        setup_module.SkillsFolder(Path(f"skills-{number}"), tuple(who))
+        for number, who in enumerate(readers)
+    ]
+    pc = requirements.ThisPC("windows", (3, 13, 0), frozenset())
+    plan = setup_module.plan_skill(skill, {}, pc, folders)
+    assert (plan.outcome, plan.state, plan.exceptions) == (outcome, state, exceptions), plan
+    assert [why for _, why in plan.left_out] == left_out, plan
+    assert plan.told and plan.runs_here, plan
+    # Each folder is one or the other: linked only where every agent that reads it supports it.
+    linked = [f.path for f in folders if set(f.agents) <= set(works_in)]
+    assert list(plan.added_to) == linked, plan
+    assert len(plan.added_to) + len(plan.left_out) == len(folders), plan
+    # One that's always added says so where it's added, and is otherwise the same.
+    always = settings.Skill("s", always_added=True, own=False, requires=skill.requires)
+    always_plan = setup_module.plan_skill(always, {}, pc, folders)
+    assert always_plan.state == f"{'always ' if linked else ''}{state}", always_plan
+    assert (always_plan.outcome, always_plan.exceptions) == (outcome, exceptions), always_plan
+
+
+def test_a_skill_leaving_a_shared_skills_folder_says_who_else_reads_it(
+    box: Sandbox, settings_kept: Path
+) -> None:
+    # The sandbox's ~/.claude/skills made a junction to ~/.agents/skills: a skill that comes to
+    # work only in Claude Code is taken out, and each place that shows its state says why.
+    claude, shared = box.profile / ".claude" / "skills", box.profile / ".agents" / "skills"
+    aside = box.profile / ".claude" / "skills-aside"
+    folder = personal_skill(box, "tidy")
+    claude.rename(aside)
+    try:
+        make_junction(claude, shared)
+        setup(box)
+        linked = link_target(shared / "tidy")
+        only = {"supportedOn": [{"type": "agent", "anyOf": ["claude-code"]}]}
+        write_text(folder / "dev-home-skill.json", json.dumps(only) + "\n")
+        result = setup(box)
+        gone = link_target(shared / "tidy")
+        states = json.loads(read(box.generated / "skill-states.json"))
+        listed = run_python(box, "setup.py", "--configure")
+    finally:
+        if link_target(claude) is not None:
+            remove_link(claude)
+        aside.rename(claude)
+        remove_personal_skill(box, folder)
+    assert linked == folder and gone is None, (linked, gone)
+    where = re.escape(str(claude / "tidy"))
+    removed = (
+        r"^REMOVED\s+Link to the skill 'tidy', which isn't supported in Codex, and Codex reads "
+        rf"this folder too: {where}$"
+    )
+    assert result.has_line(removed), str(result)
+    state = f"not added to Claude Code: {SHARED_WITH_CODEX}; not supported in Codex"
+    assert states["tidy"] == {"state": state}, states
+    pattern = rf"^\s+tidy: not answered yet \(defaults to yes\), but on this PC it's {state}\. To "
+    assert listed.has_line(pattern), str(listed)
+
+
+def test_the_list_for_agents_shows_the_whole_state_beside_a_no(
+    box: Sandbox, settings_kept: Path
+) -> None:
+    # Such as after a no written into the settings by hand, before setup runs again: what's left
+    # out after a yes would hide that the skill is still added.
+    only = {"supportedOn": [{"type": "agent", "anyOf": ["claude-code"]}]}
+    folder = personal_skill(box, "one-agent", only)
+    unseen = None
+    try:
+        setup(box)
+        unseen = personal_skill(box, "unseen")
+        edited = json.loads(read(settings_kept))
+        edited["skills"]["one-agent"] = {"addToAgents": False}
+        write_text(settings_kept, json.dumps(edited, indent=2) + "\n")
+        listed = run_python(box, "setup.py", "--configure")
+    finally:
+        remove_personal_skill(box, folder)
+        if unseen is not None:
+            remove_personal_skill(box, unseen)
+    pattern = (
+        r"^\s+one-agent: no, but on this PC it's added to Claude Code; not supported in Codex\. "
+    )
+    assert listed.has_line(pattern), str(listed)
+    # One made since setup last ran has no state yet.
+    pattern = r"^\s+unseen: .*, but on this PC it's not added: setup hasn't seen it yet\. "
+    assert listed.has_line(pattern), str(listed)
 
 
 def test_answers_saved_under_a_skills_name_in_another_case_move_to_its_name(

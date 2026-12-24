@@ -15,7 +15,8 @@ settings), 2026-11-09 (the Skills section, skills' summaries, and the state of o
 operating system can't run, in the list for agents), 2026-11-10 (that skill's preferences,
 and the Skills section's questions, row, and words for an answer), 2026-11-11 (a pick that asks
 nothing, and yellow for each value that differs from its answer), and by the developer on
-2026-11-18 (`setup.py` pre-approved by name) and 2026-12-22 (a preference with options).
+2026-11-18 (`setup.py` pre-approved by name), 2026-12-22 (a preference with options), and
+2026-12-24 (what a skill's state shows after a yes).
 
 - At a console, it shows a menu: every setting with its current value, under "This PC" and
   "Shared by every copy of dev-home", in aligned columns, with headings and setup's colors, in
@@ -40,8 +41,9 @@ nothing, and yellow for each value that differs from its answer), and by the dev
 - **The Skills section** opens from the menu's last row under "This PC", row 10, `Skills >`. The
   planned `Built-in rules >` row goes under "Shared by every copy of dev-home", after the copies
   row ([0067: Built-in rules](0067-built-in-rules.md)). The `Skills >` row counts the skills by
-  state, leaving out a count of none, then the preferences the section lists, such as "3 added,
-  1 added to some agents, 1 not supported, 1 preference".
+  outcome ([0113: Wording a skill's state](0113-wording-a-skills-state.md)), leaving out a count of
+  none, then the preferences the section lists, such as "3 added, 1 added to some agents, 1 not
+  supported, 1 preference".
   - The section, titled "dev-home-toolkit settings: Skills", lists under "Skills added to your
     agents on this PC" each skill by its number, name, and answer, with its `summary` under its
     name, then each skill's preferences under "`<skill>` skill preferences". Titles and headings
@@ -50,7 +52,9 @@ nothing, and yellow for each value that differs from its answer), and by the dev
     planning, from the answers as they stand in the menu. This PC's facts are gathered once a
     run, kept on the `Setup` object, and shared by the menu and the work
     ([0057: Requirements](0057-requirements.md)). After the answer: for a skill answered yes, by
-    default, or always that isn't added to every agent, ", but" and its state, the "but" part
+    default, or always that isn't added to every agent, ", but" and its state, without the part
+    saying where it's added, such as "yes (the default), but not supported in Codex"
+    ([0113: Wording a skill's state](0113-wording-a-skills-state.md)), the "but" part
     yellow, wrapped under the value column; for one answered no that a yes wouldn't add either,
     because of a name Claude Code keeps, "; " and the reason. A skill this PC's operating system
     can't run shows its state in place of its answer, with no number, and none of its
@@ -108,10 +112,10 @@ nothing, and yellow for each value that differs from its answer), and by the dev
   project: where the work stands and what's next): yes (the default)", as its `NEW` line names it
   ([0072: Fields in skill and rule files](0072-fields-in-skill-and-rule-files.md)). A skill whose
   recorded state isn't what its answer alone gives, such as one that works only in Claude Code
-  where Codex is set up too, gets ", but on this PC it's ..." with that state, on the same line,
-  before "To change it". One this PC's operating system can't run shows its state in place of its
-  answer, with no "To change it", since no answer here can add it: "tidy (Tidy up downloaded
-  files): not supported: works only on macOS"
+  where Codex is set up too, gets ", but on this PC it's ..." with that state, after a yes without
+  the part saying where it's added, on the same line, before "To change it". One this PC's
+  operating system can't run shows its state in place of its answer, with no "To change it", since
+  no answer here can add it: "tidy (Tidy up downloaded files): not supported: works only on macOS"
   ([0057: Requirements](0057-requirements.md)). Its preferences are left out, of the list and of
   the menu's Skills section: preferences are saved per PC, so changing one here does nothing.
   Their saved values stay, and they show again once the skill works on this PC (the developer,

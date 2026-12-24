@@ -178,7 +178,7 @@ has any:
 
     skill: handoff (dev-home-toolkit, added to your agents): summary "Keep a private note for ..."
     skill: mac-notes (yours, not supported: works only on macOS): Keeps notes in Apple Notes.
-    skill: tidy (yours, not added yet: setup hasn't seen it): Tidies a project's imports.
+    skill: tidy (yours, not added: setup hasn't seen it yet): Tidies a project's imports.
     skill: vpn-check (yours, added to your agents): Checks the VPN. Compatibility: Needs ...
 
 A skill setup hasn't seen yet, such as one made since the last sync, says so, as tidy's line
@@ -195,7 +195,7 @@ get, names by its full path, and the Python is the one running this script, the 
 One of the user's skills with the same name as one of dev-home-toolkit's isn't added, and its line
 says so, as setup does:
 
-    skill: handoff (yours, not added: it has the same name as a dev-home-toolkit skill): ...
+    skill: handoff (yours, not added: has the same name as a dev-home-toolkit skill): ...
 
 It reads only this PC's copy of dev-home, so a skill added on another PC shows up after the next
 sync. It runs anywhere: no project folder is needed.
@@ -1263,13 +1263,13 @@ def skills_lines() -> list[str]:
         summary = ""
         if whose == "yours" and os.path.normcase(folder.name) in taken:
             # The entry by this name is the dev-home-toolkit skill's, not this one's.
-            whose += ", not added: it has the same name as a dev-home-toolkit skill"
+            whose += ", not added: has the same name as a dev-home-toolkit skill"
         elif entry is not None:
             whose += f", {'; '.join([entry['state'], *missing_needs(entry)])}"
             recorded = entry.get("summary")
             summary = recorded if isinstance(recorded, str) else ""
         elif states is not None:
-            whose += ", not added yet: setup hasn't seen it"
+            whose += ", not added: setup hasn't seen it yet"
         try:
             text = (folder / "SKILL.md").read_text(encoding="utf-8-sig", errors="replace")
         except OSError:

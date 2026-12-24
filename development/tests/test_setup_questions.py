@@ -2219,19 +2219,18 @@ def test_the_skills_section_shows_what_keeps_a_skill_off_each_agent_or_this_pc(
                     remove_link(box.profile / skills / folder.name)
             shutil.rmtree(folder)
     lines = out.splitlines()
-    one_agent = next(i for i, line in enumerate(lines) if re.match(r"^  \d+  one-agent  ", line))
+    # Only what the yes doesn't already say: it's added to Claude Code (decision 0113).
     pattern = (
-        r"^  \d+  one-agent {16}not answered yet \(defaults to yes\), but added to your agents "
+        r"  \d+  one-agent {16}not answered yet \(defaults to yes\), but not supported in Codex"
     )
-    assert re.match(pattern, lines[one_agent]) and len(lines[one_agent]) <= 100, out
-    # The rest of a long value goes under the value column.
-    assert re.fullmatch(r" {30}\S.* works only in Claude Code", lines[one_agent + 1]), out
+    assert any(re.fullmatch(pattern, line) for line in lines), out
     # Not supported: no number, no way to change it, and none of its preferences.
     far = lines.index(f"     far                      not supported: works only on {shown}")
     assert lines[far + 1] == "     Work far away", out
     assert "(far skill)" not in out and "far skill preferences" not in out, out
     assert not any(re.search(add_question("far"), asked) for asked in person.asked), out
-    # A yes wouldn't add it either, until it's renamed.
+    # A yes wouldn't add it either, until it's renamed. The rest of a long value goes under the
+    # value column.
     pattern = r"  \d+  synced {19}no; has a name Claude Code keeps for the skills it downloads from"
     synced = next(i for i, line in enumerate(lines) if re.fullmatch(pattern, line))
     assert lines[synced + 1] == " " * 30 + "claude.ai", out
@@ -2399,7 +2398,10 @@ def test_color_never_shifts_the_skills_sections_columns(
     configure = shared_module(box, "configure")
     output = shared_module(box, "output")
     row = configure.SkillsRow
-    problem = "but added to your agents in Claude Code, not in Codex: works only in Claude Code"
+    problem = (
+        "but not added to Claude Code: its skills folder is shared with Codex; not supported in "
+        "Codex"
+    )
     skills = [
         row("dev-home", "always", summary="Sync your dev-home"),
         row("clipper", "not answered yet (defaults to yes)", problem, summary="Save its history"),
@@ -2417,13 +2419,13 @@ def test_color_never_shifts_the_skills_sections_columns(
     assert all(len(line) <= 100 for line in plain), plain
     # The problem is yellow, and goes on under the value column, here the 16th, before the
     # summary under the name.
-    assert f"{output.YELLOW}but added" in "\n".join(colored), colored
+    assert f"{output.YELLOW}but not added" in "\n".join(colored), colored
     clipper = plain.index(
-        "  2  clipper   not answered yet (defaults to yes), but added to your agents in Claude "
-        "Code, not in"
+        "  2  clipper   not answered yet (defaults to yes), but not added to Claude Code: its "
+        "skills folder"
     )
     assert plain[clipper + 1 : clipper + 3] == [
-        " " * 15 + "Codex: works only in Claude Code",
+        " " * 15 + "is shared with Codex; not supported in Codex",
         "     Save its history",
     ], plain
     assert "     tidy      not supported: works only on macOS" in plain, plain

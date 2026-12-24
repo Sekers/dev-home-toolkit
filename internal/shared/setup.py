@@ -332,9 +332,18 @@ GENERATED_FOLDERS = ("skills", "shared-skill-scripts", "last-written")
 LAST_WRITTEN = GENERATED_ROOT / "last-written"
 # What setup decided for each skill on this PC, which facts.py's skills topic shows.
 SKILL_STATES = GENERATED_ROOT / "skill-states.json"
-# How a skill's state starts when this PC's operating system can't run it, such as "not
-# supported: works only on macOS": nothing on this PC can add it, whatever its answer.
+# What setup's plan for a skill comes to on this PC, in the words the settings menu counts skills
+# by, and which start each part of a skill's state (decision 0113): added to every agent set up
+# here, only to some of them, to none, or not able to work in any of them.
+ADDED = "added"
+ADDED_TO_SOME = "added to some agents"
+NOT_ADDED = "not added"
 NOT_SUPPORTED = "not supported"
+# The states a skill's answer alone gives: a yes, always added, a no, and a default of no.
+YES_STATE = f"{ADDED} to your agents"
+ALWAYS_STATE = f"always {YES_STATE}"
+NO_STATE = f"{NOT_ADDED}: you said no"
+DEFAULT_NO_STATE = f"{NOT_ADDED}: defaults to no"
 # The Pythons that didn't run when setup checked them, which syncs skip (see sync_python_link).
 # There only while one is noted.
 FAILED_PYTHONS = GENERATED_ROOT / "failed-pythons.json"
@@ -437,21 +446,43 @@ class SkillPlan:
     left out of, each with why, said to follow "which", such as "works only in Claude Code". state
     is how /dev-home skills and the NEW line show it, such as "added to your agents". told says
     whether the NEW line names it: not when the only reason it's left out is one nobody can act
-    on, such as the operating system. warnings says what it needs that this PC seems to lack, such
-    as a program, which the NEW line adds to its state; needs is every requirement of that kind,
-    which /dev-home skills checks again where the agent runs. Both are empty for a skill that
-    isn't added anywhere, since no agent uses it. A skill whose dev-home-skill.json can't be read
-    is left as it is: in neither list. summary is the skill's own, which the NEW line and
-    /dev-home skills show, or empty."""
+    on, such as the operating system. outcome is what that comes to, such as ADDED, or empty when
+    it isn't known. exceptions, for a skill added to some agents only, is its state without the
+    part saying where it's added, such as "not supported in Codex", which the settings menu and
+    the list for agents show after a yes. runs_here is whether this PC's operating system can run
+    it. warnings says what it needs that this PC seems to lack, such as a program, which the NEW
+    line adds to its state; needs is every requirement of that kind, which /dev-home skills checks
+    again where the agent runs. Both are empty for a skill that isn't added anywhere, since no
+    agent uses it. A skill whose dev-home-skill.json can't be read is left as it is: in neither
+    list, with no outcome. summary is the skill's own, which the NEW line and /dev-home skills
+    show, or empty."""
 
     name: str
     added_to: tuple[Path, ...]
     left_out: tuple[tuple[Path, str], ...]
     state: str
     told: bool
+    outcome: str = ""
+    exceptions: str = ""
+    runs_here: bool = True
     warnings: tuple[str, ...] = ()
     needs: tuple[requirements.Requirement, ...] = ()
     summary: str = ""
+
+
+@dataclass(frozen=True)
+class SkillsFolder:
+    """A skills folder setup links skills into, and its readers: each Claude Code folder or Codex
+    home whose agent loads skills from it, as the agent's name in a skill's supportedOn and that
+    folder's full path."""
+
+    path: Path
+    readers: tuple[tuple[str, str], ...]
+
+    @property
+    def agents(self) -> tuple[str, ...]:
+        """The agents that read it, each once."""
+        return tuple(dict.fromkeys(agent for agent, _ in self.readers))
 
 
 @dataclass(frozen=True)
@@ -3977,34 +4008,39 @@ class Setup:
 
     def skills_folders(
         self, agent_folders: AgentFolders, declared: SkillDeclarations
-    ) -> list[tuple[Path, frozenset[str]]]:
-        """Each skills folder setup links skills into, with the agents it sets up that read it,
-        each by its name in a skill's supportedOn: each Claude Code folder's skills/, and for Codex,
+    ) -> list[SkillsFolder]:
+        """Each skills folder setup links skills into, with the Claude Code folders and Codex homes
+        it sets up that read it: each Claude Code folder's skills/, and for every Codex home,
         ~/.agents/skills. Adding an agent: see AGENTS_SKILLS, which other agents read too,
-        so its set of agents would grow.
+        so its readers would grow.
 
         A folder that is really another one, through a junction, such as ~/.claude/skills made a
         junction to ~/.agents/skills to share skills, is one folder that both agents read, under
         the first name it has here. Only a skill supported on one agent tells them apart, so only
         then does setup follow the links, which takes a little time."""
-        claude_code = frozenset({REQUIRES_NAMES[CLAUDE_CODE.name]})
-        folders = [(Path(d) / "skills", claude_code) for d in agent_folders.claude_dirs]
+        claude_code, codex = REQUIRES_NAMES[CLAUDE_CODE.name], REQUIRES_NAMES[CODEX.name]
+        folders = [
+            SkillsFolder(Path(d) / "skills", ((claude_code, d),)) for d in agent_folders.claude_dirs
+        ]
         if agent_folders.codex_homes:
-            folders.append((self.home / AGENTS_SKILLS, frozenset({REQUIRES_NAMES[CODEX.name]})))
+            homes = tuple((codex, home) for home in agent_folders.codex_homes)
+            folders.append(SkillsFolder(self.home / AGENTS_SKILLS, homes))
         if not any(r.kind == "agent" for s in declared.skills.values() for r in s.requires):
             return folders
-        merged: dict[str, tuple[Path, frozenset[str]]] = {}
-        for folder, readers in folders:
-            real = real_path(folder)
-            first, before = merged.get(real, (folder, frozenset()))
-            merged[real] = (first, before | readers)
+        merged: dict[str, SkillsFolder] = {}
+        for folder in folders:
+            real = real_path(folder.path)
+            first = merged.get(real)
+            merged[real] = (
+                SkillsFolder(first.path, first.readers + folder.readers) if first else folder
+            )
         return list(merged.values())
 
     def plan_skills(
         self,
         data: dict[str, Any],
         declared: SkillDeclarations,
-        folders: Sequence[tuple[Path, frozenset[str]]],
+        folders: Sequence[SkillsFolder],
     ) -> dict[str, SkillPlan]:
         """What setup does with each skill on this PC (see plan_skill), by its name in lowercase,
         from its answer in data and what it requires, checked against this PC's facts, gathered
@@ -4066,7 +4102,7 @@ class Setup:
         settings: LocalSettings,
         content_root: Path,
         agent_folders: AgentFolders,
-        folders: Sequence[tuple[Path, frozenset[str]]],
+        folders: Sequence[SkillsFolder],
         plans: dict[str, SkillPlan],
     ) -> None:
         """Everything setup sets up besides this PC's settings and the agents' settings files, in
@@ -4193,7 +4229,7 @@ class Setup:
         # 4. Skills, linked into each agent's personal skills folder: the dev-home-toolkit skills,
         # then the personal skills in dev-home, each where its plan adds it. Every Codex home
         # reads ~/.agents/skills.
-        tool_skill_folders = [folder for folder, _ in folders]
+        tool_skill_folders = [folder.path for folder in folders]
 
         links, same_names = skill_links(content_root, skill_sources)
         for name in same_names:
@@ -5230,14 +5266,14 @@ def plan_skill(
     skill: Skill,
     data: dict[str, Any],
     pc: requirements.ThisPC,
-    folders: Sequence[tuple[Path, frozenset[str]]],
+    folders: Sequence[SkillsFolder],
 ) -> SkillPlan:
     """What setup does with one skill on this PC (see SkillPlan): with a yes, its default, or for
     a skill that's always added, it goes into each skills folder whose agents meet its
     supportedOn, the operating system and the agent; with a no, or a name Claude Code keeps
     (kept_off), into none. One for another operating system is not supported here, whatever its
     answer, since nothing on this PC can add it. Its dependsOn, a program or a Python version,
-    never keeps it off: setup only warns about it."""
+    never keeps it off: setup only warns about it. How its state is worded is in decision 0113."""
     setting = skill.added_setting
     said_no = False
     wanted = True
@@ -5248,86 +5284,165 @@ def plan_skill(
     needs = requirements.warned_about(skill.requires)
     warnings = tuple(dict.fromkeys(u.reason for u in requirements.unmet(needs, pc, frozenset())))
 
-    def plan(
-        added: Sequence[Path], left_out: Sequence[tuple[Path, str]], state: str, told: bool
+    def added_nowhere(
+        why: str, state: str, *, told: bool, outcome: str = NOT_ADDED, runs_here: bool = True
     ) -> SkillPlan:
-        # What's missing is said only for a skill that's added somewhere, which an agent can use.
-        missing = (warnings, needs) if added else ((), ())
+        out_of_each = tuple((folder.path, why) for folder in folders)
         return SkillPlan(
-            skill.name, tuple(added), tuple(left_out), state, told, *missing, skill.summary
+            skill.name,
+            (),
+            out_of_each,
+            state,
+            told,
+            outcome,
+            runs_here=runs_here,
+            summary=skill.summary,
         )
 
-    def keeping_off(agents: frozenset[str]) -> list[requirements.Unmet]:
-        return [u for u in requirements.unmet(skill.requires, pc, agents) if u.keeps_off]
+    def keeping_off(agents: Iterable[str]) -> list[requirements.Unmet]:
+        found = requirements.unmet(skill.requires, pc, frozenset(agents))
+        return [u for u in found if u.keeps_off]
 
     # A name Claude Code keeps, whatever the answer. Its PROBLEM line names it, so the NEW line
     # doesn't (see name_problem in settings.py).
     if skill.kept_off:
-        out_of_each = [(f, skill.kept_off) for f, _ in folders]
-        return plan((), out_of_each, f"not added: {skill.kept_off}", told=False)
+        return added_nowhere(skill.kept_off, f"{NOT_ADDED}: {skill.kept_off}", told=False)
 
     # What keeps it off this whole PC, with no agents to check: the operating system, or an entry
     # about it or the agent with a mistake. The operating system is the one reason nobody can act
     # on, so the state says that in place of what its answer gives, and the NEW line leaves it
     # out. A mistake in its file goes unsaid here, since fixing it couldn't add the skill: its
     # PROBLEM line names it.
-    everywhere = keeping_off(frozenset())
+    everywhere = keeping_off(())
     unsupported = and_list(list(dict.fromkeys(u.reason for u in everywhere if not u.can_act)))
     if unsupported:
-        out_of_each = [(f, unsupported) for f, _ in folders]
-        return plan((), out_of_each, f"{NOT_SUPPORTED}: {unsupported}", told=False)
-    on_this_pc = and_list(list(dict.fromkeys(u.reason for u in everywhere)))
+        state = f"{NOT_SUPPORTED}: {unsupported}"
+        return added_nowhere(unsupported, state, told=False, outcome=NOT_SUPPORTED, runs_here=False)
     if not wanted:
-        why = "you said no to" if said_no else "isn't added by default"
-        state = "not added: you said no" if said_no else "not added by default"
-        return plan((), [(f, why) for f, _ in folders], state, told=True)
+        if said_no:
+            return added_nowhere("you said no to", NO_STATE, told=True)
+        return added_nowhere("isn't added by default", DEFAULT_NO_STATE, told=True)
+    if everywhere:
+        why = and_list(list(dict.fromkeys(u.reason for u in everywhere)))
+        return added_nowhere(why, f"{NOT_ADDED}: {why}", told=True)
     if not folders:
-        if not everywhere:
-            return plan((), (), "not added: no Claude Code folder or Codex home is set up", True)
-        return plan((), (), f"not added: {on_this_pc}", True)
-    added: list[Path] = []
-    left_out: list[tuple[Path, str]] = []
-    reasons: list[str] = []
-    can_act = False
-    # The agents of the folders it goes into, and of those it's left out of.
-    agents_added: list[str] = []
-    agents_left: list[str] = []
-    for folder, agents in folders:
-        unmet = keeping_off(agents)
-        names = agents_left if unmet else agents_added
-        for name in (requirements.AGENT_NAMES[agent] for agent in sorted(agents)):
-            if name not in names:
-                names.append(name)
-        if not unmet:
-            added.append(folder)
-            continue
-        left_out.append((folder, and_list([u.reason for u in unmet])))
-        reasons += [u.reason for u in unmet if u.reason not in reasons]
-        can_act = can_act or any(u.can_act for u in unmet)
-    whole = "always added to your agents" if setting is None else "added to your agents"
-    if not left_out:
-        state = whole
-    elif not added:
-        state = f"not added: {and_list(reasons)}"
-    else:
-        state = (
-            f"{whole} in {and_list(agents_added)}, not in {and_list(agents_left)}: "
-            f"{and_list(reasons)}"
+        why = "no Claude Code folder or Codex home is set up"
+        return added_nowhere(why, f"{NOT_ADDED}: {why}", told=True)
+
+    # From here on, only the agent can keep it out of a skills folder.
+    kept_out: dict[str, str] = {}
+    for agent in dict.fromkeys(agent for folder in folders for agent in folder.agents):
+        unmet = keeping_off([agent])
+        if unmet:
+            kept_out[agent] = and_list([u.reason for u in unmet])
+    added = tuple(f.path for f in folders if not any(agent in kept_out for agent in f.agents))
+    left_out = tuple(
+        (folder.path, left_out_reason(folder, kept_out))
+        for folder in folders
+        if folder.path not in added
+    )
+    outcome, state, exceptions = ADDED, ALWAYS_STATE if setting is None else YES_STATE, ""
+    if left_out:
+        outcome, state, exceptions = state_by_agent(folders, added, kept_out)
+        if setting is None and added:
+            state = f"always {state}"
+    # What's missing is said only for a skill that's added somewhere, which an agent can use.
+    return SkillPlan(
+        skill.name,
+        added,
+        left_out,
+        state,
+        True,
+        outcome,
+        exceptions,
+        warnings=warnings if added else (),
+        needs=needs if added else (),
+        summary=skill.summary,
+    )
+
+
+def left_out_reason(folder: SkillsFolder, kept_out: Mapping[str, str]) -> str:
+    """Why a skill is left out of a skills folder, said to follow "which": kept_out has each agent
+    it doesn't work in, with why. In a folder it would work in but for another agent that reads
+    it, the reason names that one."""
+    others = [agent for agent in folder.agents if agent in kept_out]
+    if len(others) == len(folder.agents):
+        return and_list(list(dict.fromkeys(kept_out[agent] for agent in others)))
+    return (
+        f"isn't supported in {requirements.either(others, requirements.AGENT_NAMES)}, and "
+        f"{agent_list(others)} {'reads' if len(others) == 1 else 'read'} this folder too"
+    )
+
+
+def state_by_agent(
+    folders: Sequence[SkillsFolder], added: Collection[Path], kept_out: Mapping[str, str]
+) -> tuple[str, str, str]:
+    """The outcome, state, and exceptions (see SkillPlan) of a skill the answer adds that some
+    skills folder in folders is left without: added has the skills folders it goes into, and
+    kept_out each agent it doesn't work in, with why. The state has a part for each outcome,
+    naming its agents: where the skill is added; where it isn't, though it would work there,
+    because an agent it doesn't work in reads the same skills folder; and where it doesn't work
+    (decision 0113). An agent that reads several skills folders has a skill that's in any of them.
+    A Claude Code folder or Codex home is named only when another of the same agent's comes to
+    something else."""
+    readers = list(dict.fromkeys(reader for folder in folders for reader in folder.readers))
+    having = [r for r in readers if any(r in f.readers for f in folders if f.path in added)]
+    # The readers without it that it would work in, by skills folder, with who else reads that.
+    lacking: list[tuple[list[tuple[str, str]], list[str]]] = []
+    placed = set(having)
+    for folder in folders:
+        without = [r for r in folder.readers if r[0] not in kept_out and r not in placed]
+        if without:
+            placed.update(without)
+            lacking.append((without, [agent for agent in folder.agents if agent in kept_out]))
+    groups = [having, *(without for without, _ in lacking)]
+
+    def named(group: Sequence[tuple[str, str]]) -> str:
+        shown: list[str] = []
+        for agent in dict.fromkeys(agent for agent, _ in group):
+            name = requirements.AGENT_NAMES[agent]
+            if sum(any(other == agent for other, _ in g) for g in groups) > 1:
+                name += f" in {and_list([home for other, home in group if other == agent])}"
+            shown.append(name)
+        return and_list(shown)
+
+    exceptions: list[str] = []
+    for without, others in lacking:
+        whose = "its" if len({agent for agent, _ in without}) == 1 else "their"
+        exceptions.append(
+            f"{NOT_ADDED} to {named(without)}: {whose} skills folder is shared with "
+            f"{agent_list(others)}"
         )
-    return plan(added, left_out, state, not left_out or can_act)
+    unsupported = (
+        f"{NOT_SUPPORTED} in {requirements.either(list(kept_out), requirements.AGENT_NAMES)}"
+    )
+    if having:
+        exceptions.append(unsupported)
+        rest = "; ".join(exceptions)
+        return ADDED_TO_SOME, f"{ADDED} to {named(having)}; {rest}", rest
+    if lacking:
+        return NOT_ADDED, "; ".join([*exceptions, unsupported]), ""
+    why = and_list(list(dict.fromkeys(kept_out.values())))
+    return NOT_SUPPORTED, f"{unsupported}: {why}", ""
+
+
+def agent_list(agents: Sequence[str]) -> str:
+    """Agents, each given by its name in a skill's supportedOn, as people know them, in a
+    sentence, such as "Claude Code and Codex"."""
+    return and_list([requirements.AGENT_NAMES[agent] for agent in agents])
 
 
 def skills_by_agent(
-    plans: Mapping[str, SkillPlan], folders: Sequence[tuple[Path, frozenset[str]]]
+    plans: Mapping[str, SkillPlan], folders: Sequence[SkillsFolder]
 ) -> dict[str, set[str]]:
     """The skills added for each agent on this PC, by the agent's name in rules/, such as codex:
     each skill whose plan adds it to a skills folder in folders that the agent reads. So all of one
     agent's rules files get the same skills' blocks (decision 0058, "Skills' always-on lines")."""
-    readers = dict(folders)
+    readers = {folder.path: folder.agents for folder in folders}
     added: dict[str, set[str]] = {}
     for plan in plans.values():
         for folder in plan.added_to:
-            for agent in readers.get(folder, frozenset()):
+            for agent in readers.get(folder, ()):
                 added.setdefault(agent, set()).add(plan.name)
     return added
 
@@ -5336,7 +5451,7 @@ def operating_by_agent(
     operating: str,
     targets: Sequence[RulesTarget],
     plans: Mapping[str, SkillPlan],
-    folders: Sequence[tuple[Path, frozenset[str]]],
+    folders: Sequence[SkillsFolder],
 ) -> dict[str, str]:
     """The operating rules for each agent with a rules file in targets, by its name in rules/:
     operating, their template with this PC's paths filled in, with the blocks of the skills added
@@ -5349,12 +5464,18 @@ def operating_by_agent(
 
 
 def recorded_state(plan: SkillPlan) -> dict[str, Any]:
-    """One skill's entry in skill-states.json: its state; its summary, if it has one, which
+    """One skill's entry in skill-states.json: its state; its exceptions, if it's added to some
+    agents only, and runsHere, false, if this PC's operating system can't run it, both for the
+    list setup.py --configure prints for agents; its summary, if it has one, which
     /dev-home skills shows in place of its description, so facts.py needs no copy of the
     reader's rules for it; and what it needs that setup only warns about, for /dev-home skills to
     check again where the agent runs: each program, by its name, with what the skill uses it for,
     if its entry says; and the lowest Python it runs on, the highest any entry asks for."""
     entry: dict[str, Any] = {"state": plan.state}
+    if plan.exceptions:
+        entry["exceptions"] = plan.exceptions
+    if not plan.runs_here:
+        entry["runsHere"] = False
     if plan.summary:
         entry["summary"] = plan.summary
     programs: dict[str, dict[str, str]] = {}

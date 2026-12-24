@@ -59,9 +59,9 @@ a skill off, and which only warn, is a decision of its own:
   rather than a failure. A skill with a name Claude Code keeps stays `not added: <reason>`, since
   renaming it fixes it (the developer, 2026-11-09). An `agent`
   requirement is announced once, in the one-time `NEW` line for new skills, such as
-  "'claude-only' (added to your agents in Claude Code, not in Codex: works only in Claude Code)".
-  When one stops being met, the answer is kept, setup removes the skill's links with a line
-  saying why, and adds them back once it's met again.
+  "'claude-only' (added to Claude Code; not supported in Codex)". When one stops being met, the
+  answer is kept, setup removes the skill's links with a line saying why, and adds them back once
+  it's met again.
 - Setup gathers this PC's facts once a run, without starting a process: the operating system,
   the agents it sets up and the folders they read, each named program on the `PATH`, and the
   Python and dev-home-toolkit versions. Anything that needs a process, such as whether `gh` is
@@ -73,8 +73,9 @@ a skill off, and which only warn, is a decision of its own:
     the skills' own, since the sync runs setup with the Python it runs with. Finding the version
     of the Python that `internal/.python` leads to would take a process.
 - Setup records its result for each skill, as one state that says where it's added and why it
-  isn't elsewhere, such as "added to your agents in Claude Code, not in Codex: works only in
-  Claude Code", in `internal/.generated/skill-states.json`, which `/dev-home skills` reads. The
+  isn't elsewhere, such as "added to Claude Code; not supported in Codex"
+  ([0113: Wording a skill's state](0113-wording-a-skills-state.md)), in
+  `internal/.generated/skill-states.json`, which `/dev-home skills` reads. The
   settings menu works the state out with setup's own planning instead, from the answers as they
   stand there, with this PC's facts gathered once a run and shared by the menu and the work
   ([0026: setup.py --configure](0026-setup-py-configure.md)). Beside the state go the skill's
@@ -98,8 +99,9 @@ a skill off, and which only warn, is a decision of its own:
   has a format version: a rule for developers, in [skills.md](../skills.md), says a field never
   changes meaning.
 
-Changed on 2026-10-17 and 2026-10-18, and on 2026-11-09 (the state of a skill this PC's
-operating system can't run), before any release.
+Changed on 2026-10-17 and 2026-10-18, on 2026-11-09 (the state of a skill this PC's operating
+system can't run), and on 2026-12-24 (a state's wording, now in decision 0113), before any
+release.
 
 **How it grows:**
 
