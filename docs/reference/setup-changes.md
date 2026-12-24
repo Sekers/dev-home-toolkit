@@ -168,9 +168,9 @@ and your rules joined, which setup writes again at each sync.
 
 **To remove it all:**
 
-1. In a terminal, run `py C:\Programming\dev-home-toolkit\setup.py --configure`, and in the
-   settings menu, answer no for each Claude Code folder and for Codex. When you leave the menu,
-   setup removes what it set up there, as "If you say no later" says above.
+1. In a terminal, run `py C:\Programming\dev-home-toolkit\setup.py`, and in the settings menu,
+   answer no for each Claude Code folder and for Codex. When you leave the menu, setup removes
+   what it set up there, as "If you say no later" says above.
 2. Check that the run ended with no `PROBLEM` line about something setup couldn't remove. If you
    like, also take out what a no leaves: `project_doc_max_bytes` in each Codex home's
    `config.toml`, any recommended settings in each Claude Code folder's `settings.json`, and

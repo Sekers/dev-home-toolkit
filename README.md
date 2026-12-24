@@ -124,7 +124,7 @@ first, and setup saves none of your answers until it's in place:
 | Make these changes in its settings.json? | Asked for each Claude Code folder you've set up, about the settings dev-home-toolkit recommends there that you haven't answered yet: leaving Claude Code's name out of your commits and pull requests (`"attribution": {"commit": "", "pr": "", "sessionUrl": false}`), turning off its session quality survey (`"feedbackSurveyRate": 0`), connecting Remote Control when each session starts (`"remoteControlAtStartup": true`), stopping it from compacting a long conversation while you're away (`"idleCompaction": false`), and stopping it from compacting one before 1M tokens (`"autoCompactWindow": 1000000`). Each shows its value now and, where Claude Code's docs say, what that means. Enter changes the ones marked recommended, and keeps any other value, such as Remote Control switched off in `/config`. `e` asks about each, and `s` and a number of days work as for a folder. A yes is written in that folder's `settings.json`, with a backup. Once you've answered, setup never asks again, and never changes the setting back. Until you answer, every sync names them in a `NEW` line, so you can answer in chat with `/dev-home configure`. |
 | Change any of these? | Asked while a skill, or one of a skill's preferences, has no answer on this PC, after a list of each with the default it follows. Enter, or `n`, sets each to follow its default, so setup doesn't ask again. `y` first opens the settings menu's Skills section (see below), so you can change any of them; any you leave follow their defaults. |
 
-Then it shows the settings menu, with every setting, as `--configure` does (see below): change
+Then it shows the settings menu, with every setting (see [step 4](#4-restart-and-check)): change
 any, or press Enter to go on. Once you've answered everything, it does its work: it links the
 skills, writes each agent's rules file, then makes the change each folder you said yes to needs in
 Claude Code's or Codex's settings (see [What setup changes](docs/reference/setup-changes.md) for
@@ -149,22 +149,22 @@ this PC is shared by every copy, so it goes in your dev-home's `dev-home.json`, 
 and pushes any change to it.
 
 To change a setting later, ask your agent with [`/dev-home configure`](docs/skills/dev-home.md):
-it shows you the exact change, and makes it after your yes. Or run setup with `--configure` in a
-terminal:
+it shows you the exact change, and makes it after your yes. Or run setup again in a terminal:
 
 ```powershell
-py C:\Programming\dev-home-toolkit\setup.py --configure
+py C:\Programming\dev-home-toolkit\setup.py
 ```
 
-It shows the settings menu: every setting with its value, as every run of setup in a terminal
-does once it has asked its questions. Type a setting's number to change it, `a` to go through them
-all, or press Enter to go on; each question has your current answer as its default. Its last row
-for this PC, `Skills >`, opens the Skills section: whether each skill is added to your agents on
-this PC, with its summary, then each skill's preferences. Pick one the same way; Enter goes back.
-Setup keeps a dated backup of `local-settings.json` before it saves a change.
+Once it has asked any question you haven't answered yet, it shows the settings menu: every setting
+with its value. Type a setting's number to change it, `a` to go through them all, or press Enter to
+go on; each question has your current answer as its default. Its last row for this PC, `Skills >`,
+opens the Skills section: whether each skill is added to your agents on this PC, with its summary,
+then each skill's preferences. Pick one the same way; Enter goes back. Setup keeps a dated backup
+of `local-settings.json` before it saves a change.
 
 You can also edit `local-settings.json` and run setup again. Its settings are grouped, and each
-one's name is its path, which `--configure` takes too:
+one's name is its path. Setup can change most of them by name too, without the menu, with
+`--configure '<name>=<value>'`:
 
 - `devHome.folder` is your dev-home folder. To use a different one, run setup with
   `--content-dir <folder>`.
