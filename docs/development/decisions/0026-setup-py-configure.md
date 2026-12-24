@@ -2,8 +2,9 @@
 
 **Built:** yes, except: the `Built-in rules >` row, which comes with built-in rules.
 
-**Decision:** `setup.py --configure` is how people and agents change a setting after the first
-run: `devHome.folder`, `updates.installAutomatically`, `updates.checkEveryHours`,
+**Decision:** the settings menu, which every run of `setup.py` at a console shows, is how people
+change a setting after the first run, and `setup.py --configure` is how agents do:
+`devHome.folder`, `updates.installAutomatically`, `updates.checkEveryHours`,
 `devHome.checkEveryHours`, the answer for each Claude Code folder and for Codex's homes, the
 answers to each Claude Code folder's recommended settings, each skill's answer and preferences,
 and the shared `multiMachine`. It's also where an agent answers setup's questions about files,
@@ -134,9 +135,9 @@ nothing, and yellow for each value that differs from its answer), and by the dev
 **Why:**
 
 - One way to change a setting, so it's checked and written the same way whoever changes it.
-- A menu, because a person runs `--configure` to change one thing: it shows every value, and
-  changes only what they pick. A question for each setting suits the first run, which needs
-  every answer, and `a` keeps that for a full review.
+- A menu, because a person who runs setup again usually wants to change one thing: it shows every
+  value, and changes only what they pick. A question for each setting suits the first run, which
+  needs every answer, and `a` keeps that for a full review.
 - Plain values, because they reached the script unchanged in every shell tried (2026-10-06:
   PowerShell 7.6.6, Windows PowerShell 5.1, and Git Bash 5.3.9), while Windows PowerShell 5.1
   dropped JSON's inner double quotes, so `["~/.claude-other"]` arrived as `[~/.claude-other]`.

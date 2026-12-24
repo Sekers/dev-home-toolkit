@@ -208,7 +208,7 @@ def usage() -> str:
         "",
         "A setting with a default also takes default, such as updates.checkEveryHours=default, to",
         "follow its default again. Add --what-if to see the change without making it. In a",
-        "terminal, --configure alone shows a menu of every setting instead.",
+        "terminal, setup.py alone shows a menu of every setting instead.",
     ]
     return "\n".join(lines)
 
