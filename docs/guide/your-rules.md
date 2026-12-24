@@ -8,14 +8,15 @@ look up.
 
 ## Where a rule goes
 
-`rules/` has four levels, from the widest to the narrowest:
+`rules/` has four levels, from the widest to the narrowest, each with a `mine/` folder for your
+files:
 
 | Folder | Its rules apply to | For example |
 | --- | --- | --- |
-| `rules/_all-agents/` | every agent, on every PC | "Never use em dashes." |
-| `rules/<agent>/` | one agent, on every PC | in `rules/codex/`: "Ask before running a command outside the sandbox." |
-| `rules/pcs/<pc>/_all-agents/` | every agent, on one PC | in `rules/pcs/office/_all-agents/`: "My project repos are in D:/Code." |
-| `rules/pcs/<pc>/<agent>/` | one agent, on one PC | in `rules/pcs/office/claude-code/`: "Use the Bash tool for git." |
+| `rules/_all-agents/mine/` | every agent, on every PC | "Never use em dashes." |
+| `rules/<agent>/mine/` | one agent, on every PC | in `rules/codex/mine/`: "Ask before running a command outside the sandbox." |
+| `rules/pcs/<pc>/_all-agents/mine/` | every agent, on one PC | in `rules/pcs/office/_all-agents/mine/`: "My project repos are in D:/Code." |
+| `rules/pcs/<pc>/<agent>/mine/` | one agent, on one PC | in `rules/pcs/office/claude-code/mine/`: "Use the Bash tool for git." |
 
 `<agent>` is `claude-code` or `codex`. `<pc>` is the PC's name in lowercase, with any character
 other than a letter or a digit as a hyphen, such as `office` for a PC named OFFICE.
@@ -26,13 +27,12 @@ agent tends to follow the later, narrower one, but not always.
 
 ## Your files
 
-Each level keeps your files in its `mine/` folder. On each PC, setup makes sure that `mine/`
-holds a `my-rules.md` at every level that applies there: `_all-agents` and each agent set up on
-that PC, both for every PC and for that PC alone. It creates an empty one wherever it's missing,
-and commits it, so you, or an agent you ask, always know which file to open: to add a rule for
-Codex on this PC, open `rules/pcs/<pc>/codex/mine/my-rules.md`. When you rename or delete one,
-setup waits until that change is committed, so your other PCs never get an empty file in the
-meantime.
+On each PC, setup makes sure that `mine/` holds a `my-rules.md` at every level that applies there:
+`_all-agents` and each agent set up on that PC, both for every PC and for that PC alone. It
+creates an empty one wherever it's missing, and commits it, so you, or an agent you ask, always
+know which file to open: to add a rule for Codex on this PC, open
+`rules/pcs/<pc>/codex/mine/my-rules.md`. When you rename or delete one, setup waits until that
+change is committed, so your other PCs never get an empty file in the meantime.
 
 You can add other `.md` files to `mine/` too, in subfolders if you like. They join in alphabetical
 order by their path. A file put directly in a level folder, outside `mine/`, never loads, and
@@ -112,5 +112,6 @@ as well as yours.
 A sync says so, in a `LARGE` line, when your rules for one agent on a PC pass 32 KiB. To change
 that size, or turn the warning off with 0, change "Warn when your rules for one agent pass" with
 `/dev-home configure`. Codex reads `AGENTS.md`, from its home and a project's folders together,
-only up to "Codex's instruction limit", 128 KiB unless you change it, and leaves the rest out
-without saying so.
+only up to the limit in its `config.toml`, and leaves the rest out without saying so. Setup raises
+that limit to at least "Codex's instruction limit", 128 KiB unless you change it, and never lowers
+it.

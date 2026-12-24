@@ -20,8 +20,9 @@ the skill itself: [`SKILL.md`](../../templates/skills/knowledge/SKILL.md).
   asks whether it goes there instead.
 - Plain `/knowledge` and adding a note sync first. In multi-PC mode, when dev-home is in active
   use on several copies, such as two PCs, that sync checks GitHub every time, so the subjects
-  listed and the note you add are up to date; in single-PC mode, only once 12 hours have passed,
-  since nothing else changes it. See
+  listed and the note you add are up to date. In single-PC mode, no other copy can change dev-home,
+  so it waits a set number of hours after each check before checking again: 12, unless you change
+  it with `/dev-home configure`. See
   [How often a sync checks GitHub](../reference/scripts.md#how-often-a-sync-checks-github).
 - Commits cover only the knowledge base. If the agent offers to fix a skill or an instructions
   file instead, it shows you the text first and never commits that file: the rules that cover

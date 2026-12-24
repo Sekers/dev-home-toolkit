@@ -10,11 +10,13 @@ All three are Python. Run them with the Python install manager's `py`, such as
 `py C:\Programming\dev-home-toolkit\setup.py`. Each is a short entry point that loads its code from
 `internal/shared/`, and `--help` says what it does.
 
-The skills also run two Python scripts of their own, which only agents run, from
-`templates/shared-skill-scripts/`: `prepare.py` starts each skill command that syncs, by running
-the sync inside its own process and then reporting what the skill needs, such as where the
-project's handoff is; and `facts.py` reports that alone, without syncing, which is how
-`/dev-home skills` lists the skills.
+The skills also run three Python scripts of their own, which only agents run:
+
+- `prepare.py` starts each skill command that syncs, by running the sync inside its own process
+  and then reporting what the skill needs, such as where the project's handoff is.
+- `facts.py` reports that alone, without syncing, which is how `/dev-home skills` lists the skills.
+- `issue_status.py`, the handoff skill's own, asks GitHub whether the issues a handoff tracks are
+  still open, for `/handoff update` and `/handoff audit`.
 
 ## When they run
 
@@ -28,21 +30,28 @@ Nothing runs on a schedule. Each script runs only when you or an agent starts it
 
 ### How often a sync checks GitHub
 
+dev-home has two modes, by how many copies of it are in active use:
+
+- **Multi-PC mode:** several copies, such as one on each of two PCs, so another copy may have
+  changes on GitHub that this PC doesn't have yet.
+- **Single-PC mode:** one copy, so nothing else changes dev-home.
+
+The mode is `multiMachine` in your dev-home's `dev-home.json`, `true` for multi-PC mode and `false`
+for single-PC mode, which every copy shares, and `/dev-home configure` changes it. A missing or
+unreadable file, one in a layout this dev-home-toolkit doesn't know, or one with no answer, counts
+as multi-PC mode.
+
 A sync that isn't committing checks GitHub for dev-home's changes as its `--fetch` says, and each
 command passes the one it needs:
 
 | Command | `--fetch` | Checks GitHub for dev-home's changes |
 | --- | --- | --- |
-| Every `/handoff` command, plain `/knowledge`, and adding to the knowledge base | `auto` | In multi-PC mode, when dev-home is in active use on several copies, such as two PCs, every time. In single-PC mode, only once `devHome.checkEveryHours` have passed since the last check, since nothing else changes it. |
-| `/dev-home sync`, and `sync.py` run by hand | `always` | Every time. |
+| Every `/handoff` command, plain `/knowledge`, and adding to the knowledge base | `auto` | In multi-PC mode, every time. In single-PC mode, only once `devHome.checkEveryHours` have passed since the last check. |
+| `/dev-home sync`, and `sync.py` run by hand | `always` | Every time, in either mode. |
 
-`devHome.checkEveryHours` is 12 unless you set it in `local-settings.json`, where 0 means every
-time, and only single-PC mode uses it. The mode is `multiMachine` in your dev-home's
-`dev-home.json`, `false` for single-PC mode and `true` for multi-PC mode, which every copy shares,
-and `/dev-home configure` changes it; a missing or unreadable file, one in a layout this
-dev-home-toolkit doesn't know, or one with no answer, counts as multi-PC mode. A sync that skips
-the check still merges what an earlier check brought in, pushes commits waiting on this PC, and
-lists the files left uncommitted.
+`devHome.checkEveryHours` is 12 unless you change it with `/dev-home configure`, and 0 means every
+time. A sync that skips the check still merges what an earlier check brought in, pushes commits
+waiting on this PC, and lists the files left uncommitted.
 
 Nothing syncs dev-home between those commands, so in multi-PC mode a PC gets the other copies'
 changes, to your rules, skills, and knowledge, at its next sync. After switching PCs, start with

@@ -58,6 +58,9 @@ such as `.venv/`, their caches, and the tests' `.test-sandbox/`
   - the files from `templates/per-agent/` in each agent's folders, such as Codex's command rules,
     which it writes once the Recycle Bin has any hand edit to them
     ([0094: Pre-approved commands](decisions/0094-pre-approved-commands.md))
+  - dev-home's `AGENTS.md` and `CLAUDE.md`, which it writes once the Recycle Bin has any hand edit
+    to them, or the person has chosen to delete the edit for good
+    ([0070: Who owns each file in dev-home](decisions/0070-who-owns-each-file-in-dev-home.md))
   - a file in `unanswered/`, once the person answers where it goes
   - links whose target is gone
   - links it made to skills that no longer exist

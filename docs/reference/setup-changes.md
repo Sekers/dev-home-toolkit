@@ -20,13 +20,13 @@ and your rules joined, which setup writes again at each sync.
     when they run, so they start faster next time; setup leaves those alone. Setup also writes
     `skill-states.json` there: whether it added each skill to your agents on this PC, and if not,
     why, with each skill's summary, which `/dev-home skills` shows. In `last-written\`, it keeps a
-    copy of the rules file it last wrote in each agent's folder, and of your dev-home's
-    `AGENTS.md` and `CLAUDE.md`, by
-    which it knows each file is still its own. And when a Python doesn't run as setup checks it,
-    setup notes it in `failed-pythons.json` there, so syncs don't wait for it again until that
-    Python changes. `new-dev-home.lock` there is the file setup locks while it clones or creates
-    your dev-home, so two runs of setup can't do either at once; the lock goes when the run ends,
-    and the empty file stays.
+    copy of the rules file it last wrote in each agent's folder, of `dev-home-toolkit.rules` in
+    each Codex home, and of your dev-home's `AGENTS.md` and `CLAUDE.md`, by which it knows each
+    file is still its own. And when a Python doesn't run as setup checks it, setup notes it in
+    `failed-pythons.json` there, so syncs don't wait for it again until that Python changes.
+    `new-dev-home.lock` there is the file setup locks while it clones or creates your dev-home, so
+    two runs of setup can't do either at once; the lock goes when the run ends, and the empty file
+    stays. `README.txt` there says what's in the folder.
   - `internal\.python\`: a directory junction to the folder of the Python the skills' scripts
     run with, so every skill command can name `internal\.python\python.exe` here: a short path,
     the same on every PC, with no spaces to quote. Setup only uses a Python you've installed,
@@ -45,8 +45,11 @@ and your rules joined, which setup writes again at each sync.
     whether to install updates automatically, which Claude Code folders to set up, and which not
     to, whether to set up Codex, the date to ask again about a folder you're to be reminded of,
     your answers to the settings dev-home-toolkit recommends for each Claude Code folder, which
-    skills to add to your agents, and the skills' preferences.
-    The scripts read it to find your dev-home.
+    skills to add to your agents, and the skills' preferences. It also holds the settings you
+    change in the settings menu or with `/dev-home configure`: how often syncs check GitHub for
+    updates and for dev-home's changes, the size of your rules past which a sync warns, and how
+    much of `AGENTS.md` Codex reads. The scripts read it to find your dev-home. Its dated backups,
+    such as `local-settings.json.bak-YYYYMMDD-HHMMSS`, go beside it.
     Setup removes a setting nothing declares any more, such as one misspelled in a hand edit,
     and says so, after a backup of the file. A folder listed twice, such as by `~` and in full,
     it merges into one entry the same way, keeping a yes over a no, and either over a reminder.
@@ -148,9 +151,11 @@ and your rules joined, which setup writes again at each sync.
   dev-home: git turns it on as the clone starts, so a long path can't stop the clone partway.
 - **In your dev-home itself:** an empty `my-rules.md` wherever one is missing in `rules\`, for
   every agent and for each agent set up on this PC (see [Your rules](../guide/your-rules.md)),
-  committed and pushed. And after your yes, `dev-home.json`, which says whether dev-home is in
-  active use on one PC or on several, so each sync knows how often to check GitHub. Every copy
-  shares it, so setup commits and pushes the change; git's history is its backup.
+  committed and pushed. When `knowledge\README.md`, the knowledge base's index, is missing, setup
+  puts it back as your last commit has it, or, when that commit has none, creates it with only its
+  title, committed and pushed too. And after your yes, `dev-home.json`, which says whether dev-home
+  is in active use on one PC or on several, so each sync knows how often to check GitHub. Every
+  copy shares it, so setup commits and pushes the change; git's history is its backup.
 - **`AGENTS.md` and `CLAUDE.md` in your dev-home:** what an agent working in dev-home needs to
   know, with this PC's commands, so they differ from PC to PC, and dev-home's `.gitignore`
   keeps them out of git. Setup rewrites both whenever it runs. An edit you make to either goes
@@ -161,8 +166,18 @@ and your rules joined, which setup writes again at each sync.
   can't take the edit, shows it to you and asks whether to delete it for good instead.
   `/dev-home configure` shows you the edit too, and deletes it for good if you say so.
 
-**To remove it all:** delete each link with `cmd /c rmdir <link>`, `internal\.python` included,
-delete the rules file setup wrote in each agent's folder, `rules\dev-home-rules.md` in each
-Claude Code folder and `AGENTS.md` in each Codex home, take the added lines out of the settings
-files, then delete your dev-home-toolkit folder. Your dev-home stays as it is, but its
-`AGENTS.md` and `CLAUDE.md` name commands in the folder you deleted, so delete them too.
+**To remove it all:**
+
+1. In a terminal, run `py C:\Programming\dev-home-toolkit\setup.py --configure`, and in the
+   settings menu, answer no for each Claude Code folder and for Codex. When you leave the menu,
+   setup removes what it set up there, as "If you say no later" says above.
+2. Check that the run ended with no `PROBLEM` line about something setup couldn't remove. If you
+   like, also take out what a no leaves: `project_doc_max_bytes` in each Codex home's
+   `config.toml`, any recommended settings in each Claude Code folder's `settings.json`, and
+   setup's dated backups of both files.
+3. Delete the link to Python with `cmd /c rmdir <link>`, where `<link>` is the full path of
+   `internal\.python`, so that deleting the folder it's in can't delete your Python's files.
+4. Delete your dev-home-toolkit folder.
+
+Your dev-home stays as it is, but its `AGENTS.md` and `CLAUDE.md` name commands in the folder you
+deleted, so delete them too.

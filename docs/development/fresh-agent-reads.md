@@ -4,8 +4,8 @@ How to run a fresh agent's read of a change, which AGENTS.md's "Clarity for agen
 offer; its rules apply too.
 
 - A fresh agent is a second agent with no context from your session, walking through scenarios
-  you give it. Include edge cases, a no to each question the text asks, and, for text that runs
-  in both agents, how Claude Code and Codex would each handle it. For text an end user's agent
+  you give it. Include edge cases, a no to each question the text asks, and, for text that both
+  Claude Code and Codex read, how each would handle it. For text an end user's agent
   reads, such as a skill, the operating rules, or the lines the scripts print, tell it to judge
   the text as that agent would, without AGENTS.md, which that agent never sees. Ask it what it
   would do at each step, what it could misread, and what conflicts with other rules, and to say

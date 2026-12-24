@@ -141,9 +141,9 @@ is your go-ahead. Some examples:
   them; those links stay until the item is done, and closing changes nothing for them.
 - **How often it checks GitHub depends on how many copies of dev-home you use.** Every handoff
   command syncs first. With dev-home in active use on several copies, such as two PCs, that sync
-  checks GitHub every time, so you see your other copies' latest changes; with one, only once 12
-  hours have passed since the last check, since nothing else changes it. `/dev-home configure`
-  switches between the two. See
+  checks GitHub every time, so you see your other copies' latest changes. With one, no other copy
+  can change dev-home, so it waits a set number of hours after each check, 12 by default, before
+  checking again. `/dev-home configure` switches between the two, and sets the hours. See
   [How often a sync checks GitHub](../reference/scripts.md#how-often-a-sync-checks-github).
 - **Handoff commands work the same in Claude Code and in Codex,** committing and pushing as
   above. [Commands that run without asking](../reference/approvals.md) says how each agent

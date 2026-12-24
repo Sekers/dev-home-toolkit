@@ -58,9 +58,9 @@ as "both tools" for Claude Code and Codex.
 
 ## Setting up
 
-- **Set up**: what setup does to dev-home on a PC, and to each Claude Code folder or Codex home
-  answered yes, which gets dev-home's skills and rules linked in, with the settings they need. A
-  skill is never set up: it's added.\
+- **Set up**: what setup does to dev-home on a PC, and for each Claude Code folder or Codex home
+  answered yes: it links the skills into the skills folder read there, writes the rules file, and
+  makes the settings change they need. A skill is never set up: it's added.\
   _Avoid_: installed, configured, enabled (for a folder).
 - **Added to your agents**: a skill that setup has linked into this PC's skills folders, by the
   end user's answer, the skill's default, or its `supportedOn`; `skills.<name>.addToAgents` holds

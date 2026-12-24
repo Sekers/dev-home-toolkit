@@ -13,8 +13,9 @@ from PC to PC.
   loads your rules and skills.
 - **Sync.** It keeps dev-home in sync with its online copy, so your work is backed up with its
   full history, and, if you use more than one PC, a change made on one reaches the others.
-  - dev-home works only on GitHub for now (just dev-home: your project repos can be hosted
-    anywhere). Support for GitLab, Bitbucket, and Azure DevOps is coming.
+  - dev-home works only on GitHub for now. Support for GitLab, Bitbucket, and Azure DevOps is
+    coming. Your project repos can be hosted anywhere, or not at all, and the skills work with
+    them the same way. Only filing a handoff item as an issue needs the project on GitHub.
 - **Privacy.** It tells every session never to copy dev-home into your project repos, or even
   mention it there, so your projects can stay public.
 - **Skills.** It comes with ready-made skills, listed below, and adds any you put in your own
@@ -25,9 +26,9 @@ This repo never holds anyone's own content: that stays in each person's private 
 **What's a skill?** It's like a custom command for your agent: a folder of instructions that
 teaches it one task. Type its name to run it, such as `/handoff` in Claude Code or `$handoff` in
 Codex. For most skills you can also just ask in your own words, and the agent uses the matching
-skill on its own. Both
-agents support skills in the shared [Agent Skills](https://agentskills.io) format. To learn more,
-see skills in the [Claude Code docs](https://code.claude.com/docs/en/skills) and the
+skill on its own. Claude Code and Codex support skills in the shared
+[Agent Skills](https://agentskills.io) format. To learn more, see skills in the
+[Claude Code docs](https://code.claude.com/docs/en/skills) and the
 [Codex docs](https://learn.chatgpt.com/docs/build-skills).
 
 **Skills included:**
@@ -47,7 +48,7 @@ Works with Claude Code, Codex, or both. Windows only, for now. To start, see
 
 | What | Why | Install |
 | --- | --- | --- |
-| Python 3.12 or later | Runs setup, the sync, updates, and the scripts the skills use. Only Python itself: nothing else to install. | The Python install manager: `winget install 9NQ7512CXL7T -e --accept-package-agreements --disable-interactivity`, then `py install 3.14` (or the latest version). |
+| Python 3.12 or later | Runs setup, the sync, updates, and the scripts the skills use. Only Python itself: nothing else to install. | The Python install manager: `winget install 9NQ7512CXL7T -e --accept-package-agreements --disable-interactivity`, then `py install default`, which installs the latest release. |
 | Git 2.31 or later | Every sync with GitHub. | `winget install --id Git.Git --source winget` |
 | GitHub CLI (`gh`) | Creates or clones your dev-home on GitHub, and files issues for `/handoff issue`. | `winget install --id GitHub.cli --source winget` |
 | Claude Code, Codex, or both | The agents the skills and rules are for. | Each agent's own installer. |
@@ -106,14 +107,15 @@ py C:\Programming\dev-home-toolkit\setup.py
 ```
 
 To see what it would change first, add `--what-if`. It still asks its questions, but changes
-nothing.
+nothing. On a PC with no dev-home yet, it can preview only cloning or creating one, since the rest
+of setup works with dev-home.
 
 The first run asks these, and a later run asks any whose answer isn't saved yet. dev-home comes
 first, and setup saves none of your answers until it's in place:
 
 | Question | What to answer |
 | --- | --- |
-| Your dev-home folder | Where your dev-home is, or should go. Press Enter for the suggestion: a `dev-home` folder next to this one, such as `C:\Programming\dev-home`. The same rules for the path apply. A folder that already has files in it must be a dev-home: setup checks for `dev-home.json`, which every dev-home has, and asks again if it's missing, so it never changes a project's repo by mistake. |
+| Your dev-home folder | Where your dev-home is, or should go. Press Enter for the suggestion: a `dev-home` folder next to this one, such as `C:\Programming\dev-home`. The same rules for the path apply, and it should be 89 characters or shorter. A folder that already has files in it must be a dev-home: setup checks for `dev-home.json`, which every dev-home has, and asks again if it's missing, so it never changes a project's repo by mistake. |
 | Clone your existing dev-home from GitHub (`c`), create a new private one (`n`), or stop here (`s`)? | Only when the dev-home folder doesn't exist yet. On your first PC, `n` creates a private repo on GitHub from the files in `templates/dev-home/`. On every later PC, `c` clones it. Either way, it then asks for the repo's name; Enter accepts `dev-home`. Enter, or `s`, stops setup. |
 | Install dev-home-toolkit updates automatically? | Enter, or `d`, follows the default, yes: a sync that finds a new version of dev-home-toolkit installs it right away. `n` only tells you, so you can look at it first and install it with `update.py`, and `y` keeps yes even if a later version changes the default. See [Updates](docs/reference/scripts.md#updates). |
 | Set up Claude Code in this folder? | Asked once for each Claude Code folder it finds: `~\.claude`, once Claude Code has made it, and each `~\.claude-<name>`, one per extra Claude account you run with `CLAUDE_CONFIG_DIR`, including one made after your first run. Several are asked about together: Enter sets them all up, `n` none, and `e` asks about each, where Enter means yes. Each of these questions also takes `s`, to skip for now, or a number of days, such as `7`, to have setup ask again then. A yes also approves the change the folder's `settings.json` needs, which the question says first: your dev-home and dev-home-toolkit folders in `permissions.additionalDirectories`, so Claude Code can use them from any project, and in a folder other than `~\.claude`, two patterns in `claudeMdExcludes` that keep `~\.claude`'s `CLAUDE.md` and rules out of that account's sessions ([why](docs/reference/setup-changes.md)). A no is kept, so it isn't asked again. Setup sets up no folder before you answer: until you do, it leaves the folder as it is, and every sync names it in a `NEW` line, which the agent passes on, so you can answer in chat with `/dev-home configure`: set it up, no, or remind me in N days. Until a reminder's date, setup doesn't ask, and syncs don't name the folder. |
@@ -124,19 +126,12 @@ first, and setup saves none of your answers until it's in place:
 
 Then it shows the settings menu, with every setting, as `--configure` does (see below): change
 any, or press Enter to go on. Once you've answered everything, it does its work: it links the
-skills and rules, then makes the change each folder you said yes to needs in Claude Code's or
-Codex's settings (see [What setup changes](docs/reference/setup-changes.md) for what and why),
-saving a dated backup of the file first, named `settings.json.bak-YYYYMMDD-HHMMSS`. Every sync
-puts the change back if it goes missing, and says so. It never edits a file it can't fully read,
-such as a `settings.json` that isn't valid JSON (Claude Code can't use one either), or a
-read-only one; it prints what to add by hand instead.
-
-dev-home works only on GitHub for now; support for GitLab, Bitbucket, and Azure DevOps is
-coming.
-
-This limit applies only to where dev-home itself is hosted. Your project repos can be anywhere,
-or not hosted at all, and the skills work with them the same way. The one exception is filing a
-handoff item as an issue, which needs the project on GitHub.
+skills, writes each agent's rules file, then makes the change each folder you said yes to needs in
+Claude Code's or Codex's settings (see [What setup changes](docs/reference/setup-changes.md) for
+what and why), saving a dated backup of the file first, such as
+`settings.json.bak-YYYYMMDD-HHMMSS`. Every sync puts the change back if it goes missing, and says
+so. It never edits a file it can't fully read, such as a `settings.json` that isn't valid JSON
+(Claude Code can't use one either), or a read-only one; it prints what to add by hand instead.
 
 ### 4. Restart, and check
 
@@ -144,8 +139,8 @@ Restart Claude Code and Codex, so they load the skills and rules. Run setup agai
 until it ends with "All checks passed." Then you can delete the backups.
 
 Syncs also run setup quietly, so changes to the skills, and skills you add on another PC, reach
-this one. The one exception is a skill you've just created on this PC: it's linked at the next
-`/handoff`, or right away when you run setup with `--quiet` (see
+this one. A skill you've just created on this PC is linked the same way, at the next sync, such as
+the one `/handoff` starts with, or right away when you run setup with `--quiet` (see
 [Your own rules and skills](#your-own-rules-and-skills)).
 
 Setup keeps your answers in two places. Most belong to this PC alone, in `local-settings.json` in
@@ -179,14 +174,15 @@ one's name is its path, which `--configure` takes too:
   (12 hours unless set), where 0 means every time.
 - `rules.warnAboveKiB` is the size, in KiB, past which a sync warns, in a `LARGE` line, that your
   rules for one agent on this PC have grown (32 unless set). 0 never warns.
-- `codex.instructionsMaxKiB` is how much of `AGENTS.md`, from its home and a project's folders
-  together, Codex reads, in KiB (128 unless set): setup raises each Codex home's
-  `project_doc_max_bytes` to match, and never lowers it. With no value there, Codex reads 32 KiB.
+- `codex.instructionsMaxKiB` is the least that each Codex home's `project_doc_max_bytes` is set to,
+  in KiB (128 unless set): how much of `AGENTS.md`, from its home and a project's folders together,
+  Codex reads. Setup raises a lower value, and never lowers a higher one. With no value there,
+  Codex reads 32 KiB.
 - `skills.<name>.addToAgents` is whether setup adds a skill to your agents on this PC: `true`
   or `false`. Until you choose, it follows the skill's default, and setup saves it as
   `{"$state": "unanswered"}`. `dev-home` is always added, so it has none.
 - A skill's preferences go under `skills` too, such as
-  `"skills": {"handoff": {"preferences": {"<name>": false}}}`.
+  `"skills": {"handoff": {"preferences": {"omitFromIssueOffers": ["feature"]}}}`.
 - A setting with a default can also be `{"$state": "default"}`, which follows the default even if
   a later version of dev-home-toolkit changes it, where a value you write stays as you wrote it.
   `--configure '<name>=default'` writes it for you.
@@ -225,7 +221,8 @@ A typical day with the included skills:
 
 ## Your own rules and skills
 
-- **Rules.** Every session, in both agents and on every PC, loads two sets of always-on rules:
+- **Rules.** Every session, in Claude Code and in Codex, on every PC, loads two sets of always-on
+  rules:
   - **Your rules**, in `rules/` in your dev-home: your own preferences, for every agent or one,
     on every PC or one. [Your rules](docs/guide/your-rules.md) says where each goes.
   - **The operating rules**, which come with dev-home-toolkit, in
@@ -244,12 +241,15 @@ A typical day with the included skills:
     on that PC. Move anything you want everywhere into your rules, and take it out of
     `CLAUDE.md` so Claude doesn't read it twice.
   - **Already have your own `~\.codex\AGENTS.md`, or one in another Codex home?** Setup needs
-    that file for the joined rules, so it leaves yours alone and reports it. Move what you want to
-    keep into your rules, delete the file, and run setup again.
+    that file for the joined rules, so it first moves what's in yours into your dev-home. In a
+    terminal it asks where among your rules it goes, or whether to drop it. A sync sets it aside
+    until you say
+    ([how](docs/guide/your-rules.md#lines-in-those-files-that-setup-didnt-write)).
 - **Skills.** Create `skills/<name>/SKILL.md` in your dev-home, with standard frontmatter only:
   `name` (the same as the folder, following
   [the rule for names](docs/reference/dev-home-skill-json.md#the-skills-name)), `description`, and
-  optionally `allowed-tools`. Run
+  optionally `allowed-tools` and
+  [`compatibility`](docs/reference/dev-home-skill-json.md#compatibility-in-skillmd). Run
   `py C:\Programming\dev-home-toolkit\setup.py --quiet` to link it, and commit it (ask an agent,
   or wait for the next `/handoff` to offer). Your other PCs link it at their next
   sync. A skill can't share a name with one in this repo. Every skill is added to your agents
@@ -322,11 +322,13 @@ Everything beyond getting started is in the `docs/` folder:
   other changed file may be someone's work in progress. It never stages, commits, stashes,
   resets, or discards those. It runs one sync at a time, undoes a merge that conflicts, and never
   deletes a git lock file.
-- **`setup.py` replaces only its own work:** its generated files, its rules file in each agent's
-  folder while that still matches what it last wrote there, links whose target is gone, and links
-  it made to skills that no longer exist. Anything else in its way is reported, not changed. It
-  changes an agent's settings file only in a folder you said yes to, after saying what that yes
-  changes, and keeps a backup.
+- **`setup.py` replaces or removes only its own work:** the files it writes, links whose target is
+  gone, and links it made to skills that no longer exist or aren't added to your agents. It saves
+  your edits first: lines added to an agent's rules file go into your dev-home, and edits to your
+  dev-home's `AGENTS.md` or `CLAUDE.md`, or to Codex's `dev-home-toolkit.rules`, go to the Recycle
+  Bin. Anything else in setup's way is reported, not changed. It changes an agent's settings file
+  only in a folder you've answered for, after saying what a yes adds and a no takes back out, and
+  keeps a backup.
 - **Your agents run dev-home-toolkit's own commands without a permission prompt,** such as its
   syncs and commits, in Claude Code while a skill is in use, and in Codex in every session,
   outside its sandbox. Filing a GitHub issue is the exception: it gets whatever check your
@@ -338,8 +340,8 @@ Everything beyond getting started is in the `docs/` folder:
   `updates.installAutomatically`. Whoever controls this repo on GitHub controls code that runs on
   your PC, so turn it off if you'd rather look at each update first and install it with
   `update.py`.
-- **Never run `Remove-Item -Recurse`** on `~\.claude`, `~\.claude-*`, or `~\.agents`. It follows
-  the links into your dev-home and deletes what's there. Remove a single link with
+- **Never run `Remove-Item -Recurse`** on `~\.claude`, `~\.claude-*`, or `~\.agents`. It can follow
+  the links into your dev-home and delete what's there. Remove a single link with
   `cmd /c rmdir <link>`.
 - **Edit your rules in dev-home,** in `rules/`, never in the file setup writes for each agent,
   `dev-home-rules.md` in a Claude Code folder's `rules\` or a Codex home's `AGENTS.md`, which
@@ -351,7 +353,8 @@ Everything beyond getting started is in the `docs/` folder:
   run setup again.
 - **`/handoff` says the operating rules aren't loaded.** Restart the agent. If it still says so,
   run setup and read its output.
-- **A skill seems to be missing.** Run setup with `--quiet`, then restart the agent.
+- **A skill seems to be missing.** Run setup with `--quiet`, then restart the agent. If it's still
+  missing, `/dev-home skills` says whether it's added to your agents on this PC, and if not, why.
 - **A skill says dev-home-toolkit needs Python.** Install Python 3.12 or later (see
   [Requirements](#requirements)), then run setup again.
 - **A sync says it stopped, with `git -C ... pull --ff-only` in the line.** dev-home-toolkit's
@@ -373,6 +376,7 @@ Everything beyond getting started is in the `docs/` folder:
 | `templates/operating-rules/` | The operating rules every session loads, before the end user's rules. Filled in on every setup run, into each agent's rules file. |
 | `templates/skills/` | The skills, one folder each. Filled in on every setup run, into `internal/.generated/`. |
 | `templates/shared-skill-scripts/` | Python scripts that the skills share and only agents run. Filled in on every setup run, into `internal/.generated/`. |
+| `templates/per-agent/` | The files setup writes into only one agent's folders, such as Codex's command rules. Filled in on every setup run, straight into each of that agent's folders answered yes. |
 | `templates/dev-home/` | The files dev-home-toolkit owns in each dev-home. A new dev-home starts with them, filled in, apart from `AGENTS.md` and `CLAUDE.md`, which every setup run fills in for that PC. |
 | `internal/` | dev-home-toolkit's own machinery, which nobody runs directly. |
 | `internal/shared/` | The code the scripts load, one file per job: `setup.py`, `sync.py`, and `update.py`, and the modules they share, such as `git.py` and `output.py`. The skills' `prepare.py` loads it too. |
