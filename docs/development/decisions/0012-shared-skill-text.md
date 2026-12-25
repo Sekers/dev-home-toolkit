@@ -15,34 +15,30 @@ few phrases, is written once, and a development task fills it into each skill be
   handoff" or "the knowledge base". The task puts in the skill's own phrase, or else the phrase's
   default wording, or else reports it as a placeholder it doesn't know. A skill lists its phrases
   once, in `phrases.toml` beside its `SKILL.md`, and gives a phrase only where it differs from the
-  default wording. The default wordings are in `templates/skills/_shared/text/phrases.toml`: the
-  same name in the shared place, as agent texts keep `agent-texts.toml`.
-- Both take the form `{{kind:name}}`, in lowercase, as agent texts' `{{agent:<name>}}` does, while a
-  command placeholder, `{{command:<command>}}` ([0112: Agent texts](0112-agent-texts.md)), holds a
-  command after its colon instead of a name; the PC placeholders, such as `{{PYTHON}}`, stay as they
-  are. A placeholder that can't be filled, in either form, fails the task and the tests.
+  default wording. The default wordings are in `templates/skills/_shared/text/phrases.toml`, the
+  same name in the shared place.
+- Both take the form `{{kind:name}}`, in lowercase, while the PC placeholders, such as `{{PYTHON}}`,
+  stay as they are. A placeholder that can't be filled, in either form, fails the task and the
+  tests.
 - The task is `build-skills`, run as `uv run --directory development tasks.py build-skills`.
   `development/tasks.py` is the one entry point for development tasks, the jobs only developers run,
   each a subcommand, listed by `--help`; the release step joins it later. Whether `which_checks.py`,
   which came after this was decided, joins it too is settled when this is built.
-- `build-skills` writes each skill's built copies, one for each supported agent ([0112: Agent
-  texts](0112-agent-texts.md)), such as `templates/skills/handoff/built/claude-code/SKILL.md` and
-  `built/codex/SKILL.md`: its `SKILL.md` with passages, phrases, and agent texts filled in, and PC
-  placeholders left as written. The template and its built copies are committed. A test fails when a
-  built copy differs from what the task would write, and its message names both causes: a template
-  edited without running the task, or a built copy edited by hand.
+- `build-skills` writes each skill's built copy, such as `templates/skills/handoff/built/SKILL.md`:
+  its `SKILL.md` with passages and phrases filled in, and PC placeholders left as written. One copy
+  serves every agent ([0112: Text that differs between
+  agents](0112-text-that-differs-between-agents.md)). The template and its built copy are
+  committed. A test fails when a built copy differs from what the task would write, and its message
+  names both causes: a template edited without running the task, or a built copy edited by hand.
 - `build-skills` replaces a built copy only when its current text is the committed one (git's
   `HEAD`) or exactly what the task last wrote there, which it records for each checkout in git's
   own folder (`git rev-parse --git-path build-skills.json`). Otherwise it changes nothing, names
-  the file, and says to move the change into the template, a passage, `phrases.toml`, or
-  `agent-texts.toml`, or to run it again with `--force` to discard it, such as after a merge
-  conflict or `git stash pop`.
-- Setup makes each skills folder's generated copy, `internal/.generated/skills/<label>/<name>/`,
-  from the skill's template folder and the built copy of the agent that reads that folder on this
-  PC, or one merged copy where several do ([0112: Agent texts](0112-agent-texts.md)), without
-  `phrases.toml`, `agent-texts.toml`, or the `built/` folder. It fills in the PC placeholders and
-  takes the copy's stamp from the result, so a changed passage brings `RELOAD` in every skill that
-  uses it.
+  the file, and says to move the change into the template, a passage, or `phrases.toml`, or to run
+  it again with `--force` to discard it, such as after a merge conflict or `git stash pop`.
+- Setup makes each skill's generated copy, `internal/.generated/skills/<name>/`, from the skill's
+  template folder, with the built copy as its `SKILL.md`, and without `phrases.toml` or the
+  `built/` folder. It fills in the PC placeholders and takes the skill's stamp from the result, so
+  a changed passage brings `RELOAD` in every skill that uses it.
 - What the skills share lives with them: the shared scripts move from
   `templates/shared-skill-scripts/` to `templates/skills/_shared/scripts/`, and their generated
   copies to `internal/.generated/skills/_shared/scripts/`. The passage text is used only by the
@@ -53,14 +49,14 @@ few phrases, is written once, and a development task fills it into each skill be
 - Tests check that every placeholder fills, that every passage and phrase is used, that each
   skill has the passages its kind needs, such as the start-up lines in a skill that runs
   `prepare.py`, and that each built copy is current. Tests that read a skill's text read its
-  built copies.
+  built copy.
 - The built copies are the review copies: a commit's diff shows what it does to every skill, and
   the pages under `docs/skills/` link to them as the steps agents follow.
 - It covers dev-home-toolkit's own skills only: not the operating rules, dev-home's `AGENTS.md`,
   or any other template.
 
 Decided by the developer on 2026-10-10, changed on 2026-11-12, 2026-11-30, 2026-12-01,
-2026-12-02, 2026-12-03, and 2026-12-17.
+2026-12-02, 2026-12-03, 2026-12-17, and 2026-12-24.
 
 **Why:**
 
@@ -69,9 +65,9 @@ Decided by the developer on 2026-10-10, changed on 2026-11-12, 2026-11-30, 2026-
   and `knowledge` only in four phrases. A change is one edit however many skills use it, and more
   skills are coming.
 - Filled in at build time (the developer, 2026-12-01): each kind of difference is filled in where
-  it's known, the differences between skills and between agents in the repo, and those between
-  PCs on each PC. Nothing new runs on end users' PCs, and a mistake in a passage or phrase fails a
-  test on the developer's PC before it ships. The built copies are what setup ships to end users.
+  it's known, the differences between skills in the repo, and those between PCs on each PC. Nothing
+  new runs on end users' PCs, and a mistake in a passage or phrase fails a test on the developer's
+  PC before it ships. The built copies are what setup ships to end users.
 - Committed review copies (the developer, 2026-11-30 and 2026-12-01): once a skill holds a
   passage placeholder, its template no longer shows what agents read, and on a PC where work
   happens in a separate worktree, setup fills in only the live folder. Committing the built copies
@@ -93,16 +89,15 @@ Decided by the developer on 2026-10-10, changed on 2026-11-12, 2026-11-30, 2026-
   overwrite. Its record sits in git's own folder for each checkout, so nothing appears in the
   working tree.
 - The layout (the developer, 2026-12-01 and 2026-12-02): one folder per skill holds its source, its
-  phrases, and its built copies, so adding, renaming, or removing a skill carries everything along,
+  phrases, and its built copy, so adding, renaming, or removing a skill carries everything along,
   and `SKILL.md` keeps its name at every stage. Everything the skills share sits with them under
   `templates/skills/`, kind first; an underscore marks it as not a skill, as dev-home's
   `rules/_all-agents/` does. Before 1.0.0 is the cheapest time to move.
 - Cut by rule, the test can check that a skill has what its kind needs, and a new skill gets each
   rule from one placeholder.
 - A default wording: when a new skill differs where every other agrees, it gives its own phrase,
-  instead of every skill gaining one. Agent texts' `default` is the same idea, under the same word
-  (the developer, 2026-12-03), which the project's formats already use, as in a preference's
-  `default` in `dev-home-skill.json`.
+  instead of every skill gaining one. "Default" is the word the project's formats already use (the
+  developer, 2026-12-03), as in a preference's `default` in `dev-home-skill.json`.
 - Tried on 2026-11-12, and again on 2026-12-01 with today's skills, in a prototype outside the
   repo: the ten passages filled back into the three skills gave each word for word what it says
   today, apart from two approved rewordings, with every list and pre-approved command intact.
@@ -128,25 +123,21 @@ Decided by the developer on 2026-10-10, changed on 2026-11-12, 2026-11-30, 2026-
   dev-home's `AGENTS.md` covers the same git ground for a different reader, and says more.
 - The names (the developer, 2026-11-30): each placeholder names what it fills in. Lowercase
   `{{kind:name}}` keeps each placeholder in one case, with the name matching its file or TOML key,
-  while PC placeholders are uppercase because their values come from the PC. A command placeholder
-  holds the command itself, filled from the table of agents (the developer, 2026-12-17).
-- Designed with agent texts as two kinds with the same rules (the developer, 2026-11-30): phrases
-  cover only dev-home-toolkit's own skills, while agent texts become a format end users write once
-  the opt-in is built.
+  while PC placeholders are uppercase because their values come from the PC.
 
 **Costs:**
 
 - A template shows a placeholder where a passage goes, so reading a whole skill means reading a
   built copy.
-- Every edit to a skill means running the task, and each skill's text is kept three times in the
-  repo, its template and a built copy per agent (the three skills were 10,910 words on
-  2026-12-01). A merge conflict in a template comes with one in its built copies, settled by running
+- Every edit to a skill means running the task, and each skill's text is kept twice in the
+  repo, its template and its built copy (the three skills were 10,910 words on 2026-12-01). A merge
+  conflict in a template comes with one in its built copy, settled by running
   the task again with `--force`.
 - A change to a passage changes every skill that uses it at once, so its review reads each built
   copy.
 - The checks read the working tree, not the commit, so a commit that leaves out a rebuilt copy
   passes them and ships the old text. `docs/development/skills.md` will say that a commit changing a
-  skill's text includes its built copies, and the release step should run the four checks on a
+  skill's text includes its built copy, and the release step should run the four checks on a
   clean checkout of the commit it releases.
 - Phrases hold both kinds of quotation marks, so they need TOML's quoting. A passage line that
   holds a long phrase is kept short, so no filled-in line passes 100 characters.
@@ -170,10 +161,9 @@ Decided by the developer on 2026-10-10, changed on 2026-11-12, 2026-11-30, 2026-
 - Keeping `templates/shared-skill-scripts/` and adding `templates/shared-skill-text/` beside it,
   as decision 0011 set: three skill folders at the top of `templates/`, and more as skills come.
 - Passages cut where identical text happens to sit; sharing only identical text; shared passages
-  as agent texts in TOML; moving text every skill needs into the operating rules; a pointer to a
+  in TOML; moving text every skill needs into the operating rules; a pointer to a
   shared file (an agent may act before reading it); building each skill from a list of fragments;
-  passages in the operating rules or dev-home's `AGENTS.md` too; one merged kind of named text for
-  phrases and agent texts.
+  passages in the operating rules or dev-home's `AGENTS.md` too.
 - Other placeholder names: `{{shared:<name>}}`, `{{skill:<name>}}`, `{{include:<name>}}`,
   `usual-wordings.toml`, all uppercase, and one pattern for every placeholder.
 - A pytest flag, `--update-built`, as snapshot tools such as Jest (`-u`) and syrupy do: it keeps

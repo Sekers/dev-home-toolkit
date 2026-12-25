@@ -134,5 +134,5 @@ file and link to the new one.
 - [0109: Preferences with options](0109-preferences-with-options.md)
 - [0110: Generating end users' skills](0110-generating-end-users-skills.md)
 - [0111: setup.py --uninstall](0111-setup-py-uninstall.md)
-- [0112: Agent texts](0112-agent-texts.md)
+- [0112: Text that differs between agents](0112-text-that-differs-between-agents.md)
 - [0113: Wording a skill's state](0113-wording-a-skills-state.md)

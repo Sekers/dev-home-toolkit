@@ -79,6 +79,10 @@ as "both tools" for Claude Code and Codex.
   _Avoid_: Codex folder.
 - **Skills folder**: a folder an agent loads skills from, such as a Claude Code folder's
   `skills/`, or `~/.agents/skills`, which every Codex home reads.
+- **Skill command**: what a person types to run a skill, such as `/handoff next`, or `$handoff next`
+  in Codex.\
+  _Avoid_: slash command (only some **agents**' form), command (alone, where a shell command could
+  be meant).
 - **Single-PC mode** and **multi-PC mode**: dev-home's two modes, which `multiMachine` in
   `dev-home.json` sets: `false` while dev-home is in active use in one copy, and `true` while it's
   in several, such as on two PCs, or on a PC and in a cloud session. A **copy** is a clone of
@@ -112,28 +116,15 @@ as "both tools" for Claude Code and Codex.
 - **Phrase**: the words in a **passage** that differ from skill to skill, marked by a
   `{{phrase:<name>}}` placeholder (not built yet).\
   _Avoid_: variable, slot, key, value.
-- **Agent text**: words in a skill that differ from one **agent** to another, such as an
-  instruction only one agent needs (not built yet). An **agent placeholder**, `{{agent:<name>}}`,
-  marks where one goes; `<name>` names the agent text, never an agent.\
-  _Avoid_: variant, snippet, item, slot, key, value.
-- **Default wording**: the wording a **phrase** or **agent text** takes for any skill or **agent**
-  that isn't given one of its own (not built yet).\
+- **Default wording**: the wording a **phrase** takes in any skill that isn't given one of its own
+  (not built yet).\
   _Avoid_: usual wording, fallback (compatibility code's word), base wording.
-- **Command placeholder**: a `{{command:<command>}}` placeholder in a skill, such as
-  `{{command:handoff next}}`, which `build-skills` fills with that command in each **agent**'s
-  form, such as `/handoff next` or `$handoff next` (not built yet).\
-  _Avoid_: command variable, slash command (only some agents' form).
-- **Built copy**: a skill's text for one **agent**, with its **passages**, **agent texts**,
-  **phrases**, and **command placeholders** filled in but not its **PC placeholders**, as committed
-  in the repo (not built yet).\
+- **Built copy**: a skill's text with its **passages** and **phrases** filled in but not its **PC
+  placeholders**, as committed in the repo (not built yet).\
   _Avoid_: compiled copy, rendered copy, output, snapshot.
 - **Generated copy**: a file or folder that setup writes to `internal/.generated/` on each PC, made
-  from what's in `templates/`, such as a skill's copy for one **skills folder** (for now, every
-  skills folder links to the same copy).\
+  from what's in `templates/`, such as a skill's copy, which every **skills folder** links to.\
   _Avoid_: live copy, installed copy.
-- **Merged copy**: a skill's **generated copy** for a **skills folder** that several of the PC's
-  **agents** read, with what differs between those agents labeled by agent (not built yet).\
-  _Avoid_: shared copy ("shared" means used by several skills, as in `_shared`), combined copy.
 
 ## Answers and fields
 

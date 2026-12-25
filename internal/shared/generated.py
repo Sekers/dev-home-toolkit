@@ -1,14 +1,15 @@
-"""Filling in templates: the placeholders, each skill's stamp, and the commands each skill
-pre-approves. No generated file carries a note saying not to edit it (decision 0064, "Each agent's
-rules file")."""
+"""Filling in templates: the placeholders, how each agent writes a skill command, each skill's
+stamp, and the commands each skill pre-approves. No generated file carries a note saying not to
+edit it (decision 0064, "Each agent's rules file")."""
 
 import hashlib
 import os
 import re
-from collections.abc import Iterator, Mapping
+from collections.abc import Iterable, Iterator, Mapping
 from dataclasses import dataclass
 from pathlib import Path
 
+from .agents import Agent
 from .links import is_link
 from .settings import frontmatter_value
 
@@ -16,6 +17,8 @@ from .settings import frontmatter_value
 TEXT_EXTENSIONS = {".md", ".txt", ".json", ".toml", ".yml", ".yaml", ".ps1", ".py", ".sh"}
 
 PLACEHOLDER = re.compile(r"\{\{[A-Z_]+\}\}")
+# The same, with its name, and the blank line after one that ends a paragraph.
+FILLED_IN = re.compile(r"\{\{([A-Z_]+)\}\}(\n\n)?")
 # A command in a skill's allowed-tools, for either of Claude Code's shell tools, and one that's
 # approved with any arguments: plain words, then the only wildcard.
 APPROVAL = re.compile(r"\b(?:Bash|PowerShell)\(([^()]*)\)")
@@ -36,9 +39,35 @@ def read_text(path: Path) -> str:
 
 
 def fill(text: str, values: Mapping[str, str]) -> str:
-    for key, value in values.items():
-        text = text.replace("{{" + key + "}}", value)
-    return text
+    """text with each placeholder in values filled in, in one pass, since setup fills in every
+    template on every run. A placeholder that's a paragraph of its own, and that has nothing to
+    say on this PC, takes the blank line after it along."""
+
+    def value(match: re.Match[str]) -> str:
+        filled = values.get(match.group(1))
+        if filled is None:
+            return match.group(0)
+        return filled + (match.group(2) or "") if filled else ""
+
+    return FILLED_IN.sub(value, text)
+
+
+def command_forms(agents: Iterable[Agent]) -> str:
+    """The paragraph that fills in COMMAND_FORMS, in each skill that names a skill command: how
+    to write one in each of these agents that doesn't take the / the skills are written with. ""
+    when they all do, so no one pays for words they can't use (decision 0112)."""
+    others = [agent for agent in agents if agent.command != "/"]
+    if not others:
+        return ""
+    forms = [
+        f"In {agent.name}, skill commands start with `{agent.command}`: `/handoff next` is "
+        f"`{agent.command}handoff next`."
+        for agent in others
+    ]
+    return (
+        f"{' '.join(forms)} Tell the user that form, even where the words to say, or a line you "
+        "pass on, have `/`. In files, keep `/`."
+    )
 
 
 def render(path: Path, values: Mapping[str, str]) -> Rendered:

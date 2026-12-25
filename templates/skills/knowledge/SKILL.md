@@ -1,6 +1,6 @@
 ---
 name: knowledge
-description: Private general knowledge base for coding and AI work (languages, programs, extensions, libraries, platforms, and AI agents such as Claude Code and Codex), kept in the private dev-home repo. Check it before researching or testing a general question about these, or asking the user to test one, even partway through other work. Also use when the user runs /knowledge, asks to look something up in or add something to the knowledge base, or when a hard-won general finding comes up during work.
+description: Private general knowledge base for coding and AI work (languages, programs, extensions, libraries, platforms, and AI agents such as Claude Code and Codex), kept in the private dev-home repo. Check it before researching or testing a general question about these, or asking the user to test one, even partway through other work. Also use when the user runs /knowledge or $knowledge, asks to look something up in or add something to the knowledge base, or when a hard-won general finding comes up during work.
 allowed-tools: "Bash({{PYTHON}} -I {{SHARED_SKILL_SCRIPTS_DIR}}/prepare.py) Bash({{PYTHON}} -I {{SHARED_SKILL_SCRIPTS_DIR}}/prepare.py *) PowerShell({{PYTHON}} -I {{SHARED_SKILL_SCRIPTS_DIR}}/prepare.py) PowerShell({{PYTHON}} -I {{SHARED_SKILL_SCRIPTS_DIR}}/prepare.py *) Bash({{PYTHON}} -I {{TOOLKIT_DIR}}/sync.py) Bash({{PYTHON}} -I {{TOOLKIT_DIR}}/sync.py *) PowerShell({{PYTHON}} -I {{TOOLKIT_DIR}}/sync.py) PowerShell({{PYTHON}} -I {{TOOLKIT_DIR}}/sync.py *)"
 ---
 
@@ -18,6 +18,8 @@ Sessions in other projects, and Codex, use dev-home at the same time, so a file 
 didn't change may be someone's work in progress. Except for read-only commands, run git in dev-home
 only through `{{TOOLKIT_DIR}}/sync.py`, which commits only the files you name and runs one sync at a
 time. Never stage, commit, stash, or discard a file yourself.
+
+{{COMMAND_FORMS}}
 
 ## Sync with GitHub (plain /knowledge, and before adding)
 

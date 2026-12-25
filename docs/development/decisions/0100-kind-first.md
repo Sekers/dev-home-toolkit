@@ -1,13 +1,12 @@
 # 0100: Kind first
 
-**Built:** yes, except: `internal/.last-written/`, and, in the table of agents, each agent's
-command form and which of its skills folders wins, which come with
-[0112: Agent texts](0112-agent-texts.md).
+**Built:** yes, except: `internal/.last-written/`.
 
 **Decision:** the repo is organized kind first: each kind of thing has its folder, and inside a
-kind, a folder for each agent or skills folder appears only where that kind differs between
-them. Decided by the developer on 2026-12-01, 2026-12-02, and 2026-12-03, and changed on
-2026-12-17 (only `last-written/` leaves `internal/.generated/`).
+kind, a folder for each agent or skills folder appears only where that kind differs between them.
+Decided by the developer on 2026-12-01, 2026-12-02, and 2026-12-03, and changed on 2026-12-17 (only
+`last-written/` leaves `internal/.generated/`) and 2026-12-24 (the table of agents doesn't say
+which skills folder wins, since each skill has one text).
 
 - The root holds what must be there, the scripts end users run by hand, and `development/`,
   everything only developers use and run ([0016: The root](0016-the-root.md)).
@@ -29,16 +28,16 @@ them. Decided by the developer on 2026-12-01, 2026-12-02, and 2026-12-03, and ch
   deleting `internal/.generated/` loses nothing for good, and its README says so. Git ignores
   `internal/.last-written/`, and the tests' sandbox copy leaves it out by name, as both do
   `internal/.generated/`.
-- Each agent's facts and code live in `internal/shared/agents/`: one table, with each agent's
-  name, command form, the skills folders it reads and which one wins, its own folders, and its
-  settings keys, which setup and the skill scripts read (the scripts through setup's record); and
-  one module per agent, such as `claude_code.py` (its settings, recommended settings, and rules
-  file) and `codex.py` (its `config.toml`, command rules, and `AGENTS.md`). Setup works through
-  every agent in the table the same way, following
-  [0073: Agents added later](0073-agents-added-later.md), and calls the agent's own module where
-  agents differ. The `Agent` class and `AGENTS` move there from `internal/shared/settings.py`, and
-  the code in `setup.py` and `configure.py` written for each agent by name, such as
-  `AgentFolders`'s `claude_dirs` and `codex_homes`, goes through the table.
+- Each agent's facts and code live in `internal/shared/agents/`: one table, with each agent's name,
+  how it writes a skill command ([0112: Text that differs between
+  agents](0112-text-that-differs-between-agents.md)), the skills folder it reads, its own folders,
+  and its settings keys, which setup reads; and one module per agent, such as `claude_code.py` (its
+  settings, recommended settings, and rules file) and `codex.py` (its `config.toml`, command rules,
+  and `AGENTS.md`). Setup works through every agent in the table the same way, following [0073:
+  Agents added later](0073-agents-added-later.md), and calls the agent's own module where agents
+  differ. The `Agent` class and `AGENTS` move there from `internal/shared/settings.py`, and the
+  code in `setup.py` and `configure.py` written for each agent by name, such as `AgentFolders`'s
+  `claude_dirs` and `codex_homes`, goes through the table.
 - dev-home's host code lives in `internal/shared/hosts/`: a table of hosts, each with its name and
   the program it needs, and `github.py`, GitHub's own code: the sign-in check, cloning, and
   creating a private repo through `gh`. Setup's offer to clone or create a dev-home calls it, and

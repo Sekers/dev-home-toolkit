@@ -353,6 +353,24 @@ def test_each_skill_pre_approves_each_script_it_runs_by_name_for_both_tools(skil
     assert sorted(python) == sorted(expected)
 
 
+@pytest.mark.parametrize("skill", skills(), ids=lambda p: p.name)
+def test_a_skill_that_names_a_skill_command_says_how_each_agent_writes_one(skill: Path) -> None:
+    # Once, as a paragraph of its own, which setup leaves out where every agent set up takes the
+    # / the skills are written with. No other form is written anywhere but in the description,
+    # which names every form (decision 0112).
+    names = "|".join(re.escape(s.name) for s in skills())
+    texts = {f.name: f.read_text(encoding="utf-8") for f in sorted(skill.rglob("*.md"))}
+    texts["SKILL.md"] = re.sub(r"\A---\n.*?\n---\n", "", texts["SKILL.md"], flags=re.DOTALL)
+    everything = "\n".join(texts.values())
+    named = re.search(rf"(?<![\w./}}~-])/(?:{names})\b", everything)
+    paragraphs = texts["SKILL.md"].count("\n\n{{COMMAND_FORMS}}\n\n")
+    assert paragraphs == (1 if named else 0), named
+    assert everything.count("{{COMMAND_FORMS}}") == paragraphs
+    assert not re.search(rf"[$@](?:{names})\b", everything)
+    description = frontmatter(skill)["description"]
+    assert not named or f"/{skill.name} or ${skill.name}" in description
+
+
 def test_finds_the_skills_that_sync() -> None:
     # So the tests that check only those can't pass by finding none.
     assert {"dev-home", "handoff", "knowledge"} <= {s.name for s in skills_that_sync()}

@@ -25,8 +25,8 @@ AGENTS.md points here; its rules apply too.
 
 ## Templates, generated files, and names
 
-- Every file under `templates/` is a template: setup replaces these placeholders with
-  forward-slash absolute paths.
+- Every file under `templates/` is a template: setup replaces these placeholders, the paths among
+  them with forward-slash absolute ones.
   - `{{TOOLKIT_DIR}}`: this repo's folder on that PC.
   - `{{CONTENT_DIR}}`: that person's dev-home folder.
   - `{{SKILL_DIR}}`: the skill's own folder under `internal/.generated/skills/` (skills only).
@@ -37,6 +37,8 @@ AGENTS.md points here; its rules apply too.
     path is short, has no spaces, and is the same on every PC.
   - `{{SKILL_STAMP}}`: the skill's stamp, `s` and a fingerprint of its `SKILL.md` and its other
     Markdown files (skills only). See "Skills" below.
+  - `{{COMMAND_FORMS}}`: how to write a skill command in each agent set up on that PC that doesn't
+    take `/` (skills only). See "Skills" below.
 - `templates/skills/` and `templates/shared-skill-scripts/` are filled in on every setup run and
   written to `internal/.generated/`, at the same paths. The skills there are what gets linked into
   the agents, and the skills run the shared scripts from there. `templates/operating-rules/` is
@@ -130,6 +132,17 @@ AGENTS.md points here; its rules apply too.
   matches exactly (a test checks the generated skills).
 - Each skill stands on its own. Mention another skill only where that's part of how this one
   works.
+- Write one text for every agent
+  ([0112: Text that differs between agents](decisions/0112-text-that-differs-between-agents.md)).
+  For what differs, use the first of these that fits:
+  - Say what an agent can do, not which agent it is, such as "where your agent product allows it".
+  - Write each skill command with `/`, as in `/handoff next`, everywhere but in the description,
+    which names every supported agent's form. A skill that names one holds `{{COMMAND_FORMS}}`
+    once, as a paragraph of its own (a test checks). The paragraph's wording was picked by tests,
+    so test a new one before changing it.
+  - Label a short difference where it applies, such as "In Codex, request escalation for it."
+  - Put longer steps that only one agent needs in a Markdown file of their own in the skill's
+    folder, and have the step that needs them tell that agent to read it.
 - A skill's rules for when it may change, commit, and push live in that skill, not in the
   operating rules or an end user's own rules.
 - Some skills have similar rules. When you change a rule in one skill, check whether another skill

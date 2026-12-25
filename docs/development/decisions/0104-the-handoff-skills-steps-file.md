@@ -64,8 +64,8 @@ normal.
   changed. "Read all of" says so for 2 words (untested).
 - **Built before the restructure's three moves.** The moves leave the handoff skill's text alone,
   and the planned derivation of Codex's command rules reads `allowed-tools`, which stays in
-  `SKILL.md`. None of the shared passages sit in the moved sections, and agent texts can sit in
-  another file of the skill. Its savings then apply in the sessions that make the moves.
+  `SKILL.md`. None of the shared passages sit in the moved sections. Its savings then apply in the
+  sessions that make the moves.
 
 **Costs:** the update, audit, and issue steps depend on one file read. In the logs, updates read
 `further-files.md` in 20 of 24 commands; of the other 4, 2 stopped after 3 or 4 steps, and 2 likely
@@ -100,8 +100,7 @@ files reaches a session partway through, such as the handoff template or the kno
 - The script printing the instructions in its output: whether agents act on instructions found
   only in a script's output is untested.
 - Building it after the restructure's moves, or after shared skill text: the savings would wait,
-  and the later builds would fill passages and agent texts into today's layout for this one to
-  rework.
+  and that build would fill passages into today's layout for this one to rework.
 
 **Look again if:** agents skip the file, reuse a read after a `RELOAD`, or read only part of it
 again, in tests or real updates; `RELOAD` lines come often, such as with frequent releases;

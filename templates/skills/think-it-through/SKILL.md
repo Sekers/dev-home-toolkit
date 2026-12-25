@@ -11,8 +11,10 @@ Think a decision through before recommending anything: how to fix a problem, whi
 choose, or which way to go. The user runs this when they want a decision done properly, or
 tested by agents that don't share this conversation's blind spots.
 
-The command is `/think-it-through` (`$think-it-through` in Codex). When the first word after it
-is `fresh`, fresh agents do the testing; any other text names what to think through:
+{{COMMAND_FORMS}}
+
+The command is `/think-it-through`. When the first word after it is `fresh`, fresh agents do the
+testing; any other text names what to think through:
 
 | Command | What it does |
 | --- | --- |

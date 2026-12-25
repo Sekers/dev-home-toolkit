@@ -22,8 +22,9 @@ time. Never stage, commit, stash, or discard a file yourself.
 
 ## Commands
 
-The first word after `/dev-home` (`$dev-home` in Codex) picks the command: `sync`, `configure`,
-or `skills`.
+{{COMMAND_FORMS}}
+
+The first word after `/dev-home` picks the command: `sync`, `configure`, or `skills`.
 
 | Command | What it does |
 | --- | --- |
@@ -133,7 +134,7 @@ backup of this PC's settings, and commits and pushes the shared one.
    line may end with the skill's compatibility text. If it prints anything else, show it and
    stop; when it says this skill has changed since you loaded it, the user runs the command again
    to load the new steps.
-2. Show the skills in a table: the command that runs each (`/<name>`, or `$<name>` in Codex),
+2. Show the skills in a table: the command that runs each (`/<name>`),
    whose it is, its state in full, and what it's for: its summary word for word, or else one
    short sentence from its description. Below the table, give each compatibility text. When a
    program is missing, add that one installed since the agent started is found only once the

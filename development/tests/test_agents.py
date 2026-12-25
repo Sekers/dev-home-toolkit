@@ -28,6 +28,7 @@ MADE_UP = Agent(
     "MADE_UP_HOME",
     ".agents/skills",
     shared=True,
+    command="@",
 )
 AGENTS = (CLAUDE_CODE, CODEX, MADE_UP)
 """
@@ -123,6 +124,12 @@ def folders_allowed(box: Sandbox) -> list[str]:
     return found
 
 
+def command_forms(box: Sandbox) -> str:
+    """What the handoff skill says first under Commands, before its first word on the command."""
+    text = (box.generated / "skills" / "handoff" / "SKILL.md").read_text(encoding="utf-8")
+    return text.split("\n## Commands\n\n")[1].split("The first word after `/handoff`")[0]
+
+
 def commands_allowed(box: Sandbox) -> list[str]:
     text = (box.profile / ".made-up" / "allowed.txt").read_text(encoding="utf-8")
     return text.splitlines()
@@ -136,6 +143,12 @@ def test_setup_asks_about_an_added_agent_before_touching_its_folders(box: Sandbo
         r"folder .*\.made-up as it is\. "
     ), str(result)
     assert list((box.profile / ".made-up").iterdir()) == []
+    # Nor do the skills say how an agent that isn't set up writes a skill command (decision 0112).
+    assert command_forms(box) == (
+        "In Codex, skill commands start with `$`: `/handoff next` is `$handoff next`. Tell the "
+        "user that form, even where the words to say, or a line you pass on, have `/`. In files, "
+        "keep `/`.\n\n"
+    )
 
 
 def test_a_yes_sets_an_added_agent_up_as_it_does_the_others(box: Sandbox) -> None:
@@ -155,6 +168,10 @@ def test_a_yes_sets_an_added_agent_up_as_it_does_the_others(box: Sandbox) -> Non
     assert len(commands) == rules.count("prefix_rule("), rules
     wrote = r"^WROTE\s+Made-up's allowed\.txt in \.made-up: .*allowed\.txt\.$"
     assert result.has_line(wrote), str(result)
+    assert command_forms(box).startswith(
+        "In Codex, skill commands start with `$`: `/handoff next` is `$handoff next`. In Made-up, "
+        "skill commands start with `@`: `/handoff next` is `@handoff next`. Tell the user that "
+    )
     # The end user gets a place for that agent's own rules, and its row among the settings.
     assert (box.content / "rules" / "made-up" / "mine" / "my-rules.md").is_file(), str(result)
     listing = run_python(box, "setup.py", "--configure")
@@ -182,6 +199,8 @@ def test_a_no_to_every_agent_that_reads_a_skills_folder_removes_its_links(box: S
     assert not (box.profile / ".made-up" / "MADE-UP.md").exists(), str(result)
     assert not (box.profile / ".made-up" / "allowed.txt").exists(), str(result)
     assert folders_allowed(box) == [], str(result)
+    # Every agent left takes the / the skills are written with, so they say nothing on it.
+    assert command_forms(box) == ""
     # Claude Code, which reads its own skills folder, keeps everything.
     assert link_target(box.profile / ".claude" / "skills" / "handoff") is not None, str(result)
 

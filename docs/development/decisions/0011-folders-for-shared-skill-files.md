@@ -8,8 +8,8 @@ in `templates/shared-skill-scripts/`.
 several skills share lives beside those folders, in `templates/skills/_shared/`, in a folder for
 its kind: `scripts/` for scripts, which setup fills in and installs, and `text/` for the text that
 a development task fills into each skill
-([0012: Shared skill text](0012-shared-skill-text.md) and
-[0112: Agent texts](0112-agent-texts.md)). Changed by the developer on 2026-12-01 and 2026-12-02.
+([0012: Shared skill text](0012-shared-skill-text.md)). Changed by the developer on 2026-12-01 and
+2026-12-02.
 
 **Why:**
 

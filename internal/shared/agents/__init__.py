@@ -91,7 +91,10 @@ class Agent:
     for a shared agent. shared says every folder reads the same skills, as every Codex home reads
     ~/.agents/skills, so every folder's entry holds the same answer: the main folder's (see
     folder_rank). Only setup's code knows this, so once an agent reads skills per folder, nothing
-    saved changes."""
+    saved changes.
+
+    command is what a person types before a skill's name to run it, such as the / of /handoff (see
+    generated.command_forms)."""
 
     id: str
     name: str
@@ -103,6 +106,7 @@ class Agent:
     skills: str
     marks: tuple[str, ...] = ()
     shared: bool = False
+    command: str = "/"
 
     @property
     def group(self) -> str:
@@ -137,6 +141,7 @@ CODEX = Agent(
     ".agents/skills",
     ("config.toml", "auth.json"),
     shared=True,
+    command="$",
 )
 # Other agents read ~/.agents/skills too, such as GitHub Copilot, Gemini CLI, and Cursor (their
 # docs, read 2026-10-16). Setup links the skills into such a folder while any agent here that reads

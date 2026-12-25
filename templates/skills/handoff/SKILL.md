@@ -24,10 +24,11 @@ time. Never stage, commit, stash, or discard a file yourself.
 
 ## Commands
 
-The first word after `/handoff` (`$handoff` in Codex) picks the command: `update`, `next`,
-`issue`, or `audit`. Any other text is a question or request about the handoff. When the user
-asks in plain words instead, "When to change, commit, and push" says whether to act as the
-matching command does or to draft first.
+{{COMMAND_FORMS}}
+
+The first word after `/handoff` picks the command: `update`, `next`, `issue`, or `audit`. Any other
+text is a question or request about the handoff. When the user asks in plain words instead, "When
+to change, commit, and push" says whether to act as the matching command does or to draft first.
 
 | Command | What it does |
 | --- | --- |
@@ -43,8 +44,8 @@ matching command does or to draft first.
 | `/handoff audit` | Does a full update and commits it. Then has a second agent, with no context from this session, read the handoff as a new session would, fixes what the handoff or the project's files settle, commits, and asks about the rest. |
 | `/handoff audit <model> <effort>` | The same, on that model or at that effort, or both, in either order. |
 
-The commands that change the handoff are `/handoff update`, `next`, `issue`, and `audit`
-(`$handoff` in Codex). `/handoff next steps?` could be a read or a change, so treat it as a read
+The commands that change the handoff are `/handoff update`, `next`, `issue`, and `audit`.
+`/handoff next steps?` could be a read or a change, so treat it as a read
 and ask.
 
 `update`, `audit`, and `issue` follow steps kept in `{{SKILL_DIR}}/update-audit-issue.md`, and

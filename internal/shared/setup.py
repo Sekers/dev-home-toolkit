@@ -3984,10 +3984,11 @@ class Setup:
         # each agent's rules file instead (step 5).
         skill_sources = skill_templates()
         generated_skills = GENERATED_ROOT / "skills"
+        forms = generated.command_forms(each.agent for each in agent_folders if each.set_up)
         commands: set[tuple[str, ...]] = set()
         for skill in skill_sources:
             destination = generated_skills / skill.name
-            skill_values = dict(values)
+            skill_values = {**values, "COMMAND_FORMS": forms}
             skill_values["SKILL_DIR"] = forward(destination)
             skill_file = skill / "SKILL.md"
             skill_text = generated.read_text(skill_file)
