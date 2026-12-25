@@ -4,22 +4,23 @@
 
 **Decision:** a handoff keeps a long item's details in a further file beside `HANDOFF.md`, so a
 session reads them only when its work needs them. The rules are in the handoff skill's
-`update-audit-issue.md`, which `update`, `audit`, and `issue` read; a plain `/handoff` doesn't
-([0104: The handoff skill's steps file](0104-the-handoff-skills-steps-file.md)). They hold for
-every handoff. Decided by the developer on 2026-10-30 (further files, from their idea of
-2026-10-16) and 2026-11-07 (what moves, the summary, the pointer, and the layout), and changed on
-2026-12-19 (the file the rules are in) and 2026-12-21 (steps an environment needs first).
+`update-issue.md`, which `update`, `audit`, and `issue` read; a plain `/handoff` doesn't ([0104:
+The handoff skill's steps file](0104-the-handoff-skills-steps-file.md)). They hold for every
+handoff. Decided by the developer on 2026-10-30 (further files, from their idea of 2026-10-16) and
+2026-11-07 (what moves, the summary, the pointer, and the layout), and changed on 2026-12-19 (the
+file the rules are in), 2026-12-21 (steps an environment needs first), and 2026-12-24 (who moves
+an item).
 
 - **What moves.** An item in any section but the State line, Next up, and Check results
-  ([0090](0090-what-the-state-line-holds.md)) moves once it passes about 100 words. It leaves a
-  summary of at most about 40 words: what it is, where it stands, and what's next. The summary
-  keeps the item's opening words (other items refer to it by them), its label, prefix, issue
-  link, and issue mark, and every rule a session must always follow, in the item's own words with
-  enough around it to make sense, on top of the 40. An item stays moved
-  until it's finished or filed as a GitHub issue. An environment's subsection moves the same way,
-  as a whole, but for its `Before work here:` bullets
-  ([0105](0105-what-a-pc-needs-before-work-there.md)): they stay under its heading, whole, after the
-  summary, and never go in the file.
+  ([0090](0090-what-the-state-line-holds.md)) moves once it passes about 100 words. An update
+  moves the ones it pushes past that, and an audit moves the rest ([0042](0042-handoff-audit.md)).
+  It leaves a summary of at most about 40 words: what it is, where it stands, and what's next. The
+  summary keeps the item's opening words (other items refer to it by them), its label, prefix,
+  issue link, and issue mark, and every rule a session must always follow, in the item's own words
+  with enough around it to make sense, on top of the 40. An item stays moved until it's finished
+  or filed as a GitHub issue. An environment's subsection moves the same way, as a whole, but for
+  its `Before work here:` bullets ([0105](0105-what-a-pc-needs-before-work-there.md)): they stay
+  under its heading, whole, after the summary, and never go in the file.
 - **The pointer.** The summary ends with `([details](<file>))`, before any "See also:" link or
   issue mark.
 - **The files.** Flat in the handoff's folder, never in a subfolder. An item's file is named from

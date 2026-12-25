@@ -41,6 +41,10 @@ the index lists a note that's neither committed nor among the paths, such as one
 is still adding, or lists a note twice. After it brings in commits from GitHub, it reports a note
 the index lists twice, which happens when two PCs change the same row.
 
+When the message starts with handoff:, as the handoff skill's do, and the paths include a handoff,
+it commits nothing while the change adds an item to To do or Bugs that doesn't say who it's from,
+or pushes an item past 100 words (see handoffs.py). A FIX line names each, for the agent to fix.
+
 Then it runs update's quiet check (internal/shared/update.py, the same as its --quiet), which
 checks dev-home-toolkit for new commits and makes every decision about them: it pulls them when
 updates.installAutomatically is on, as it is unless local-settings.json turns it off, and
@@ -100,6 +104,7 @@ from pathlib import Path
 from typing import IO
 
 from .git import GIT_MISSING, GitResult, last_fetch_age, run_git, with_pc_name
+from .handoffs import MOST_WORDS, Item, check
 from .hosts import dev_home_host
 from .output import commit_count, describe, first_line, listed_files, status_line
 from .paths import PATH_BUDGET, long_form, windows_length
@@ -145,6 +150,10 @@ QUIET_STATES = {"OK", "LEFT", "STALE", "LONG", "UPDATE"}
 FETCH_WHEN = ("always", "auto")
 # A row of the knowledge index (see KNOWLEDGE_INDEX) that links to a note.
 INDEX_ROW = re.compile(r"\|\s*\[[^\]]*\]\(([^)\s]+)\)")
+# A handoff's path in dev-home, and how the handoff skill's commit messages start. A file the end
+# user edited by hand is committed with another message, so it's never checked.
+HANDOFF_PATH = re.compile(r"handoffs/.+/HANDOFF\.md", re.IGNORECASE)
+HANDOFF_MESSAGE = "handoff:"
 
 
 def notes_in_index(text: str) -> list[str]:
@@ -289,7 +298,7 @@ class Sync:
         self.told_long: set[str] = set()
 
     def status(self, state: str, message: str) -> None:
-        if state == "PROBLEM":
+        if state in ("PROBLEM", "FIX"):
             self.problems += 1
         if state not in QUIET_STATES:
             self.reported = True
@@ -416,6 +425,50 @@ class Sync:
             return False
         return True
 
+    def handoffs_are_ready(self, paths: list[str]) -> bool:
+        """Whether what this change does to each handoff among paths can be committed (decision
+        0114). Otherwise a FIX line names what to fix, and this returns False. One git call for each
+        handoff, for its text in the last commit. A handoff that isn't there yet is compared with
+        the others among paths, since one that moves to a new path is given with its old one. When
+        git fails for any other reason, nothing is checked: the check never stops a commit it
+        can't judge."""
+        handoffs = [path for path in paths if HANDOFF_PATH.fullmatch(path)]
+        before: list[str] = []
+        for path in handoffs:
+            shown = self.git("show", f"HEAD:{path}")
+            if shown.code == 0:
+                before.append(shown.text)
+            elif not any("in 'HEAD'" in line for line in shown.err):
+                return True
+        unsourced: list[Item] = []
+        too_long: list[Item] = []
+        for path in handoffs:
+            try:
+                text = (self.root / path).read_text(encoding="utf-8-sig", errors="replace")
+            except FileNotFoundError:
+                continue
+            found = check(text, before)
+            unsourced += found.unsourced
+            too_long += found.too_long
+        if unsourced:
+            names = ", ".join(f'"{item.label}" ({item.section})' for item in unsourced)
+            self.status(
+                "FIX",
+                f"Nothing was committed. These new items don't say who they're from: {names}. End "
+                "each one's first sentence with (the user), (agent, agreed), or (agent), then "
+                "commit again.",
+            )
+        if too_long:
+            names = ", ".join(
+                f'"{item.label}" ({item.section}, {item.words} words)' for item in too_long
+            )
+            self.status(
+                "FIX",
+                f"Nothing was committed. These items are past {MOST_WORDS} words: {names}. Move "
+                "each one's details into a file of its own, then commit again.",
+            )
+        return not unsourced and not too_long
+
     def report_index_listed_twice(self) -> None:
         """After commits came in: dev-home's .gitattributes merges the knowledge index line by
         line, so when two PCs change the same row, both versions stay, with no conflict."""
@@ -434,6 +487,9 @@ class Sync:
         if any(os.path.normcase(path) == index for path in paths) and not self.index_is_ready(
             paths
         ):
+            self.stopped = True
+            return
+        if message.startswith(HANDOFF_MESSAGE) and not self.handoffs_are_ready(paths):
             self.stopped = True
             return
         message = with_pc_name(message)

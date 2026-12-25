@@ -33,6 +33,7 @@ reported them.
 | A bug review of `fcd4c2c` | 2026-10-28 | the session's model | 158,201 tokens, 44 tool calls, about 8 minutes | no bug in the new behavior; 3 smaller points, all fixed before the commit |
 | A bug review of `bc46971` | 2026-10-28 | the session's model | 148,567 tokens, 43 tool calls, about 4 minutes | no bug in the new behavior; 3 smaller points, all fixed before the commit |
 | `/handoff audit`'s second agent, on this repo's handoff and its 74 further files | 2026-12-20 | Opus 5.5, the session's effort | 298,551 tokens, 72 tool calls, about 11 minutes | 8 findings: 7 confirmed and fixed, and 1 that the file it cited disproved; and a list of records, most removed, with 6 left as uncertain |
+| `/handoff audit`'s second agent with the cleanup added to its task, on a copy of this repo's handoff and its 85 further files ([0042](../decisions/0042-handoff-audit.md)) | 2026-12-24 | Opus 5.6, the session's effort | 366,901 tokens, 50 tool calls, about 6 minutes | 10 findings, 5 of them checked and right; and a cleanup that would combine 42 items into 12, move 4, and drop 4 |
 
 ## Offered and not run, or not offered
 

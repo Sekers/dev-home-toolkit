@@ -27,6 +27,7 @@ STATES = (
     "CREATED",
     "SET",
     "CHANGE",
+    "FIX",
     "PROBLEM",
 )
 WARNING_STATES = {
@@ -40,6 +41,7 @@ WARNING_STATES = {
     "LONG",
     "CHANGE",
     "TEST",
+    "FIX",
 }
 
 GREEN = "\x1b[32m"

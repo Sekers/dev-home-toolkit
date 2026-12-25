@@ -4,6 +4,7 @@ points in the root, and the code they load from internal/shared/."""
 
 import ast
 import re
+import runpy
 import subprocess
 import sys
 from collections.abc import Callable
@@ -579,7 +580,7 @@ def test_an_update_writes_an_environments_steps_where_a_read_there_looks() -> No
     # what each limit on what an update writes, changes, and keeps is for.
     folder = SKILLS / "handoff"
     read = " ".join((folder / "SKILL.md").read_text(encoding="utf-8").split())
-    update = " ".join((folder / "update-audit-issue.md").read_text(encoding="utf-8").split())
+    update = " ".join((folder / "update-issue.md").read_text(encoding="utf-8").split())
     assert "its own bullet in that environment's subsection, starting `Before work here:`" in read
     assert (
         "Next, give each item starting `Before work here:` in the current environment's"
@@ -604,10 +605,12 @@ def test_an_update_and_an_audit_number_their_questions_by_one_rule() -> None:
     # Three steps ask a series of questions: an update's ending, and an audit's while its second
     # agent runs and after its report. Decision 0106 has each follow the one section that says how
     # to count, order, and number them, so none says it a second way.
-    text = (SKILLS / "handoff" / "update-audit-issue.md").read_text(encoding="utf-8")
+    folder = SKILLS / "handoff"
+    text = (folder / "update-issue.md").read_text(encoding="utf-8")
     title = "Asking the questions waiting"
     before, section = text.split(f"### {title}\n")
-    section, after = section.split("\n## Audit\n")
+    section = section.split("\n### Ending an update\n")[0]
+    after = (folder / "audit.md").read_text(encoding="utf-8")
     rule, update, audit = (" ".join(part.split()) for part in (section, before, after))
     assert f'Then ask the questions waiting, as "{title}" below says:' in update
     assert (
@@ -642,9 +645,9 @@ def test_the_dev_home_skill_changes_settings_only_through_setup() -> None:
 
 def test_the_handoff_skill_checks_issue_links_with_its_script_alone() -> None:
     # One gh request for every link, in place of a gh issue view for each. The update steps that
-    # run it are in update-audit-issue.md.
+    # run it are in update-issue.md.
     folder = SKILLS / "handoff"
-    steps = (folder / "update-audit-issue.md").read_text(encoding="utf-8")
+    steps = (folder / "update-issue.md").read_text(encoding="utf-8")
     assert "`{{PYTHON}} -I {{SKILL_DIR}}/issue_status.py`" in steps
     assert all("gh issue view" not in f.read_text(encoding="utf-8") for f in folder.glob("*.md"))
 
@@ -667,9 +670,29 @@ def test_the_handoff_skill_adds_only_topics_facts_has_and_points_to_its_steps_fi
     )
     assert added.group(1).split() == ["local-work"]
     assert set(added.group(1).split()) <= set(topics)
-    assert "also read all of `{{SKILL_DIR}}/update-audit-issue.md` in the same turn" in words
+    assert "also read all of `{{SKILL_DIR}}/update-issue.md` in the same turn" in words
+    assert "and for `audit`, all of `{{SKILL_DIR}}/audit.md` too" in words
     assert "no `RELOAD` line has come since that read" in words
-    assert (folder / "update-audit-issue.md").is_file()
+    assert (folder / "update-issue.md").is_file() and (folder / "audit.md").is_file()
+
+
+def test_the_handoff_skills_words_match_what_a_save_and_the_items_topic_read() -> None:
+    # The skill says how an item names who it's from, and at what length its details move. The save
+    # check and the audit's list read both (decision 0114).
+    handoffs = runpy.run_path(str(SHARED / "handoffs.py"))
+    folder = SKILLS / "handoff"
+    words = " ".join((folder / "SKILL.md").read_text(encoding="utf-8").split())
+    steps = " ".join((folder / "update-issue.md").read_text(encoding="utf-8").split())
+    audit = " ".join((folder / "audit.md").read_text(encoding="utf-8").split())
+    for source in ("(the user)", "(agent, agreed)", "(agent)"):
+        assert f"- `{source}`: " in words
+        assert handoffs["SOURCE"].search(source), source
+    assert "- `FIX`: nothing was committed." in words
+    assert f"passes about {handoffs['MOST_WORDS']} words, move its details" in steps
+    assert "facts.py --skill handoff --stamp {{SKILL_STAMP}} items`" in audit
+    # The list ends an update, never as a question, and the line on a new session comes twice.
+    assert "The ideas aren't a question: don't count them or wait for an answer" in steps
+    assert steps.count("**Ready for a new session:**") == 3
 
 
 @pytest.mark.parametrize("script", python_files(), ids=repo_path)

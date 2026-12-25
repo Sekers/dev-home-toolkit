@@ -883,6 +883,106 @@ def test_a_commit_of_the_knowledge_index_refuses_a_note_listed_twice(box: Sandbo
     assert not result.has_line(r"^COMMITTED\s"), str(result)
 
 
+NOTES = "handoffs/github/you/notes/HANDOFF.md"
+LONG_ITEM = "Check the export " + " ".join(["again"] * 98) + " (agent)"
+
+
+def notes_handoff(todo: tuple[str, ...], bugs: tuple[str, ...] = (), next_up: str = "") -> str:
+    """A handoff with these items in To do and Bugs, and this text in Next up."""
+    items = "\n".join(f"- {item}" for item in todo)
+    defects = "\n".join(f"- {item}" for item in bugs)
+    start = f"# Notes handoff\n\n## Next up\n\n{next_up}\n\n"
+    return f"{start}## To do\n\n{items}\n\n## Bugs\n\n{defects}\n"
+
+
+def save_notes(box: Sandbox, text: str, message: str = "handoff: you/notes") -> Run:
+    write_text(box.content / NOTES, text)
+    return sync(box, "--message", message, NOTES)
+
+
+def test_a_save_of_a_handoff_waits_until_each_new_item_says_who_its_from(box: Sandbox) -> None:
+    # Edited by hand, and committed as the skill commits such a file: never checked.
+    old = "Rewrite the docs, which nobody has asked for by name"
+    result = save_notes(box, notes_handoff((old, LONG_ITEM)), "sync: notes edited by hand")
+    assert result.code == 0 and result.has_line(r"^COMMITTED\s"), str(result)
+
+    # The skill's own save: new items in To do and Bugs, and none of what was there before.
+    todo = (old, LONG_ITEM, "Decide whether the README\n  needs a table of contents")
+    bugs = ("Export writes dates in the wrong order",)
+    before = git("-C", str(box.remote), "rev-parse", "main")
+    result = save_notes(box, notes_handoff(todo, bugs))
+    assert result.code == 1, str(result)
+    assert result.has_line(
+        r"^FIX\s+Nothing was committed\. These new items don't say who they're from: "
+        r'"Decide whether the README needs a table of\.\.\." \(To do\), '
+        r'"Export writes dates in the wrong order" \(Bugs\)\. End each one\'s first sentence with '
+        r"\(the user\), \(agent, agreed\), or \(agent\), then commit again\.$"
+    ), str(result)
+    assert count(result, r"^FIX\s") == 1 and not result.has_line(r"^(COMMITTED|PROBLEM)\s")
+    assert git("-C", str(box.remote), "rev-parse", "main") == before
+    status = git("-C", str(box.content), "status", "--porcelain", "--", NOTES)
+    assert status == [f" M {NOTES}"], "changed, and not staged"
+
+    todo = (old, LONG_ITEM, "Decide whether the README needs a table of contents (agent, agreed)")
+    bugs = ("Export writes dates in the wrong order (agent). Seen in two regions.",)
+    result = save_notes(box, notes_handoff(todo, bugs))
+    assert result.code == 0 and result.has_line(r"^COMMITTED\s"), str(result)
+
+
+def test_a_new_item_that_starts_as_an_old_one_does_is_still_new(box: Sandbox) -> None:
+    check = shared_module(box, "handoffs").check
+    old = "Decide whether the handoff skill links the files it names"
+    idea = "Decide whether the handoff skill offers issues at all"
+    before = notes_handoff((old,))
+    found = check(notes_handoff((idea, old)), [before])
+    assert [item.text for item in found.unsourced] == [idea]
+    # The old one reworded, and nothing new.
+    reworded = "Decide whether the handoff skill links every file it names"
+    assert check(notes_handoff((reworded,)), [before]).unsourced == []
+
+
+def test_a_save_of_a_handoff_refuses_an_item_it_pushes_past_the_limit(box: Sandbox) -> None:
+    at_limit = "Add search (the user) " + " ".join(["word"] * 96)
+    result = save_notes(box, notes_handoff((at_limit, LONG_ITEM)))
+    assert result.code == 0, f"100 words, and one already too long: {result}"
+    result = save_notes(box, notes_handoff((f"{at_limit} more", LONG_ITEM)))
+    assert result.code == 1, str(result)
+    assert result.has_line(
+        r"^FIX\s+Nothing was committed\. These items are past 100 words: "
+        r'"Add search \(the user\) word word word word\.\.\." \(To do, 101 words\)\. Move each '
+        r"one's details into a file of its own, then commit again\.$"
+    ), str(result)
+    # Its details moved: a summary that keeps more than 100 words, for its rules, is fine.
+    moved = f"{at_limit} more ([details](add-search.md))"
+    result = save_notes(box, notes_handoff((moved, LONG_ITEM)))
+    assert result.code == 0 and result.has_line(r"^COMMITTED\s"), str(result)
+
+
+def test_a_save_of_a_handoff_leaves_what_isnt_a_new_item_alone(box: Sandbox) -> None:
+    result = save_notes(
+        box,
+        notes_handoff(("Tidy the build scripts and their logs", "Look at the slow start")),
+        "sync: notes edited by hand",
+    )
+    assert result.code == 0, str(result)
+    # One reworded, one that moved to another section, a step in Next up, and an item filed as an
+    # issue, whose exact text the user approved.
+    issue = "GitHub issue [#7](https://github.com/you/notes/issues/7): Exports are slow"
+    text = notes_handoff(
+        ("Clean the build scripts and their logs", issue),
+        ("Look at the slow start, which is a defect",),
+        "1. Release version 2",
+    )
+    result = save_notes(box, text)
+    assert result.code == 0 and result.has_line(r"^COMMITTED\s"), str(result)
+    # Moved to a new path, as when a project is renamed: compared with the handoff it was.
+    renamed = NOTES.replace("/notes/", "/renamed/")
+    write_text(box.content / renamed, text)
+    (box.content / NOTES).unlink()
+    result = sync(box, "--message", "handoff: you/renamed", NOTES, renamed)
+    assert result.code == 0 and result.has_line(r"^COMMITTED\s"), str(result)
+
+
 @pytest.mark.parametrize("commit_here", [False, True], ids=["fast-forward", "merge"])
 def test_commits_from_github_that_list_a_note_twice_are_reported(
     box: Sandbox, commit_here: bool

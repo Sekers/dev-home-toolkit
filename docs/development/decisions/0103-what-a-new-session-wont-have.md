@@ -2,11 +2,11 @@
 
 **Built:** yes.
 
-**Decision:** `/handoff update` and `/handoff audit` end by listing what a new session won't have,
-so the end user knows whether it's safe to start one. When nothing applies, they say a new session
-will have everything this one needs. The list comes after the update's commit, before its first
-question; in an audit, it comes at step 7. It names only what applies to this session and what the
-agent can see, each with what to do first:
+**Decision:** the report of `/handoff update` and `/handoff audit` starts with a line that says
+whether the end user can start a new session: `**Ready for a new session:** yes`, or `not yet` and
+what to do first. The last message says it again, as things stand by then. What a new session
+won't have decides it, and so does a question still waiting. It names only what applies to this
+session and what the agent can see, each with what to do first:
 
 - anything this session started that's still running, such as a subagent or a background command:
   it stops, or its result comes back only to this session
@@ -18,7 +18,7 @@ agent can see, each with what to do first:
   remote has, on any branch, a detached HEAD, or a tag: a new session on this PC still has them,
   but one on another PC or in the cloud doesn't
 
-When the answer to a later question changes the list, the agent says so. The topic reads each
+The topic reads each
 worktree's folder from git's own `worktrees/<id>/gitdir` files, with no git process, then runs at
 once, all writing nothing: `git --no-optional-locks status --porcelain=v2 --branch --show-stash` in
 the session's folder, `git --no-optional-locks status --porcelain=v2 --branch` in each other
@@ -28,9 +28,13 @@ lists each commit that no remote-tracking ref has. `--exclude` applies only to t
 branch with no upstream raises nothing by itself. What a new session starts without in general,
 which the agent can't tell apart from saved settings, goes once in `docs/skills/handoff.md`, with
 how to return to an old session. The list's instructions live in the handoff skill's
-`update-audit-issue.md`
+`update-issue.md`
 ([0104: The handoff skill's steps file](0104-the-handoff-skills-steps-file.md)). Decided by the
-developer on 2026-12-19, and changed on 2026-12-19 (`--exclude` before `--all`).
+developer on 2026-12-19, and changed on 2026-12-19 (`--exclude` before `--all`) and 2026-12-24 (one
+line, first and last).
+
+**Why one line, first and last:** all 14 updates checked from 2026-12-20 on said something about a
+new session, but in the middle of the report. The end user missed it there, and asked.
 
 **Why:** the developer often runs an update right before starting a new session, and asked for a
 check that starting one is safe (2026-12-19). An update already checks that the session's work has

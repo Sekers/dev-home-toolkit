@@ -91,7 +91,7 @@ AGENTS.md points here; its rules apply too.
   skill with a fingerprint of its `SKILL.md` and its other Markdown files, the text agents read,
   and the script compares the stamp it's given with the one on disk, so a session following
   steps that have changed since it loaded or read them is told to stop. A skill's steps that an
-  agent reads once per session, such as the handoff skill's `update-audit-issue.md`, belong in
+  agent reads once per session, such as the handoff skill's `update-issue.md`, belong in
   a Markdown file for that reason. Every skill command that syncs starts with `prepare.py`.
   Tests check all of this.
 - Run a script in the skill's own folder as `{{PYTHON}} -I {{SKILL_DIR}}/<script>.py`. It takes

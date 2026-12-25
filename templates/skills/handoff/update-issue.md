@@ -1,8 +1,8 @@
-# Update, audit, and issue
+# Update and issue
 
-The steps for `/handoff update`, `audit`, and `issue`, read as step 3 of "Changing the handoff" in
-`{{SKILL_DIR}}/SKILL.md` says. The sections this file names but doesn't hold, such as "Sections",
-"Changing the handoff", and "Rules for every handoff", are in that `SKILL.md`.
+The steps for `/handoff update` and `issue`, which `audit` uses too, read as step 3 of "Changing the
+handoff" in `{{SKILL_DIR}}/SKILL.md` says. The sections this file names but doesn't hold, such as
+"Sections", "Changing the handoff", and "Rules for every handoff", are in that `SKILL.md`.
 
 ## Update
 
@@ -13,22 +13,24 @@ Follow "Changing the handoff". While updating:
   what this session decided, built, changed, and learned, and what it left unfinished, from the
   conversation and the `newer-commit` lines. For each entry the work still needs, check that a
   new session would find it:
-  - A decision, built or not, or one not to build something: its reasons and the options set
-    aside belong in the project's own files, where the project's AGENTS.md says, marked as not built
-    yet where its format allows, until the build changes that mark. A decided design in a project
+  - A decision, built or not, or one not to build something: its reasons and the options set aside
+    belong in the project's own files, where the project's AGENTS.md says, marked as not built yet
+    where its format allows, until the build changes that mark. A decided design in a project
     whose AGENTS.md says where it records its decisions follows "Decisions not in the project yet"
-    below: when to offer it, and what a yes or a no changes. For any other decision, when its reasons
-    aren't there and the user hasn't said no to moving them, offer the exact text, as below for
-    moving an item, but for a decision not built yet, or not to build, only where the project's
-    AGENTS.md says decisions go; on a yes, take them out of the handoff once the project has
-    committed them. Until then, a decision still to build keeps them in its To do item, and any
-    other in Private notes. Take reasons only from what this session, the handoff, or the commits
-    say, and ask when they don't. A newer commit you don't remember isn't this session's decision:
-    ask before recording one from it.
+    below: when to offer it, and what a yes or a no changes. For any other decision, when its
+    reasons aren't there and the user hasn't said no to moving them, offer the exact text, as
+    below for moving an item, but for a decision not built yet, or not to build, only where the
+    project's AGENTS.md says decisions go; on a yes, take them out of the handoff once the project
+    has committed them. Until then, a decision still to build keeps them in its To do item, and
+    any other in Private notes. Take reasons only from what this session, the handoff, or the
+    commits say. When none of them does, ask only if you're writing the reasons into the project's
+    files. A newer commit you don't remember isn't this session's decision: ask before recording
+    one from it.
   - A finding: where the project's AGENTS.md says research goes. If it's general and the
     `knowledge` skill is available, offer it as a knowledge candidate, as the always-on rules say.
   - Work left unfinished: its item says what's done, what's next, and the files or branch
     involved.
+  - An idea of your own, as "Sections" describes: don't add it. Keep it for "Ending an update".
   - A step another environment must take, or may have to, before work goes on there because of this
     session's work, or of a newer commit: its own `Before work here:` bullet at the end of that
     environment's subsection in `HANDOFF.md`, never in the environment's file, for each environment
@@ -54,9 +56,10 @@ Follow "Changing the handoff". While updating:
   in the project's git history. Make the searches this needs in the same turn as the read in
   step 3 of "Changing the handoff", or in the turn right after it when that turn read this file.
 - Go through every section (see "Sections"): keep what's still true word for word, change what
-  changed, remove what's finished, and move each item that has passed about 100 words into its
-  own file (see "Further files" below). Rewording unchanged text makes it drift, and makes merges
-  between PCs more likely to conflict.
+  changed, remove what's finished, and move each item this update pushes past about 100 words into
+  its own file (see "Further files" below). Leave items that were already too long, or that you'd
+  drop or combine, for an audit. Rewording unchanged text makes it drift, and makes merges between
+  PCs more likely to conflict.
 - In what you write, in each item this session's work changed or moved into its own file, with its
   further file, and in the whole of each environment's subsection and file you change, keep only
   what rule 2 and the end of "Sections" allow. Write no records, and remove those already there.
@@ -117,14 +120,14 @@ Follow "Changing the handoff". While updating:
   new bug, an item to drop, what's next up, and so on. Put each part where it fits, and
   afterwards say where each part went. If a part is unclear, or conflicts with what you found
   this session, ask before committing.
-- Issue links: step 3 of "Changing the handoff" runs
-  `{{PYTHON}} -I {{SKILL_DIR}}/issue_status.py` in the project. It finds every GitHub issue the
-  handoff and its further files link to, and asks GitHub about all of them at once. It prints one line for each:
-  `OPEN`; `CLOSED` with GitHub's reason in parentheses; or `UNCHECKED` with why, such as `gh`
-  not signed in; or one `OK` line when the handoff links no issues. A duplicate's line names the
-  issue it duplicates, that issue's state, and its title. The line for an issue closed as not
-  planned says who closed it and when, and `COMMENT` lines follow it with its last comments. A
-  `PROBLEM` line means nothing was checked, and says why.
+- Issue links: step 3 of "Changing the handoff" runs `{{PYTHON}} -I {{SKILL_DIR}}/issue_status.py`
+  in the project. It finds every GitHub issue the handoff and its further files link to, and asks
+  GitHub about all of them at once. It prints one line for each: `OPEN`; `CLOSED` with GitHub's
+  reason in parentheses; or `UNCHECKED` with why, such as `gh` not signed in; or one `OK` line
+  when the handoff links no issues. A duplicate's line names the issue it duplicates, that issue's
+  state, and its title. The line for an issue closed as not planned says who closed it and when,
+  and `COMMENT` lines follow it with its last comments. A `PROBLEM` line means nothing was
+  checked, and says why.
 
   An issue link after "See also:", written exactly so, at the end of an item, is there for what
   that issue holds: its state changes nothing, so the script leaves it out. Every other issue
@@ -160,19 +163,22 @@ Follow "Changing the handoff". While updating:
     calls for, and commit as in "Changing the handoff". With no answer, change nothing, and a
     later update asks again.
 
-After committing, list what this session decided, built, changed, and learned, and what it left
-unfinished, each with where it went, so the user can spot a gap. Apart from that list, say which
-items each newer commit changed, in one line for the commits that changed none, and in one line per
-file or section what you removed as no longer needed. Then list what a new session won't have, as
-"What a new session won't have" below says. Then ask the questions waiting, as "Asking the
-questions waiting" below says: about closed issues first, then offers and questions about moving
-text into the project, then any others, then an issue candidate, only if one qualifies (see "Issue
-candidates"); most updates have none. File none without a yes.
+After committing, start your report with one line that says whether the user can start a new
+session: `**Ready for a new session:** yes`, or `**Ready for a new session:** not yet`, then what
+to do first, from "What a new session won't have" below and the questions waiting. When it's safe
+only on this PC, say so. Then list what this session decided, built, changed, and learned, and
+what it left unfinished, each with where it went, so the user can spot a gap. Apart from that
+list, say which items each newer commit changed, in one line for the commits that changed none,
+and in one line per file or section what you removed as no longer needed. Then ask the questions
+waiting, as "Asking the questions waiting" below says: about closed issues first, then offers and
+questions about moving text into the project, then any others, then an issue candidate, only if
+one qualifies (see "Issue candidates"); most updates have none. File none without a yes. Then
+finish as "Ending an update" below says.
 
 ### What a new session won't have
 
-List it so the user knows whether starting a new session is safe. Name only what applies and what
-you can see, each with what to do first:
+It decides the "Ready for a new session" line. Name only what applies and what you can see, each
+with what to do first:
 
 - anything this session started that's still running, such as a subagent or a background
   command: it stops, or its result comes back only to this session
@@ -185,8 +191,8 @@ you can see, each with what to do first:
 - this update's own commit, when the sync said `OFFLINE` or `PENDING`: a new session on another
   PC won't have it until a sync pushes it
 
-When nothing applies, say a new session will have everything this one needs. When a later answer
-changes the list, say so.
+When nothing applies and no question is waiting, the line says yes. An idea the user was shown and
+didn't pick never counts against it.
 
 ### Asking the questions waiting
 
@@ -207,86 +213,20 @@ per message, as its last line, each after the last is answered:
 - When the user turns to something else, do that, then go on with the questions. Ask the open one
   again, unless it's an offer, which is never asked twice in a session.
 
-## Audit
+### Ending an update
 
-`/handoff audit` first brings the handoff up to date, then has a second agent, with no context
-from this session, read it as a new session would, and report what a new session couldn't act
-on. This session then fixes what it can. It follows "Changing the handoff", with Read steps 1
-and 2 run once, and these steps for the edit:
+End the last message of an update or audit with these two, in this order. That message is the report
+itself when no question is waiting, or your reply once the last one is answered.
 
-1. Anything after `audit` must be a model or an effort level your agent product accepts, in
-   either order, such as `/handoff audit sonnet xhigh`. If anything else follows, treat it as a
-   question: answer it, and ask before starting an audit.
-2. Do a full update, as in "Update", and commit it, holding back its list of what a new session
-   won't have, which step 7 gives, and its questions, such as the exact text of an item to move
-   into the project's own files, and their changes. Once step 4 has started the second agent, ask
-   those questions as "Asking the questions waiting" says, adding that the audit may bring more,
-   and commit each answer's change; in Codex, whose chat waits, step 7 asks them.
-3. Tell the user, word for word: "I'm having a fresh agent read the handoff the way a new session
-   would, and list anything that's out of date, contradictory, missing a next step, or no longer
-   needed. This can
-   take several minutes and cost more than most commands, more for a long handoff." Then add, in
-   Claude Code, "You can keep working while it runs."; in Codex, "This chat waits until it's
-   done." When the command named a model or effort, put it after "a fresh agent", such as "a
-   fresh agent, on Sonnet at xhigh effort,".
-4. Start the second agent (a subagent) fresh, without this conversation: in Claude Code, a
-   general-purpose agent, never a fork. Start it in the background where your agent product
-   allows it.
-   - Neither named: name neither, so it runs on the session's model and effort.
-   - A model named: that model, at the named effort, or at xhigh when none was named. Without an
-     effort, the agent product would run another model at that model's own saved or default
-     level, which can be as low as medium.
-   - Only an effort named: that effort, and no model.
+1. Your own ideas that you didn't add, if you have any: `I noticed these and didn't add them. Say
+   "add 2" or "add all" to keep any:`, then a numbered list of at most five, the most useful
+   first. Word each as it would be saved, so that someone who hasn't read the handoff can follow
+   it. Never list one twice in a session, or make one up to fill the list.
+2. The `**Ready for a new session:**` line again, as things stand now.
 
-   Give it this task, with the handoff's full path and the project's folder filled in:
-
-   > You're a new session with no memory of earlier work, about to pick up a project from its
-   > handoff. Change no file, and run nothing that writes; reading files and read-only git
-   > commands are fine. The handoff is `<handoff>`, and the project is in `<folder>`. Start with
-   > the project's AGENTS.md, or its README if it has none, for where it keeps its decisions and
-   > rules. Go through every section of the handoff, and every file beside it that a `details`
-   > link names, and report each item that a new session, on another PC or in another agent,
-   > couldn't act on without asking the user something already answered:
-   >
-   > - out of date: the project's files, or a later item or decision, have overtaken it
-   > - contradicting another item, its own `details` file, or the project's files
-   > - a summary that leaves out a rule its `details` file says always to follow
-   > - pointing to an item, section, or file that doesn't exist, or by a name that doesn't match
-   > - unfinished work without what's done, what's next, or the files and branches involved
-   > - a decision, built or not, whose reasons and options set aside are in neither the project's
-   >   files nor the handoff
-   >
-   > For each, give the item's line in the handoff and quote its first few words, say what's
-   > wrong, and give the evidence: a file and line, or a commit. Then list the text that rule 2
-   > of "Rules for every handoff", or the paragraph that ends "Sections", in
-   > `{{SKILL_DIR}}/SKILL.md` keeps out of a handoff (read only those, and Check results, To do,
-   > and Private notes in "Sections", there), and any Check results bullet that holds no kind,
-   > one line per item: its file, line range, first few words, and which kind of record or other
-   > text it holds, the longest first, leaving out what you're unsure of. If they don't all
-   > fit, name the files and sections you didn't cover. Report only real problems, and say
-   > "none" for a part of the report with none. Keep the report under 1,000 words.
-5. When it reports, read only the parts of the handoff its findings point to: each item it
-   quotes, and both items of a contradiction. Read each at the line the finding gives, and when
-   its first words aren't there, search for them, since another session may have moved it. This
-   takes the place of step 3 of "Changing the handoff": an edit that replaces only the text it
-   targets keeps whatever another session changed elsewhere. Check each finding against those
-   parts and the project's files as they are now, and drop any finding you can't confirm, or
-   whose text has changed since.
-6. Fix each finding that the handoff or the project's files settle, such as a pointer by the
-   wrong name, or an item that a later decision has overtaken, and remove text that rule 2 or the
-   end of "Sections" keeps out, from every item, as "Update" says for what you remove, keep, and
-   offer to move into the project. When two items contradict each other and a recorded decision
-   settles which is right, follow the later decision, and say so. A finding about Next up is
-   upkeep or a suggestion, as "Update" says. Never reword text the end of "Sections" keeps word
-   for word, which removing part of it does: when a finding touches it, ask instead. A fix in the
-   project's own files is shown as exact text first, as in "Update".
-7. Commit as in "Changing the handoff". Then tell the user each change and why, in one line
-   each, but removals in one line per file or section. When nothing is wrong, say so, and commit
-   nothing. Then list what a new session won't have, as "What a new session won't have" says.
-   Then ask, as "Asking the questions waiting" says: first each held question with no answer yet,
-   asking again one you asked while the second agent ran, then each thing only the user can
-   answer, such as a missing reason. Make each answer's change and commit it as in "Changing the
-   handoff".
+The ideas aren't a question: don't count them or wait for an answer, and take silence as a no. On a
+pick, add those items as worded, each marked `(agent, agreed)`, and commit as in "Changing the
+handoff".
 
 ## GitHub issues
 
@@ -318,17 +258,18 @@ It follows "Changing the handoff", with these steps before the edit:
 4. Show the draft, and file it only after the user says yes to that exact text. If you change
    it, show it again. For a security bug, put the warning that "Issue candidates" gives above the
    draft.
-5. Write the body to `{{CONTENT_DIR}}/<draft>`, which git ignores, then run
-   `gh issue create --repo <owner>/<repo> --title "<title>" --body-file "{{CONTENT_DIR}}/<draft>" --label "<label>"`,
-   with one `--label` for each label. If it fails, show the error and change nothing.
+5. Write the body to `{{CONTENT_DIR}}/<draft>`, which git ignores, then run `gh issue create
+   --repo <owner>/<repo> --title "<title>" --body-file "{{CONTENT_DIR}}/<draft>" --label
+   "<label>"`, with one `--label` for each label. If it fails, show the error and change nothing.
 
 The edit, after reading the handoff again if step 4 waited for a yes: replace the item with
-`GitHub issue [#<number>](<issue URL>): <title>` in the same place, and keep under it only the notes that couldn't go in the issue. When the item has a
-further file, keep in it only those notes, with the item's `details` link, or delete it when
-there are none. A decision draft stays whole, with its link, to move into the project later. For text that wasn't in
-the handoff, add the link where it fits. When the work needs another issue that the new one
-doesn't link to, such as a related issue that holds part of what's known, end the item with
-"See also:" and a link to it: it stays until the item is removed (see "Update").
+`GitHub issue [#<number>](<issue URL>): <title>` in the same place, and keep under it only the
+notes that couldn't go in the issue. When the item has a further file, keep in it only those
+notes, with the item's `details` link, or delete it when there are none. A decision draft stays
+whole, with its link, to move into the project later. For text that wasn't in the handoff, add the
+link where it fits. When the work needs another issue that the new one doesn't link to, such as a
+related issue that holds part of what's known, end the item with "See also:" and a link to it: it
+stays until the item is removed (see "Update").
 
 ### Issue candidates
 
@@ -403,7 +344,8 @@ reads them only when its work needs them. These rules hold for every handoff.
 
 - Once an item in any section but the State line, Next up, and Check results passes about 100
   words, move its details into a file of its own, and leave in its place a summary of at most
-  about 40 words: what it is, where it stands, and what's next.
+  about 40 words: what it is, where it stands, and what's next. An update moves the items it pushes
+  past that, and an audit moves the rest.
 - The summary keeps, word for word, the item's opening words (other items refer to it by them),
   and any label, prefix, issue link, or issue mark it has, such as "For the user:", "Decide
   whether", or `(Issue: remind me)`. It also keeps every rule a session must always follow, such

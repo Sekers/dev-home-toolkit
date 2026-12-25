@@ -2,27 +2,26 @@
 
 **Built:** yes.
 
-**Decision:** the handoff skill's Update, Audit, and GitHub issues sections, with Issue
-candidates, move out of `SKILL.md` into `update-audit-issue.md`, which was `further-files.md`,
-renamed. It keeps the further-file and decision-draft rules
-([0091](0091-further-files.md), [0092](0092-decision-drafts.md)), and the Update section gains the
-instructions for what a new session won't have
-([0103: What a new session won't have](0103-what-a-new-session-wont-have.md)). `SKILL.md` keeps
-what every command needs: the commands, when to change and commit, Sections, finding and reading
-the handoff, "Changing the handoff", Next up, and the rules for every handoff, with a pointer to
-the file near its top, saying to read it whenever one of its sections is needed. Only update,
-audit, and issue need the file. They read all of it in the same turn as their reread of the
-handoff, unless they can reuse an earlier read, and update and audit run `issue_status.py` in that turn,
-as `SKILL.md` says, since an agent reading the file for the first time learns its steps only from
-that read.
+**Decision:** the handoff skill's Update and GitHub issues sections, with Issue candidates, are in
+`update-issue.md`, and its Audit section is in `audit.md`, both out of `SKILL.md`.
+`update-issue.md` keeps the further-file and decision-draft rules ([0091](0091-further-files.md),
+[0092](0092-decision-drafts.md)), and the Update section gains the instructions for what a new
+session won't have ([0103: What a new session won't have](0103-what-a-new-session-wont-have.md)).
+`SKILL.md` keeps what every command needs: the commands, when to change and commit, Sections,
+finding and reading the handoff, "Changing the handoff", Next up, and the rules for every handoff,
+with a pointer to the files near its top, saying to read one whenever a section it holds is
+needed. Only update, audit, and issue need `update-issue.md`, and only audit needs `audit.md`.
+They read all of each in the same turn as their reread of the handoff, unless they can reuse an
+earlier read, and update and audit run `issue_status.py` in that turn, as `SKILL.md` says, since
+an agent reading the file for the first time learns its steps only from that read.
 
-A session reads the file once and reuses that read: an agent reads it unless its context still
+A session reads each file once and reuses that read: an agent reads it unless its context still
 holds the file's full text from an earlier read in the session, and no `RELOAD` line has come
 since. The skill's stamp covers its other Markdown files as well as `SKILL.md`
 ([0013](0013-telling-a-session-its-skill-changed.md)), so a change to the file partway through a
 session brings a `RELOAD`, and the command typed again reads the new steps. Decided by the
 developer on 2026-12-19, and changed on 2026-12-20 (reuse until a `RELOAD`, in place of a
-fingerprint in the facts).
+fingerprint in the facts) and 2026-12-24 (the audit's own file).
 
 **Why:** measured in one PC's Claude Code logs (2026-09-28 to 2026-12-19;
 [research](../research/handoff-skill-loads.md)): 58 loads of the handoff skill, 35 updates or
@@ -40,10 +39,14 @@ normal.
   tokens of a skill (its docs). The handoff skill loads at about 13,800 tokens (the median of 42
   loads), and Update starts about 5,700 tokens in (estimated from the words before it), so Update
   and Audit weren't in what was re-attached. Steps read from their own file don't depend on it.
-- **One file, not two.** The further-file and decision-draft rules are rules for the same three
-  commands, so one file named for them holds one subject. A second file would add a read on every
-  update, audit, and issue (about 530 weighted tokens each, estimated) and three references from
-  one file to the other, while the rename's edits are paid once.
+- **The audit's own file.** With the cleanup ([0042](0042-handoff-audit.md)), the audit's steps
+  are about 1,600 words, which every update and issue would read for nothing. On one PC from
+  2026-11-07 to 2026-12-24, 29 of 143 typed updates and audits were audits. An audit reads one
+  file more.
+- **One file for the rest, not two.** The further-file and decision-draft rules are rules for the
+  same three commands, so one file named for them holds one subject. A second file would add a
+  read on every update, audit, and issue (about 530 weighted tokens each, estimated) and three
+  references from one file to the other, while the rename's edits are paid once.
 - **The name** says which commands read it. The planned work (issues on other hosts, other
   trackers, more update rules) extends those three commands.
 - **Read once, until a `RELOAD`.** 13 of 35 updates and audits came after another in the same

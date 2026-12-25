@@ -23,35 +23,33 @@ such as `.venv/`, their caches, and the tests' `.test-sandbox/`
 
 - Python 3.12 or later, the standard library only, and ASCII only (tests check). Windows only
   for now.
-- `internal/shared/` holds their code, one file per job, named for it: `setup.py`, `sync.py`,
-  and `update.py`, the code of the entry points of the same name; `computer.py` (this PC's
-  name, which `facts.py` copies); `git.py` (`run_git`, which
-  retries while another git process holds a lock); `output.py` (`status_line`, which prints
-  every status line in one format, and small text helpers); `programs.py` (finding a program,
-  running one, and running setup); `settings.py` (this PC's `local-settings.json`, dev-home's
-  `dev-home.json`, the settings `setting-definitions.json` beside it declares, what skills declare
-  in their `dev-home-skill.json`, the checks of both, and the rule for skills' names);
-  `requirements.py` (what a skill needs to run, and whether this PC meets it); `paths.py` (path
-  forms, and how long a path in dev-home may be, by Windows' count); `console.py` (questions at a
-  console, which setup asks, and `update.py` run by hand);
-  `agents/` (the table of agents setup sets up, in its `__init__.py`, and each agent's own code, in
-  `claude_code.py` and `codex.py`; `setup.py` and `configure.py` go through the table and name no
-  agent, as a test checks: [0100: Kind first](decisions/0100-kind-first.md));
-  `hosts/` (the same for the hosts dev-home can be on, so far only GitHub, in `github.py`; the
-  scripts' lines about dev-home's host take its name from the table, as a test checks:
-  [0086: dev-home's host](decisions/0086-dev-homes-host.md));
-  and setup's own parts: `links.py`, `generated.py`, `python_link.py`,
-  `settings_files.py`, `json_settings.py` (planning a change to a settings file written as JSON,
-  such as Claude Code's), `configure.py`
+- `internal/shared/` holds their code, one file per job, named for it: `setup.py`, `sync.py`, and
+  `update.py`, the code of the entry points of the same name; `computer.py` (this PC's name, which
+  `facts.py` copies); `git.py` (`run_git`, which retries while another git process holds a lock);
+  `output.py` (`status_line`, which prints every status line in one format, and small text
+  helpers); `handoffs.py` (what `sync.py` checks in a handoff before it commits one, whose reading
+  of items `facts.py` copies); `programs.py` (finding a program, running one, and running setup);
+  `settings.py` (this PC's `local-settings.json`, dev-home's `dev-home.json`, the settings
+  `setting-definitions.json` beside it declares, what skills declare in their
+  `dev-home-skill.json`, the checks of both, and the rule for skills' names); `requirements.py`
+  (what a skill needs to run, and whether this PC meets it); `paths.py` (path forms, and how long
+  a path in dev-home may be, by Windows' count); `console.py` (questions at a console, which setup
+  asks, and `update.py` run by hand); `agents/` (the table of agents setup sets up, in its
+  `__init__.py`, and each agent's own code, in `claude_code.py` and `codex.py`; `setup.py` and
+  `configure.py` go through the table and name no agent, as a test checks: [0100: Kind
+  first](decisions/0100-kind-first.md)); `hosts/` (the same for the hosts dev-home can be on, so
+  far only GitHub, in `github.py`; the scripts' lines about dev-home's host take its name from the
+  table, as a test checks: [0086: dev-home's host](decisions/0086-dev-homes-host.md)); and setup's
+  own parts: `links.py`, `generated.py`, `python_link.py`, `settings_files.py`, `json_settings.py`
+  (planning a change to a settings file written as JSON, such as Claude Code's), `configure.py`
   (`--configure`'s menu and assignments), `recycle_bin.py` (sending dropped text to the Recycle
   Bin), `rules.py` (reading dev-home's `rules/` and joining it into each agent's rules), and
   `recommended_settings.py` (reading `recommended-settings.json`, beside it, which lists the
-  settings dev-home-toolkit recommends for the agents; the module's docstring describes the
-  file's fields, and a test checks every rule the module knows:
-  [0032: Recommended settings](decisions/0032-recommended-settings.md)). They
-  write UTF-8, read git's output as UTF-8, and find
-  a program such as git by its full path in `PATH`, never in the current folder. Put anything
-  the scripts would otherwise each copy there.
+  settings dev-home-toolkit recommends for the agents; the module's docstring describes the file's
+  fields, and a test checks every rule the module knows: [0032: Recommended
+  settings](decisions/0032-recommended-settings.md)). They write UTF-8, read git's output as
+  UTF-8, and find a program such as git by its full path in `PATH`, never in the current folder.
+  Put anything the scripts would otherwise each copy there.
 - Adding or changing a setting, or a skill's preference, follows [settings.md](settings.md).
 - The entry points in the root stay short: they check the Python version, load
   `internal/shared/` by its path, and run the module of their own name (a test checks).

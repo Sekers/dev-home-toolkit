@@ -1005,7 +1005,7 @@ def test_a_skills_stamp_follows_its_markdown_files_only(box: Sandbox) -> None:
     # update, audit, and issue, which a session reuses until a RELOAD (decision 0104). A script
     # or a settings file isn't read as steps.
     folder = box.toolkit / "templates" / "skills" / "handoff"
-    skill, steps = folder / "SKILL.md", folder / "update-audit-issue.md"
+    skill, steps = folder / "SKILL.md", folder / "update-issue.md"
     script = folder / "issue_status.py"
     files = (skill, steps, script)
     originals = {path: path.read_bytes() for path in files}

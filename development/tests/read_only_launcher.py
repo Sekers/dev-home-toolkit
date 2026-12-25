@@ -34,6 +34,7 @@ GIT_READS = {
     "cat-file",
     "merge-base",
     "remote get-url",
+    "blame",
     "--no-optional-locks status",
     "--no-optional-locks log",
 }

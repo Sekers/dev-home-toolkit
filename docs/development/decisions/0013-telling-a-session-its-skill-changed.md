@@ -27,7 +27,7 @@ user instead.
 
 **Why the other Markdown files:** an agent reads a skill's other Markdown files as steps too,
 and may reuse that read for the rest of the session, as the handoff skill's update, audit, and
-issue do with `update-audit-issue.md`. A change there makes the session's steps out of date just
+issue do with `update-issue.md`. A change there makes the session's steps out of date just
 as a change to `SKILL.md` does, and the stamp check in `prepare.py` catches it even when an agent
 starts its reads before the facts come back (0104's tests). A script or a settings file isn't
 read as steps, so a change to one brings no `RELOAD`.

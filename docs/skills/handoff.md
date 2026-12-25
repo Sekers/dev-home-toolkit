@@ -2,21 +2,22 @@
 
 These read and update the current project's handoff, which lives in your dev-home. The exact
 steps agents follow are in the skill itself:
-[`SKILL.md`](../../templates/skills/handoff/SKILL.md), with the steps for `update`, `audit`, and
-`issue` in [`update-audit-issue.md`](../../templates/skills/handoff/update-audit-issue.md).
+[`SKILL.md`](../../templates/skills/handoff/SKILL.md), with the steps for `update` and `issue` in
+[`update-issue.md`](../../templates/skills/handoff/update-issue.md), and for `audit` in
+[`audit.md`](../../templates/skills/handoff/audit.md).
 
 | Command | What it does |
 | --- | --- |
 | `/handoff` | Syncs your dev-home, then summarizes this project's handoff, starting with Next up, with a link to the file. Right after Next up, it gives any step this PC needs before you work there, such as rebuilding a program after a change made on another PC. If the project has commits since the one the handoff last checked, it says how many and what they cover. If this copy of the project lacks commits that check had, it says to pull first. When Next up is empty or no longer fits, it ends with what it would start with and why, and saves none of that. |
 | `/handoff <question>` | The same, then answers the question. |
-| `/handoff update` | Brings the whole handoff up to date, including what this session decided, built, changed, and learned, and lists where each went so you can spot a gap. Checks each commit since the last update against the handoff, and says which items each one changed. Keeps Next up current, and suggests a new one when the plan should change. Removes records a later session won't need from what it changes, and lists them. Ends by listing what a new session won't have, such as work still running or commits no remote has (see [Starting a new session](#starting-a-new-session)). |
+| `/handoff update` | Brings the whole handoff up to date, including what this session decided, built, changed, and learned, and lists where each went so you can spot a gap. Checks each commit since the last update against the handoff, and says which items each one changed. Keeps Next up current, and suggests a new one when the plan should change. Removes records a later session won't need from what it changes, and lists them. Its report starts by saying whether you're ready for a new session (see [Starting a new session](#starting-a-new-session)), and ends with any ideas of the agent's own, which it adds only if you pick them. |
 | `/handoff update <text>` | The same, with your text worked in, in any words. The text can also set, add to, or clear Next up. |
 | `/handoff next` | Shows Next up. When it's empty or no longer fits, suggests what to start with. |
 | `/handoff next <text>` | Replaces Next up. Nothing else changes. |
 | `/handoff next clear` | Empties Next up. |
 | `/handoff issue` | Lists the items that could become GitHub issues. |
 | `/handoff issue <item>` | Files an item as an issue in the project's GitHub repo, and replaces the item with a link to it, keeping any notes the issue couldn't hold. For projects on GitHub, with `gh` signed in. |
-| `/handoff audit` | Updates the handoff first, as `/handoff update` does, then has a fresh agent read it as a new session would, then fixes what it can and asks you about the rest. See [Audits](#audits). |
+| `/handoff audit` | Updates the handoff first, as `/handoff update` does, then has a fresh agent read it as a new session would, then fixes what it can, cleans up, and asks you about the rest. See [Audits](#audits). |
 | `/handoff audit <model> <effort>` | The same, on that model or at that effort, or both, such as `/handoff audit sonnet xhigh`. |
 
 A command that changes the handoff saves, commits, and pushes only that file: typing the command
@@ -31,6 +32,7 @@ is your go-ahead. Some examples:
 | `/handoff next clear the old wiki pages` | Next up becomes "Clear the old wiki pages". Only `clear` on its own empties Next up. |
 | `/handoff next steps?` | Reads as a question, so the agent answers it and asks before changing anything. |
 | `/handoff issue Bugs 1` | Drafts an issue from that item, files it after your yes, and replaces the item with a link. |
+| `add 2`, after an update lists the agent's ideas | Saves the second one, as it was worded, with no second question. |
 | `/handoff audit the to-dos` | Reads as a question, so the agent answers it and asks before starting an audit. |
 
 - **A command changes the handoff right away,** and commits and pushes it. So does a request in
@@ -51,6 +53,13 @@ is your go-ahead. Some examples:
   exact text, keeps its question's number. When the total changes, such as when an audit's second
   agent finds more to ask, the agent says so. When you turn to something else, it does
   that first, then goes on with the questions.
+- **You decide what goes in To do and Bugs.** Without asking, an agent adds only what you asked
+  for or decided, work left over from something you approved, and bugs it confirmed. Its own ideas
+  come at the very end of an update or audit, five at most, and only the ones you pick go in: say
+  `add 2` or `add all`. Say nothing, and none do. Each new item says who it's from: `(the user)`
+  for you, `(agent, agreed)` for an idea you picked or kept, or `(agent)`. Saving a handoff checks
+  for that, and commits nothing until it's there. How you like to work never goes in a handoff: it
+  belongs in your own rules.
 - **You decide what's next, and the agent keeps Next up current.** An update removes what's
   finished, even part of a step, whether the session did it or found it done in the project, such
   as in commits it pulled. It writes in what you clearly decided, and corrects words that are out
@@ -73,18 +82,18 @@ is your go-ahead. Some examples:
   wording you approved, a draft you've seen but not answered, and anything you ask to keep stay
   word for word, except in Next up.
 - **Long items move into further files.** Once an item passes about 100 words (never the State
-  line, Next up, or Check results), its details move to
-  a file of their own beside `HANDOFF.md`, and the item keeps a short summary ending in a
-  `details` link, so a session reads the details only when it needs them. The summary keeps any
-  rule that must always be followed. A long environment section moves the same way, to
-  `environment-<name>.md`, but any step that environment needs first stays in `HANDOFF.md`. In a
-  project whose AGENTS.md says where it records its decisions, a
-  decided design that isn't in your project yet, such as one you said no to or asked to keep out
-  for now, is drafted as a decision file beside the handoff. The agent offers it at each update
-  until it's on your project's default branch, or you say no or where it's waiting, and again once
-  it's built. Say no once it's built, and it stays in the handoff, under Private notes. These rules
-  are under "Further files" in the handoff skill's
-  [`update-audit-issue.md`](../../templates/skills/handoff/update-audit-issue.md).
+  line, Next up, or Check results), its details move to a file of their own (an update moves the
+  ones it makes too long, and an audit moves the rest) beside `HANDOFF.md`, and the item keeps a
+  short summary ending in a `details` link, so a session reads the details only when it needs
+  them. The summary keeps any rule that must always be followed. A long environment section moves
+  the same way, to `environment-<name>.md`, but any step that environment needs first stays in
+  `HANDOFF.md`. In a project whose AGENTS.md says where it records its decisions, a decided design
+  that isn't in your project yet, such as one you said no to or asked to keep out for now, is
+  drafted as a decision file beside the handoff. The agent offers it at each update until it's on
+  your project's default branch, or you say no or where it's waiting, and again once it's built.
+  Say no once it's built, and it stays in the handoff, under Private notes. These rules are under
+  "Further files" in the handoff skill's
+  [`update-issue.md`](../../templates/skills/handoff/update-issue.md).
 - **Every handoff has the same sections,** from `templates/skills/handoff/template.md`; the
   handoff skill says what goes in each. The State line at the top is one line: the date of the
   last update and the commit the handoff is up to date with. Check results, right after Next up,
@@ -168,10 +177,18 @@ do next, or why. It also lists records no later session needs, and text that bel
 project or that you haven't seen yet, in every item and further file. Your agent then checks each
 finding, fixes what the handoff or your project's files settle, removes those records, offers to
 move into your project what belongs there, cuts drafts you haven't seen down to what they'd
-change, commits, and lists what it changed, then what a new session won't have. Then it asks what
+change, commits, and lists what it changed. Then it asks what
 only you can answer, one question at a time. It treats Next up as an update does, and never rewords
 other text the handoff keeps word for word, such as your own words or text you approved, even to
 remove part of it; it asks instead.
+
+**An audit also cleans up.** On its own, it removes finished items it can prove are finished,
+merges two that say the same thing, and moves long ones into files of their own. For anything else
+it would combine, move somewhere else, or drop, it asks you, up to ten items at a time, and says
+in plain words what each one is and why. Answer for the whole group, or say which to keep. What
+you keep is marked, so no later audit asks about it again. Say `stop`, and the rest stays as it
+is. Say `bring back 3`, and it restores that one. An item's age alone is never a reason: old ones
+are often yours.
 
 An update fixes what the current session changed, and an audit finds what earlier sessions left
 behind, so an audit does both. Neither can find something nobody wrote down. Nothing reminds you
@@ -206,8 +223,9 @@ often finds more.
 
 ## Starting a new session
 
-**An update ends by listing what a new session won't have,** with what to do first, so you know
-whether it's safe to start one; an audit lists it after its report. It names only what applies:
+**The first line of an update's or audit's report says whether you're ready for a new session,**
+and so does its last message, once any questions are answered. When you're not, it says what to do
+first. These count against it, and so does a question still waiting:
 
 - work the session started that's still running, such as a subagent or a background command,
   which stops, or reports back only to that session
@@ -218,7 +236,7 @@ whether it's safe to start one; an audit lists it after its report. It names onl
   no remote has, on any branch: a new session on the same PC still has them, but one on another
   PC or in the cloud doesn't
 
-When nothing applies, it says a new session will have everything this one needs.
+When nothing applies, it says yes. An idea you didn't pick never counts against it.
 
 **Some choices reset in every new session,** and the list can't tell them from your saved
 settings, so check them yourself. In Claude Code:

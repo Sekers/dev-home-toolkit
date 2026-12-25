@@ -13,30 +13,51 @@ skill's rule 2, or the paragraph that ends its "Sections", keeps out of a handof
 ([0096: What a handoff keeps](0096-what-a-handoff-keeps.md)), and any Check results bullet that
 holds no kind ([0090](0090-what-the-state-line-holds.md)), one line per item with its file, line
 range, first words, and kind of record, the longest first, and names the files and sections that
-didn't fit in its report of at most 1,000 words. The session checks each finding, fixes what the
+didn't fit in its report of at most 1,500 words. The session checks each finding, fixes what the
 handoff or the project's files settle, removes that text from every item, or offers to move into
 the project what belongs there, as 0096 says, commits, and asks about the rest. It treats Next up as
 an update does ([0093: Keeping Next up current](0093-keeping-next-up-current.md)), and never rewords
 other text the handoff keeps word for word (0096), which removing part of it does.
+
+The audit also cleans up. A `facts.py` topic, `items`, lists every item with its length,
+who it says it's from ([0114: Whose idea an item is](0114-whose-idea-an-item-is.md)), and the days
+since it last changed. The second agent gets that list, and says which items are finished, could be
+combined, belong elsewhere, or could be dropped, never by age alone. The session does only what's
+clear-cut without asking: it removes what's finished, merges two items that say the same thing, and
+moves items past 100 words into files of their own. It asks about the rest in groups of at most ten
+that need the same answer, in plain words, one question for each group. What the end user keeps is
+marked, so no later audit asks about it again, and "bring back 3" restores one from git.
+
 The update's own questions, such as the text of an item to move into the project's own files, wait
 until the second agent is running, and are then asked one at a time, each answer's change
 committed on its own; in Codex, whose chat waits for the second agent, they come after the audit.
-[0106](0106-questions-from-an-update-or-audit.md) says how both sets are counted and numbered.
-After its report, the audit lists what a new session won't have, which its update holds back
-([0103: What a new session won't have](0103-what-a-new-session-wont-have.md)), then asks one
+[0106](0106-questions-from-an-update-or-audit.md) says how both sets are counted and numbered. Its
+report starts by saying whether the end user can start a new session, which its update holds back
+([0103: What a new session won't have](0103-what-a-new-session-wont-have.md)). Then it asks one
 question per message: first each held question still waiting, then each thing only the person can
-answer, such as a missing reason. It runs only when
-asked, after a message saying it takes minutes and costs more than most commands. In Claude Code
-it runs in the background; in Codex the chat waits, as OpenAI's docs describe. It runs on the
-session's model and effort, unless the command names a model or effort, such as
-`/handoff audit sonnet xhigh`; a model named without an effort runs at xhigh. There is no setting
-for either. Changed by the developer on 2026-10-23 (the update first, and when its questions are
-asked), 2026-11-07 (the example of a held question, the report's ending, and further files),
-2026-12-05 (text no session needs, and its questions one per message), 2026-12-15 (text that
-belongs in the project or that the person hasn't seen), 2026-12-19 (what a new session won't
-have), 2026-12-21 (numbered questions), and 2026-12-24 (Next up).
+answer, such as a missing reason. It runs only when asked, after a message saying it takes minutes
+and costs more than most commands. In Claude Code it runs in the background; in Codex the chat
+waits, as OpenAI's docs describe. It runs on the session's model and effort, unless the command
+names a model or effort, such as `/handoff audit sonnet xhigh`; a model named without an effort
+runs at xhigh. There is no setting for either. Changed by the developer on 2026-10-23 (the update
+first, and when its questions are asked), 2026-11-07 (the example of a held question, the report's
+ending, and further files), 2026-12-05 (text no session needs, and its questions one per message),
+2026-12-15 (text that belongs in the project or that the person hasn't seen), 2026-12-19 (what a
+new session won't have), 2026-12-21 (numbered questions), and 2026-12-24 (Next up, and cleaning
+up).
 
 **Why:**
+
+- Cleaning up: 25 audits traced from 2026-11-07 on, each with its update, removed 18 to-dos and
+  added 14, and only 7 removed any. The second agent looked for what's wrong, never for whether an
+  item belongs. Combining matters most: in a trial on 131 to-dos, one agent would have combined 28
+  into 8, and dropped or moved 15. It asks, because at least two of those 15 were the end user's
+  own, and most items don't say whose they are. Age doesn't decide: some of the oldest were ones
+  the end user asked for.
+- The cleanup's one test, on 2026-12-24: a fresh agent on Opus 5.6, given this task on a copy of a
+  handoff with 146 items, would have combined 42 into 12, moved 4, and dropped 4, none of them
+  marked as the end user's, each with its reason ([costs](../research/fresh-read-cases.md)). The
+  questions that follow haven't been tried.
 
 - An update fixes what its session did, so items that earlier sessions left out of date pile up.
   On a 900-line handoff, on 2026-10-08, a second agent found four such problems that every update

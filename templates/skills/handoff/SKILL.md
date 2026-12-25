@@ -1,7 +1,7 @@
 ---
 name: handoff
 description: Read, update, or audit this project's private session handoff (where the work stands, what's next up, what's waiting on the user or on others, to-dos, and bugs), kept in the private dev-home repo, and file handoff items as GitHub issues when asked. Use when the user runs /handoff or $handoff, asks where things stand or where we left off, asks to update or audit the handoff or change what's next up, or asks to file a handoff item as a GitHub issue.
-allowed-tools: "Bash({{PYTHON}} -I {{SHARED_SKILL_SCRIPTS_DIR}}/prepare.py) Bash({{PYTHON}} -I {{SHARED_SKILL_SCRIPTS_DIR}}/prepare.py *) PowerShell({{PYTHON}} -I {{SHARED_SKILL_SCRIPTS_DIR}}/prepare.py) PowerShell({{PYTHON}} -I {{SHARED_SKILL_SCRIPTS_DIR}}/prepare.py *) Bash({{PYTHON}} -I {{SKILL_DIR}}/issue_status.py) Bash({{PYTHON}} -I {{SKILL_DIR}}/issue_status.py *) PowerShell({{PYTHON}} -I {{SKILL_DIR}}/issue_status.py) PowerShell({{PYTHON}} -I {{SKILL_DIR}}/issue_status.py *) Bash({{PYTHON}} -I {{TOOLKIT_DIR}}/sync.py) Bash({{PYTHON}} -I {{TOOLKIT_DIR}}/sync.py *) PowerShell({{PYTHON}} -I {{TOOLKIT_DIR}}/sync.py) PowerShell({{PYTHON}} -I {{TOOLKIT_DIR}}/sync.py *) Bash(gh label list *) PowerShell(gh label list *) Bash(gh issue list *) PowerShell(gh issue list *)"
+allowed-tools: "Bash({{PYTHON}} -I {{SHARED_SKILL_SCRIPTS_DIR}}/prepare.py) Bash({{PYTHON}} -I {{SHARED_SKILL_SCRIPTS_DIR}}/prepare.py *) PowerShell({{PYTHON}} -I {{SHARED_SKILL_SCRIPTS_DIR}}/prepare.py) PowerShell({{PYTHON}} -I {{SHARED_SKILL_SCRIPTS_DIR}}/prepare.py *) Bash({{PYTHON}} -I {{SHARED_SKILL_SCRIPTS_DIR}}/facts.py) Bash({{PYTHON}} -I {{SHARED_SKILL_SCRIPTS_DIR}}/facts.py *) PowerShell({{PYTHON}} -I {{SHARED_SKILL_SCRIPTS_DIR}}/facts.py) PowerShell({{PYTHON}} -I {{SHARED_SKILL_SCRIPTS_DIR}}/facts.py *) Bash({{PYTHON}} -I {{SKILL_DIR}}/issue_status.py) Bash({{PYTHON}} -I {{SKILL_DIR}}/issue_status.py *) PowerShell({{PYTHON}} -I {{SKILL_DIR}}/issue_status.py) PowerShell({{PYTHON}} -I {{SKILL_DIR}}/issue_status.py *) Bash({{PYTHON}} -I {{TOOLKIT_DIR}}/sync.py) Bash({{PYTHON}} -I {{TOOLKIT_DIR}}/sync.py *) PowerShell({{PYTHON}} -I {{TOOLKIT_DIR}}/sync.py) PowerShell({{PYTHON}} -I {{TOOLKIT_DIR}}/sync.py *) Bash(gh label list *) PowerShell(gh label list *) Bash(gh issue list *) PowerShell(gh issue list *)"
 ---
 
 # Handoff
@@ -41,17 +41,18 @@ to change, commit, and push" says whether to act as the matching command does or
 | `/handoff next clear` | Empties Next up. |
 | `/handoff issue` | Lists the items that could become GitHub issues. |
 | `/handoff issue <item>` | Files that item as a GitHub issue, then links to it from the handoff. |
-| `/handoff audit` | Does a full update and commits it. Then has a second agent, with no context from this session, read the handoff as a new session would, fixes what the handoff or the project's files settle, commits, and asks about the rest. |
+| `/handoff audit` | Does a full update and commits it. Then has a second agent, with no context from this session, read the handoff as a new session would, fixes what the handoff or the project's files settle, commits, and asks about the rest, such as what to drop or combine. |
 | `/handoff audit <model> <effort>` | The same, on that model or at that effort, or both, in either order. |
 
 The commands that change the handoff are `/handoff update`, `next`, `issue`, and `audit`.
 `/handoff next steps?` could be a read or a change, so treat it as a read
 and ask.
 
-`update`, `audit`, and `issue` follow steps kept in `{{SKILL_DIR}}/update-audit-issue.md`, and
-step 3 of "Changing the handoff" says when to read it. The sections "Update", "Audit", "GitHub
-issues", "Issue candidates", "Further files", and "Decisions not in the project yet" are there:
-read it whenever you need one of them.
+`update`, `audit`, and `issue` follow steps kept in `{{SKILL_DIR}}/update-issue.md`, and `audit`
+also in `{{SKILL_DIR}}/audit.md`. Step 3 of "Changing the handoff" says when to read each. The
+sections "Update", "Ending an update", "GitHub issues", "Issue candidates", "Further files", and
+"Decisions not in the project yet" are in the first, and "Audit" in the second: read a file
+whenever you need a section it holds.
 
 Creating or moving a handoff (see "Find this project's handoff") happens only after a yes to
 your offer, asked as one question, such as "Create it, commit, and push?".
@@ -91,6 +92,8 @@ For the handoff:
 - Any other request for a change gets a draft first: the exact text you'd add, change, or remove,
   and where, ending with one question: "Save, commit, and push this?". A plain yes covers all
   three, for that draft only. If you change the draft, show it again and ask again.
+- A pick from the ideas you listed at the end of an update or audit, such as "add 2", is a yes to
+  those as you worded them: save, commit, and push them without asking again.
 - If the reply names only some of the three, such as "save it", do only those, and say what you
   left undone. `sync.py` pushes every commit it makes, so for "commit, but don't push", say so
   and leave the change uncommitted.
@@ -169,11 +172,23 @@ change the label.
   change made elsewhere, gets its own bullet in that environment's subsection, starting
   `Before work here:`.
 
+Each new item in To do or Bugs says who it's from, at the end of its first sentence:
+
+- `(the user)`: they asked for it or decided it.
+- `(agent, agreed)`: an agent's idea that the user picked, or chose to keep.
+- `(agent)`: work left over from something the user approved, or a defect you confirmed.
+
+Add one without asking only when you can point to where the user asked for it or decided it, to
+the approved work it's left over from, or to what shows the defect. Anything else is your own
+idea, such as an improvement, or a "Decide whether" they never raised: don't add it unless they
+pick it from the list that ends an update (see "Ending an update").
+
 Keep out of the handoff anything still true once the current work is done: rules for working on
 the project belong in its AGENTS.md, how it works in its README or docs, and its decisions, built
 or not, and research where its AGENTS.md says. Point to those, and to git history for what was
 done, instead of copying them; To do and Private notes say when the handoff holds them instead.
-A general fact that isn't about this project doesn't belong here either. Neither does text
+A general fact that isn't about this project doesn't belong here either, nor does how the user likes
+to work, which goes in their own rules if they want it kept. Neither does text
 drafted for the user's review that they haven't seen: the item for that work keeps what the draft
 would change and what drafting found. A decision draft isn't such text, and it changes when its
 design does; To do says where it goes.
@@ -282,19 +297,20 @@ is. Next up follows its own section's rules instead.
    2's command.
 2. Have the go-ahead that "When to change, commit, and push" asks for. For a draft, show it now,
    and wait for the yes.
-3. Read the handoff again right before editing it, and keep any change another session made
-   since you last read it: a worktree of this project shares this handoff, and a sync can bring
-   in another PC's version. For `update`, `audit`, and `issue`, also read all of
-   `{{SKILL_DIR}}/update-audit-issue.md` in the same turn, and follow it: it holds their steps.
-   Skip that read only when your context still holds its full text from an earlier read in this
-   session, and no `RELOAD` line has come since that read. For `update` and
-   `audit`, also run `{{PYTHON}} -I {{SKILL_DIR}}/issue_status.py` in the project in that turn;
-   "Update" says what its lines mean.
+3. Read all of the handoff again right before editing it, and keep any change another session made
+   since you last read it: a worktree of this project shares this handoff, and a sync can bring in
+   another PC's version. For `update`, `audit`, and `issue`, also read all of
+   `{{SKILL_DIR}}/update-issue.md` in the same turn, and for `audit`, all of
+   `{{SKILL_DIR}}/audit.md` too, and follow them: they hold those commands' steps. Skip a file's
+   read only when your context still holds its full text from an earlier read in this session, and
+   no `RELOAD` line has come since that read. For `update` and `audit`, also run `{{PYTHON}} -I
+   {{SKILL_DIR}}/issue_status.py` in the project in that turn; "Update" says what its lines mean.
 4. After editing, check the handoff for anything rule 7 forbids, and take it out.
 5. Run
    `{{PYTHON}} -I {{TOOLKIT_DIR}}/sync.py --message "handoff: <name>" "<handoff>"`,
    adding the path, relative to dev-home, of each further file you added, changed, or deleted. It
    commits only those files, then syncs.
+   - `FIX`: nothing was committed. Fix what each line names, then run the same command again.
    - `OFFLINE` or `PENDING`: the commit is safe on this PC, and a later sync pushes it.
    - `PROBLEM`: stop and show it. The handoff is safe on this PC.
 

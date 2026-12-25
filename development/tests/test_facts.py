@@ -1441,3 +1441,88 @@ def test_the_launcher_lets_reads_git_reads_and_pythons_own_cache_through(
     assert result.code == 0, str(result)
     assert result.lines == ["VALUE = 1", "commit"], str(result)
     assert list((folder / "__pycache__").glob("helper.*.pyc")), "Python saved its cache"
+
+
+# ---------------------------------------------------------------------------------------------
+# The items topic, for an audit's cleanup (decision 0042).
+
+ITEMS_HANDOFF = """# Items handoff
+
+**State as of 2026-01-02.**
+
+## Next up
+
+1. Not listed: a step.
+
+## Work in progress
+
+- Add search (the user, 2026-01-02): half built,
+  on the branch `search`. ([details](add-search.md))
+
+  A second paragraph of the same item.
+
+Text that belongs to no item.
+
+## To do
+
+- Decide whether the README needs a table of contents (agent, agreed)
+  - a point under it
+- Tidy the build scripts
+
+## Bugs
+
+* Export writes dates in the wrong order (agent).
+
+## Waiting on others
+
+## Private notes
+
+- Not listed: a note.
+"""
+
+
+def test_the_items_topic_lists_each_items_length_source_and_age(box: Sandbox) -> None:
+    repo = new_repo(box, "Items Repo", origin="https://github.com/you/items.git")
+    result = facts(box, repo, "items")
+    assert result.code == 0 and result.lines == [], "no handoff yet"
+
+    write_handoff(box, "items", ITEMS_HANDOFF)
+    path = "handoffs/github/you/items/HANDOFF.md"
+    old = {"GIT_AUTHOR_DATE": "2026-01-02T12:00:00Z", "GIT_COMMITTER_DATE": "2026-01-02T12:00:00Z"}
+    git("-C", str(box.content), "add", "--", path)
+    git(
+        "-C",
+        str(box.content),
+        "commit",
+        "--quiet",
+        "-m",
+        "handoff: items",
+        env={**os.environ, **old},
+    )
+    changed = ITEMS_HANDOFF.replace("- Tidy the build scripts", "- Tidy the build scripts and logs")
+    write_handoff(box, "items", changed)
+    result = facts(box, repo, "items")
+    lines = [
+        re.sub(r"last changed [1-9]\d* days ago", "last changed long ago", x) for x in result.lines
+    ]
+    assert lines == [
+        "item: Work in progress, line 11, 18 words, from (the user), last changed long ago: "
+        "Add search (the user, 2026-01-02): half built, on the branch `search`. A second "
+        "paragraph...",
+        "item: To do, line 20, 16 words, from (agent, agreed), last changed long ago: "
+        "Decide whether the README needs a table of contents (agent, agreed) - a point...",
+        "item: To do, line 22, 6 words, doesn't say who it's from, last changed 0 days ago: "
+        "Tidy the build scripts and logs",
+        "item: Bugs, line 26, 8 words, from (agent), last changed long ago: "
+        "Export writes dates in the wrong order (agent).",
+    ], str(result)
+
+
+def test_the_items_topic_reads_items_as_a_save_does(box: Sandbox) -> None:
+    # facts.py copies the reading, since it loads nothing from internal/shared/.
+    module = facts_module(box, "facts")
+    saved = shared_module(box, "handoffs").read_items(ITEMS_HANDOFF)
+    listed = module.handoff_items(ITEMS_HANDOFF)
+    joined = [(section, " ".join(" ".join(lines).split())) for section, _, lines in listed]
+    assert joined == [(item.section, item.text) for item in saved]
+    assert len(joined) == 6

@@ -11,6 +11,7 @@ Name the topics you want. It prints each topic's lines, as key: value, in the or
     skills          each skill and its state on this PC: dev-home-toolkit's own, then the user's
     preferences     the running skill's preferences on this PC (one line each)
     local-work      the project's uncommitted changes, stashes, and commits that no remote has
+    items           the handoff's items, with each one's length, source, and age (one line each)
 
 It only reports, and only from this PC: it changes nothing and never uses the network, which is
 what lets a skill run it without asking first. Anything a skill needs done, rather than told,
@@ -244,6 +245,21 @@ Outside git it prints:
     stashes: 0
     unpushed: 0
 
+THE ITEMS TOPIC
+
+Run it in the project's folder, like the handoff topic, which finds the handoff it reads. It prints
+one line for each item in the handoff's Work in progress, To do, Bugs, and Waiting on others, in
+order, for an audit's cleanup (decision 0042): its section, the number of its first line, its
+length without the pointer to its details, who it says it's from (decision 0114), when it last
+changed, and its first words:
+
+    item: To do, line 48, 31 words, from (the user), last changed 3 days ago: Add search ...
+    item: Bugs, line 60, 112 words, doesn't say who it's from, last changed 41 days ago: Export ...
+
+One git call, git blame, says when each line last changed. A line not committed yet counts as
+changed now. When git fails, each line says it can't tell when the item last changed. With no
+handoff yet, it prints nothing.
+
 ALL TOPICS
 
 Every line is written as UTF-8, so an accented letter in a name, path, or commit subject reaches
@@ -263,6 +279,7 @@ import re
 import shutil
 import subprocess
 import sys
+import time
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 from pathlib import Path
@@ -279,6 +296,7 @@ TOPICS = (
     "skills",
     "preferences",
     "local-work",
+    "items",
 )
 
 # The most newer-commit lines the newer-commits topic prints. Its newer line has the full count.
@@ -1209,6 +1227,80 @@ def local_work_lines(place: HandoffPlace) -> list[str]:
     return lines
 
 
+# The sections the items topic lists, and what it reads in them: the line that starts an item, how
+# an item says who it's from, and the pointer to the file with its details.
+# internal/shared/handoffs.py reads items the same way (a test checks), for the check a handoff's
+# commit gets.
+ITEM_SECTIONS = ("Work in progress", "To do", "Bugs", "Waiting on others")
+ITEM = re.compile(r"(?:[-*+]|\d+[.)])\s+")
+ITEM_SOURCE = re.compile(r"\((the user|agent, agreed|agent)\b")
+ITEM_POINTER = re.compile(r"\(\[details\]\([^)]*\)\)")
+# A line of git blame -t: when it was last changed, in seconds, and its number.
+BLAMED = re.compile(r" (\d{9,}) [+-]\d{4} +(\d+)\) ?")
+# How many of an item's words its line gives.
+ITEM_WORDS_SHOWN = 14
+
+
+def handoff_items(text: str) -> list[tuple[str, int, list[str]]]:
+    """Each item in a handoff: its section, the number of its first line, and its lines, without its
+    bullet. An item ends at the next one, at a heading, or at a paragraph that isn't indented."""
+    section = ""
+    found: list[tuple[str, int, list[str]]] = []
+    inside = False
+    blank = True
+    for number, line in enumerate(text.splitlines(), 1):
+        start = ITEM.match(line)
+        if line.startswith("#"):
+            if line.startswith("## "):
+                section = line[3:].strip()
+            inside = False
+        elif start:
+            found.append((section, number, [line[start.end() :]]))
+            inside = True
+        elif inside and (not line.strip() or not blank or line[0].isspace()):
+            found[-1][2].append(line)
+        else:
+            inside = False
+        blank = not line.strip()
+    return found
+
+
+def item_lines(place: HandoffPlace) -> list[str]:
+    """The items topic's lines. When git fails, each says it can't tell when the item changed."""
+    try:
+        text = (Path(CONTENT_DIR) / place.handoff).read_text(encoding="utf-8-sig")
+    except FileNotFoundError:
+        return []
+    changed: dict[int, int] = {}
+    for line in run_git("blame", "-t", "--", place.handoff, cwd=CONTENT_DIR).lines:
+        found = BLAMED.search(line)
+        if found:
+            changed[int(found.group(2))] = int(found.group(1))
+    now = time.time()
+    lines: list[str] = []
+    for section, first, parts in handoff_items(text):
+        if section not in ITEM_SECTIONS:
+            continue
+        words = re.sub(ITEM_POINTER, "", " ".join(parts)).split()
+        source = ITEM_SOURCE.search(" ".join(words))
+        who = f"from ({source.group(1)})" if source else "doesn't say who it's from"
+        times = [
+            changed[number]
+            for number, part in enumerate(parts, first)
+            if part.strip() and number in changed
+        ]
+        age = "can't tell when it last changed"
+        if times:
+            days = int(max(0.0, now - max(times)) // 86400)
+            age = f"last changed {days} day{'' if days == 1 else 's'} ago"
+        opening = " ".join(words[:ITEM_WORDS_SHOWN])
+        more = "..." if len(words) > ITEM_WORDS_SHOWN else ""
+        lines.append(
+            f"item: {section}, line {first}, {len(words)} words, {who}, {age}: {opening}{more}"
+        )
+    return lines
+
+
 def skill_folders(root: Path) -> list[Path]:
     """Each skill in a folder, as setup sees one: a folder with a SKILL.md, in name order."""
     try:
@@ -1503,6 +1595,7 @@ def collect(topics: Sequence[str], skill: str | None = None) -> list[str]:
         "skills": skills_lines,
         "preferences": lambda: preferences_lines(skill),
         "local-work": lambda: local_work_lines(handoff_place()),
+        "items": lambda: item_lines(handoff_place()),
     }
     lines: list[str] = []
     for topic in asked:
