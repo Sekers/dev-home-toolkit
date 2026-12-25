@@ -19,9 +19,10 @@ Who removes records, and when:
   its further file, and in the whole of each environment's subsection and file it changes. It
   leaves other items' records for an audit. Where an item mixes a record with something needed,
   it removes only the record, and a record that shows something still true becomes that fact. It
-  removes nothing it's unsure of, and nothing from an item's opening words, Next up, or text the
-  end user approved word for word, and keeps a finding or a decision's reasons until they move
-  into the project. After committing, it lists what it removed, one line per file or section.
+  removes nothing it's unsure of, and nothing from an item's opening words or text the end user
+  approved word for word, and keeps a finding or a decision's reasons until they move into the
+  project. After committing, it lists what it removed, one line per file or section. Next up has
+  rules of its own ([0093](0093-keeping-next-up-current.md)).
 - **An audit's second agent** lists the records in every item and further file, and the session
   removes them ([0042](0042-handoff-audit.md)). Nothing prompts an audit: the end user runs one
   when they choose.
@@ -37,11 +38,12 @@ decisions and research, which go where its AGENTS.md says ([0092](0092-decision-
 text drafted for the end user's review that they haven't seen: its item keeps what the draft would
 change and what drafting found, and a later session drafts again against the files as they are
 then. The end user's own words, wording they approved, a draft they've seen but not answered, and
-anything they ask to keep stay word for word. An update carries none of that text in from a
-session's scratchpad ([0041](0041-what-a-handoff-update-reviews.md)), and an audit's second agent
-lists it.
+anything they ask to keep stay word for word, except in Next up. An update carries none of that
+text in from a session's scratchpad ([0041](0041-what-a-handoff-update-reviews.md)), and an audit's
+second agent lists it.
 
-Decided by the developer on 2026-12-05, changed on 2026-12-15 (drafts not seen).
+Decided by the developer on 2026-12-05, changed on 2026-12-15 (drafts not seen) and 2026-12-24 (Next
+up).
 
 **Why:**
 

@@ -7,11 +7,11 @@ steps agents follow are in the skill itself:
 
 | Command | What it does |
 | --- | --- |
-| `/handoff` | Syncs your dev-home, then summarizes this project's handoff, starting with Next up, with a link to the file. Right after Next up, it gives any step this PC needs before you work there, such as rebuilding a program after a change made on another PC. If the project has commits since the one the handoff last checked, it says how many and what they cover. If this copy of the project lacks commits that check had, it says to pull first. |
+| `/handoff` | Syncs your dev-home, then summarizes this project's handoff, starting with Next up, with a link to the file. Right after Next up, it gives any step this PC needs before you work there, such as rebuilding a program after a change made on another PC. If the project has commits since the one the handoff last checked, it says how many and what they cover. If this copy of the project lacks commits that check had, it says to pull first. When Next up is empty or no longer fits, it ends with what it would start with and why, and saves none of that. |
 | `/handoff <question>` | The same, then answers the question. |
-| `/handoff update` | Brings the whole handoff up to date, including what this session decided, built, changed, and learned, and lists where each went so you can spot a gap. Checks each commit since the last update against the handoff, and says which items each one changed. Removes from Next up what's finished, and quotes what it removed. Removes records a later session won't need from what it changes, and lists them. Ends by listing what a new session won't have, such as work still running or commits no remote has (see [Starting a new session](#starting-a-new-session)). |
+| `/handoff update` | Brings the whole handoff up to date, including what this session decided, built, changed, and learned, and lists where each went so you can spot a gap. Checks each commit since the last update against the handoff, and says which items each one changed. Keeps Next up current, and suggests a new one when the plan should change. Removes records a later session won't need from what it changes, and lists them. Ends by listing what a new session won't have, such as work still running or commits no remote has (see [Starting a new session](#starting-a-new-session)). |
 | `/handoff update <text>` | The same, with your text worked in, in any words. The text can also set, add to, or clear Next up. |
-| `/handoff next` | Shows Next up. |
+| `/handoff next` | Shows Next up. When it's empty or no longer fits, suggests what to start with. |
 | `/handoff next <text>` | Replaces Next up. Nothing else changes. |
 | `/handoff next clear` | Empties Next up. |
 | `/handoff issue` | Lists the items that could become GitHub issues. |
@@ -51,23 +51,27 @@ is your go-ahead. Some examples:
   exact text, keeps its question's number. When the total changes, such as when an audit's second
   agent finds more to ask, the agent says so. When you turn to something else, it does
   that first, then goes on with the questions.
-- **Only you add to Next up or reword it.** An update removes what's finished, even part of a
-  step, whether the session did it or found it done in the project, such as in commits it pulled.
-  It leaves anything it isn't sure of, and its report quotes what it removed; `/handoff next`
-  puts it back.
+- **You decide what's next, and the agent keeps Next up current.** An update removes what's
+  finished, even part of a step, whether the session did it or found it done in the project, such
+  as in commits it pulled. It writes in what you clearly decided, and corrects words that are out
+  of date, such as a version, when what to do and its order stay the same. Its report quotes each
+  change, and `/handoff next` changes it back. Any other change to what gets done, or when, is a
+  suggestion: the agent shows you the whole Next up as it would read, says why, and saves it only
+  after your yes. When it can't tell which kind a change is, it asks. It leaves out what you've put
+  off.
 - **A handoff keeps only what a later session needs.** Records of what was done, results a newer
   one replaced, what was true before a change, and when something was found or decided stay in
   git history, not the handoff. An update writes none, and removes them from what it changes,
   such as an item or a whole environment's notes, and its report lists what it removed. It keeps
-  anything it isn't sure of, and never removes anything from Next up or from text you approved
-  word for word. Records in items no session changes wait for an [audit](#audits). Your project's
-  decisions, built or not, and its research go where its AGENTS.md says: the agent offers a
-  decision's exact text as soon as it's made. Until you say yes, a decision still to build waits
-  in its to-do, and a decision not to build waits in Private notes, with a to-do watching for the
-  moment to decide again. A draft the agent wrote for your review that you haven't seen isn't
+  anything it isn't sure of, and never removes anything from text you approved word for word,
+  except in Next up, as above. Records in items no session changes wait for an
+  [audit](#audits). Your project's decisions, built or not, and its research go where its
+  AGENTS.md says: the agent offers a decision's exact text as soon as it's made. Until you say yes,
+  a decision still to build waits in its to-do, and a decision not to build waits in Private notes,
+  with a to-do watching for the moment to decide again. A draft the agent wrote for your review that you haven't seen isn't
   kept: its item says what the draft would change and what drafting found. Your own words,
   wording you approved, a draft you've seen but not answered, and anything you ask to keep stay
-  word for word.
+  word for word, except in Next up.
 - **Long items move into further files.** Once an item passes about 100 words (never the State
   line, Next up, or Check results), its details move to
   a file of their own beside `HANDOFF.md`, and the item keeps a short summary ending in a
@@ -116,7 +120,7 @@ is your go-ahead. Some examples:
   you, or, in a mode that decides for you, such as Claude Code's auto mode, its own reviewer
   decides ([how to always be asked](../reference/approvals.md#filing-an-issue)). Issues work for
   projects on GitHub, with `gh` signed in.
-- **You can stop the suggestions,** all of them or only some kinds, with
+- **You can stop the issue suggestions,** all of them or only some kinds, with
   [`/dev-home configure`](dev-home.md), such as `/dev-home configure stop offering issues`. The
   setting is "Leave out of GitHub issue offers"
   (`skills.handoff.preferences.omitFromIssueOffers`), and takes any of these: `bug` for every item
@@ -165,8 +169,8 @@ project or that you haven't seen yet, in every item and further file. Your agent
 finding, fixes what the handoff or your project's files settle, removes those records, offers to
 move into your project what belongs there, cuts drafts you haven't seen down to what they'd
 change, commits, and lists what it changed, then what a new session won't have. Then it asks what
-only you can answer, one question at a time. It never changes Next up with its fixes, and never
-rewords text the handoff keeps word for word, such as your own words or text you approved, even to
+only you can answer, one question at a time. It treats Next up as an update does, and never rewords
+other text the handoff keeps word for word, such as your own words or text you approved, even to
 remove part of it; it asks instead.
 
 An update fixes what the current session changed, and an audit finds what earlier sessions left

@@ -3,7 +3,7 @@
 What fresh agents' reads of a change, and independent reviews, cost and found in this repo, as
 evidence for deciding when to offer one (AGENTS.md's "Clarity for agents", and
 [A fresh agent's read](../fresh-agent-reads.md) for how to run one). Each case comes from the
-session that ran it, from 2026-10-12 to 2026-12-23. Token counts are as each agent product
+session that ran it, from 2026-10-12 to 2026-12-24. Token counts are as each agent product
 reported them.
 
 ## Reads that ran
@@ -22,6 +22,8 @@ reported them.
 | Numbered questions and text for the project, in the handoff skill ([0106](../decisions/0106-questions-from-an-update-or-audit.md)), and the new `pre-commit-change-check` skill ([0107](../decisions/0107-pre-commit-change-check.md)) | 2026-12-21, before their commits | Opus 5.6, its default effort, through `claude -p` with none of the developer's own rules | about 12,400 words: the handoff skill's `SKILL.md` and `update-audit-issue.md`, the new skill, and the two decisions; fourteen scenarios | 46,130 tokens, 5 tool calls, 78 seconds, $0.42 at API prices | 12 points: 9 real and one of small wording, fixed before the commits, and 2 set aside as covered elsewhere |
 | Read-only git and the `STALE` step, in the operating rules and three skills ([0099](../decisions/0099-showing-what-changed-in-dev-home.md)) | 2026-12-21, before `6b5ccd5` | Opus 5.6, the session's effort | about 9,300 words: the operating rules, dev-home's `AGENTS.md`, and the `dev-home`, `handoff`, and `knowledge` skills; eleven scenarios | 89,823 tokens, 6 tool calls, 67 seconds | 4 points, none in the new words: 1 real gap in the rule, fixed in the commit, and 3 in older text, left for later |
 | What issue offers leave out, in the handoff skill's issue steps ([0108](../decisions/0108-what-issue-offers-leave-out.md)) | 2026-12-22, before `9f42e2f` | Opus 5.6, the session's effort | about 10,900 words: `SKILL.md` and `update-audit-issue.md`, and a small made-up handoff; ten scenarios | 91,397 tokens, 3 tool calls, 86 seconds | all ten scenarios right; 1 point in the new text, fixed before the commit, and 10 in older text, left for later |
+| Correcting whatever is settled in Next up, in the handoff skill, a wording later set aside ([0093](../decisions/0093-keeping-next-up-current.md)) | 2026-12-24 | Opus 5.6, the session's effort | about 11,000 words: `SKILL.md` and `update-audit-issue.md`; sixteen scenarios, twelve from real updates | 95,144 tokens, 3 tool calls, about 1.8 minutes | it added work and removed an open choice without asking, which led to another design |
+| Next up's upkeep and suggestions, the design that replaced it (0093) | 2026-12-24, before its commit | Opus 5.6, the session's effort | about 11,200 words: the same two files; the same sixteen scenarios and eight new ones | 98,837 tokens, 3 tool calls, about 2.1 minutes | no change to the plan without asking in the 7 scenarios meant to tempt it; 6 points led to new wording before the commit |
 
 ## Reviews and audits that ran
 
@@ -59,8 +61,8 @@ reported them.
 ## Limits
 
 - Which points were real is the session's own judgment, each checked against the files.
-- Half the reads ran on Sonnet at xhigh in October 2026; models, efforts, and prices have changed
-  since.
+- Six of the 14 reads ran on Sonnet at xhigh in October 2026; models, efforts, and prices have
+  changed since.
 - The cases are the ones sessions recorded, not every read or review that ran.
 
 ## Add to it

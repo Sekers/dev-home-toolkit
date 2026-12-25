@@ -62,10 +62,10 @@ Follow "Changing the handoff". While updating:
   what rule 2 and the end of "Sections" allow. Write no records, and remove those already there.
   Where an item mixes a record with something needed, remove only the record, and where a record
   shows something still true, such as what's installed, keep that fact in the present tense. Remove
-  nothing you're unsure of, nothing from an item's opening words or from Next up, and remove or
-  reword nothing in text the end of "Sections" keeps word for word: ask instead. Leave other items'
-  records for an audit. Keep a finding or a decision's reasons that the project's files don't hold
-  yet until they're in the project (see the first bullet).
+  nothing you're unsure of, nothing from an item's opening words, and remove or reword nothing in
+  text the end of "Sections" keeps word for word: ask instead. Next up has its own bullet below.
+  Leave other items' records for an audit. Keep a finding or a decision's reasons that the
+  project's files don't hold yet until they're in the project (see the first bullet).
 - Set the "State as of" line to today and the commit this update brought the handoff up to date
   with. In Check results, update the bullet of each kind of check this session ran, as Check
   results in "Sections" says, keep the other kinds' bullets, and add one for a new kind. Don't
@@ -90,14 +90,29 @@ Follow "Changing the handoff". While updating:
   those files only after a yes. Then run the checks the project asks for, and ask to commit and push
   as one follow-up, the way the project's own rules and the user's own rules say, showing anything
   that changed since the yes. Say what you moved and why.
-- Next up: if the user's text says what to do with it, do that. Otherwise, remove from it what's
-  finished, even when that's only part of a step: what this session finished, or confirmed
-  finished from the project itself, such as in commits it brought in, the code, or an issue
-  closed as completed. Keep the rest as written, apart from list numbers. When you're unsure
-  whether something is finished, such as work done but not yet checked, or a commit that may
-  cover only part of a step, leave it. After committing,
-  quote what you removed, say what you left because you were unsure, and say that
-  `/handoff next` changes it.
+- Next up: first do what the user's text says about it. Each other change it needs is one of two
+  kinds, unless that text says to leave it alone. When you can't tell which kind, it's a
+  suggestion.
+  - **Upkeep:** make it without asking.
+    - Remove what's finished, even when that's only part of a step: what this session finished, or
+      what the project shows is finished, such as in commits, the code, or an issue closed as
+      completed. Work done but not yet checked isn't finished.
+    - Write in what the user clearly decided this session about what comes next, and no more:
+      whatever else seems to follow from it is a suggestion.
+    - Correct words that are out of date, such as a version, a count, or a pointer to an item, and
+      take out a reason that no longer holds, when what to do and its order stay the same.
+  - **A suggestion:** any change to what gets done, or when, that the user hasn't clearly decided:
+    adding, dropping, replacing, or reordering steps, changing what one waits for, or dropping
+    something the user still has to decide. Suggest one only when this session's work, a newer
+    commit, or new information gives a reason the user hasn't already turned down, or when no step
+    is left and the handoff shows what comes next. When Next up was already empty, don't: reading
+    the handoff does that. Leave out what the user has put off. Ask after committing, as one of the
+    update's questions: show the whole Next up as it would read, say why, and ask "Save this as
+    Next up, commit, and push?". Without a yes, change nothing.
+
+  Keep the rest as written, apart from list numbers. After committing, quote what you removed and
+  each fix's old and new words, say what you left because you were unsure it was finished, and, if
+  you changed anything, say that `/handoff next` changes Next up.
 - Text after `update` is the user's instructions for this update, in any words: a decision, a
   new bug, an item to drop, what's next up, and so on. Put each part where it fits, and
   afterwards say where each part went. If a part is unclear, or conflicts with what you found
@@ -261,10 +276,10 @@ and 2 run once, and these steps for the edit:
    wrong name, or an item that a later decision has overtaken, and remove text that rule 2 or the
    end of "Sections" keeps out, from every item, as "Update" says for what you remove, keep, and
    offer to move into the project. When two items contradict each other and a recorded decision
-   settles which is right, follow the later decision, and say so. Never change Next up, and
-   never reword text the end of "Sections" keeps word for word, which removing part of it does:
-   when a finding touches either, ask instead. A fix in the project's own files is shown as
-   exact text first, as in "Update".
+   settles which is right, follow the later decision, and say so. A finding about Next up is
+   upkeep or a suggestion, as "Update" says. Never reword text the end of "Sections" keeps word
+   for word, which removing part of it does: when a finding touches it, ask instead. A fix in the
+   project's own files is shown as exact text first, as in "Update".
 7. Commit as in "Changing the handoff". Then tell the user each change and why, in one line
    each, but removals in one line per file or section. When nothing is wrong, say so, and commit
    nothing. Then list what a new session won't have, as "What a new session won't have" says.

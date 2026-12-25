@@ -15,8 +15,9 @@ holds no kind ([0090](0090-what-the-state-line-holds.md)), one line per item wit
 range, first words, and kind of record, the longest first, and names the files and sections that
 didn't fit in its report of at most 1,000 words. The session checks each finding, fixes what the
 handoff or the project's files settle, removes that text from every item, or offers to move into
-the project what belongs there, as 0096 says, commits, and asks about the rest. It never changes
-Next up or rewords text the handoff keeps word for word (0096), which removing part of it does.
+the project what belongs there, as 0096 says, commits, and asks about the rest. It treats Next up as
+an update does ([0093: Keeping Next up current](0093-keeping-next-up-current.md)), and never rewords
+other text the handoff keeps word for word (0096), which removing part of it does.
 The update's own questions, such as the text of an item to move into the project's own files, wait
 until the second agent is running, and are then asked one at a time, each answer's change
 committed on its own; in Codex, whose chat waits for the second agent, they come after the audit.
@@ -33,7 +34,7 @@ for either. Changed by the developer on 2026-10-23 (the update first, and when i
 asked), 2026-11-07 (the example of a held question, the report's ending, and further files),
 2026-12-05 (text no session needs, and its questions one per message), 2026-12-15 (text that
 belongs in the project or that the person hasn't seen), 2026-12-19 (what a new session won't
-have), and 2026-12-21 (numbered questions).
+have), 2026-12-21 (numbered questions), and 2026-12-24 (Next up).
 
 **Why:**
 
@@ -117,7 +118,7 @@ have), and 2026-12-21 (numbered questions).
   saves one sync, about 1.7 seconds, on a rare command, while the update's work would wait
   uncommitted for the audit's minutes. It was weighed while an update still asked before clearing
   Next up, which a single commit would have let share the update's commit
-  ([0093](0093-what-an-update-removes-from-next-up.md)).
+  ([0093](0093-keeping-next-up-current.md)).
 - The invitation and a held question in one message, as approved on 2026-10-23; or no invitation
   at all, which leaves the person unsure that answering a listed item gets it added.
 - A list of what only the person can answer, ending "Answer any of these and I'll add it, commit,

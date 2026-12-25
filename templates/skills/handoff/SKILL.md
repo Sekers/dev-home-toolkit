@@ -34,7 +34,7 @@ to change, commit, and push" says whether to act as the matching command does or
 | --- | --- |
 | `/handoff` | Summarizes the handoff, starting with Next up. |
 | `/handoff <question>` | The same, then answers the question. |
-| `/handoff update` | Full update: brings the whole handoff up to date, and removes from Next up what's finished. |
+| `/handoff update` | Full update: brings the whole handoff, Next up included, up to date. |
 | `/handoff update <text>` | The same full update, with the user's text worked in. The text can also set, add to, or clear Next up. |
 | `/handoff next` | Shows Next up. |
 | `/handoff next <text>` | Replaces Next up with the text. Nothing else changes. |
@@ -119,8 +119,8 @@ change the label.
   up to date with, by hash, such as `3f9c2ab`, so a later read can list the commits after it
   (see `newer` in "Find this project's handoff"). Nothing else goes there: work not pushed yet
   goes in Work in progress.
-- **Next up:** what the user wants the next session to start with. Only the user adds to it or
-  rewords it (see "Next up").
+- **Next up:** what the user wants the next session to start with, in order. The user decides
+  the plan, and agents keep it up to date (see "Next up").
 - **Check results:** one bullet for each kind of check the project runs again, starting with its
   name: the latest run's result, where it ran when that matters, its date, and its commit, or
   `uncommitted, on <commit>`, such as `- Tests: all passed, 2026-01-05, 3f9c2ab`. A kind is one
@@ -179,7 +179,7 @@ would change and what drafting found. A decision draft isn't such text, and it c
 design does; To do says where it goes.
 The user's own words, wording they approved, a draft other than a decision draft that they've seen
 but not answered, and anything they ask to keep stay word for word, and their items say which each
-is.
+is. Next up follows its own section's rules instead.
 
 ## Find this project's handoff
 
@@ -268,6 +268,9 @@ is.
      handoff or the code.
    - `newer` is `unknown`: never say the handoff matches the code, since nothing compared them.
 
+   When Next up is empty, or what you've read shows that its plan no longer fits, end the summary
+   with what you'd start with and why, leaving out what the user has put off. Save none of it.
+
    If the user asked a question, answer it. An item with a `details` link keeps the rest of
    what's known about it in that file: read it when the question needs more than the summary.
 
@@ -301,17 +304,23 @@ config. That is not bypassing signing, and the project repos keep signing as usu
 ## Next up
 
 Next up is what the user wants the next session to start with. It's the section directly under
-the "State as of" line, so it's the first thing anyone reads. Only the user adds to it or
-rewords it: through `next`, or the text of an `update`. An update also removes what's finished
-(see "Update"). Never add to it, reword it, or remove anything else from it on your own
-judgment.
+the "State as of" line, so it's the first thing anyone reads. What to do, and in what order, is
+the user's decision: never change that on your own judgment. They make it through `next`, the text
+of an `update`, a yes to a suggestion, or a clear decision in the session, which the next `update`
+writes in. An update or audit also keeps the words up to date, and suggests a new plan when it
+should change (see "Update").
+
+When you write a step, keep it short: the work, and the item that holds its details, such as
+`Fix the login timeout (Bugs)`. Leave out what that item says, such as versions, counts, or what's
+left, but keep any detail the user gave that no item holds.
 
 - `/handoff next`: run Read steps 1 and 2, then show Next up as written, or say it's empty.
-  Change nothing.
+  When it's empty or no longer fits, read the rest and suggest what to start with, as step 3 of
+  "Read" says. Change nothing.
 - `/handoff next <text>`: replace Next up with the text. If the text says to add to it, such as
   "also push the wiki", keep what's there and add it. Keep the user's meaning; you may tighten
   the wording and point to related items. Point to them by name, not number, because numbers
-  change when items are removed. Say what you replaced.
+  change when items are removed. Say what you replaced, and anything in the text you left out.
 - `/handoff next clear`: empty the section, leaving its heading, or say it's already empty and
   change nothing. This applies only when nothing follows `clear`: `/handoff next clear the old
   wiki pages` sets Next up to that text.
