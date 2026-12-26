@@ -58,8 +58,16 @@ its work, with no word from the end user, leaves the handoff further behind.
 - Offering only when the end user says they're stopping: nothing prompts someone who just closes
   the window.
 - Offering whenever a piece of work is done: that can be each small fix.
+- Wording of its own for questions about saving a single item: this rule already quiets the ones
+  agents start. Of 93 in the same logs, each read and sorted by who started it, 53 were the end
+  user's and 33 the agent's, and 7 weren't about saving an item. In tests like those above, 9 runs
+  before the change and 9 with it, a decision was just made, a bug was found in another project, or
+  a line in the handoff was out of date, all with work half done. Agents brought up the handoff in 7
+  before, and in 1 with it, without asking anything. Asked to save a note, they still drafted it and
+  asked before saving, in 3 of 3.
 - A setting: turning offers off doesn't change when they come, and nothing shows that anyone wants
   none.
 
 **Look again if:** offers still come in the middle of work, updates start missing what a session did,
-or agents in Codex don't follow the rule.
+agents in Codex don't follow the rule, or bugs that agents find in another project get forgotten: in
+those tests, with this rule, they told the end user about one but didn't offer to save it.
