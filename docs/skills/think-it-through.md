@@ -34,8 +34,11 @@ In Codex, type `$think-it-through` in place of `/think-it-through`.
   a check put off whole when only part of it needs your OK, an option added because someone
   might want it or to match an earlier choice, with nothing to show anyone needs it, and a fix
   that's right for every option dressed up as an option of its own.
-  When you ask about its recommendation, the agent answers, and changes it only for something it
-  missed, saying what.
+- **When you reply with a question or something new,** the agent answers, and changes its
+  recommendation, or adds to it, only for something it missed, such as a need, an option, or a "what
+  if". It then starts with "Thinking this through again:", says what it missed, and goes through the
+  steps for it first, so you don't have to type the command again. A change without that line was
+  made on the spot: ask it to think it through.
 - **`fresh` costs more.** 2 or 3 agents each look at the recommendation from one angle, without
   the first agent's options or pick. Before starting, the agent writes down what would change
   its pick, and tells you how many agents it's starting, about how long they'll take (often 10

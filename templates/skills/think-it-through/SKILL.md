@@ -105,9 +105,11 @@ Where the user's own rules or the project's say more about decisions, follow tho
 
    When there are several decisions, give this reply for the one the others depend on, and say
    how many follow.
-5. When the user asks about your recommendation, answer the question. Change the
-   recommendation only for a fact or case you missed; then say what you missed, and redo the
-   whole comparison.
+5. When the user then asks or adds something, answer it. Change your recommendation, or add to it,
+   only for something you missed, such as a need, an option, or a "what if", and never on the
+   spot: start with "Thinking this through again:" and what you missed, go through steps 2 and 3
+   for it, and reply as in step 4. Otherwise keep your recommendation, and ask the same question
+   again.
 
 **A workaround** avoids a bug's effect instead of fixing it, such as a retry, a delay, a pinned
 version, or a special case. Never make adding, changing, or removing one your own choice: offer

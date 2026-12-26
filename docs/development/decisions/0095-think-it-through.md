@@ -16,7 +16,10 @@ agents with none of the conversation test the recommendation. Decided by the dev
   project, what relies on what each option changes, and who needs what each option adds, checks
   its reply against a table of thoughts that skip a step, and ends with each option's gains and
   costs, with "(assumed)" after each claim of fact it hasn't checked, a recommendation, the
-  Causes, Checked, Still unknown, and Worth revisiting lines, and one question.
+  Causes, Checked, Still unknown, and Worth revisiting lines, and one question. When the end user
+  then asks or adds something, it changes its recommendation, or adds to it, only for something it
+  missed, and never on the spot: it starts with "Thinking this through again:" and what it missed,
+  and goes through the steps for that first (changed on 2026-12-25).
 - **`fresh`** is the first word after the command. Before starting any agent, the skill writes
   down what would change its pick, and tells the end user how many agents, about how long, and
   their tokens, then starts them without asking: typing `fresh` is the go-ahead. When the words
@@ -118,6 +121,18 @@ agents with none of the conversation test the recommendation. Decided by the dev
   ([think-it-through tests](../research/think-it-through-tests.md)), the old skill made the same
   miss in a fresh session, and the new one didn't; where only the roadmap showed a need, both
   counted it.
+- **What a follow-up adds** (added 2026-12-25): in one design session, the end user ran this skill
+  four times. Three times, a question between two runs added a need, an option, or a case, such
+  as whether the plan would also save disk space. Each time, the agent changed its plan on the
+  spot, and a later run overturned the change: it hadn't looked for what used the space, or tried
+  the new part on real cases. Step 5 already said to change the recommendation only for a fact or
+  case it had missed, and to redo the whole comparison. In one PC's logs of 147 runs, though, when a
+  follow-up changed the recommendation, the agent redid the comparison 3 times out of 17, in
+  shorter and longer sessions alike, while all 147 runs gave the skill's fixed opening line and 145
+  its Checked and Still unknown lines
+  ([think-it-through tests](../research/think-it-through-tests.md)). So step 5 now has a fixed
+  opening line of its own, and covers adding to the recommendation as well as changing it. The
+  line also shows the end user whether the steps were done.
 
 **Costs:**
 
@@ -146,6 +161,9 @@ agents with none of the conversation test the recommendation. Decided by the dev
 - **Keeping draft testing in `fresh`** (2026-12-18): it tested what the developer didn't mean the
   skill for. Testing drafts of skills, rules, and other instructions gets a skill of its own
   instead ([0102: A skill for testing drafts](0102-a-skill-for-testing-drafts.md)).
+- **A sentence in step 5 sending the agent back to the steps for a new need, option, or case, with
+  no fixed line** (2026-12-25): the old step 5 already asked for the same work in plain words, and
+  mostly wasn't followed.
 - **A second `fresh` word that keeps the end user's rules out of a test** (2026-12-18): only a
   draft of something shared needs that, and `fresh` no longer tests drafts.
 - **A go-ahead before each `fresh` run:** only needed while a chat's "think it through fresh"
@@ -199,6 +217,8 @@ agents with none of the conversation test the recommendation. Decided by the dev
   which would point to `fresh-test`
 - Claude Code starts completing what follows a skill's name
 - an agent added later reads `disable-model-invocation` or `argument-hint` differently
+- a recount of the logs still shows most follow-ups changing a recommendation without "Thinking this
+  through again:"
 - agents with the Cons step still miss an option that removing a con would have made the best
 - agents still give one of the table's reasons in words it doesn't name
 - an agent still says how something that relies on a change behaves without reading it, or

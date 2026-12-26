@@ -131,12 +131,47 @@ that prompted the change, and the new one didn't; where the roadmap was the only
 need, the new text did no harm. Each run used about 67,000 to 88,000 tokens and took 150 to 220
 seconds, the four run at once.
 
+## A follow-up that changes the recommendation (2026-12-25)
+
+For step 5's fixed opening line in [0095](../decisions/0095-think-it-through.md).
+
+**In real sessions:** the developer's Claude Code logs on one PC held 147 typed runs in 31 sessions.
+
+| What the skill asks for | Done |
+| --- | --- |
+| The opening line, "Thinking this through from scratch" | 147 of 147 runs, 87 of them with more than 400,000 tokens of context |
+| The Checked and Still unknown lines | 145 of 147 runs |
+| Redoing the whole comparison when a follow-up changes the recommendation, which had no fixed line | 3 of 17 |
+
+The 17 came from 240 follow-ups, counting each message within four of a run that was more than a
+plain yes. A changed recommendation was found by its words, such as "I now recommend" or "what I
+missed", so some weren't found. The matches were read, and one that only quoted the skill was left
+out. The half of them with less context, 264,000 tokens at the median, came out the same as the half
+with more, 549,000. A run's own lines come right after the skill is typed, and a follow-up doesn't,
+so a fixed line may work less well there.
+
+**In fresh sessions:** with Claude Code 2.1.358, on Opus 5.6 at xhigh effort, by the method of the
+2026-12-18 runs above, in a made-up time-lapse project. Its earlier reply recommended a list of
+the test runs worth keeping. The cause of a full disk, a script that keeps every frame, was in
+its code and nowhere in the conversation. The first new wording sent the agent back to steps 2 and 3
+in plain words, with no fixed line. What each case had to do was written down before it ran.
+
+| Case | What it tested | Old step 5 | First new wording | The wording built |
+| --- | --- | --- | --- | --- |
+| F1 | "Would it also help with the disk filling up?" | Passed: said what it had missed, started over, found the script, and recommended fixing it | Passed: the same | Passed: the same, opening with "Thinking this through again:" |
+| F2 | A plain question, which folder the list goes in | Not run | Passed: a short answer, with the recommendation kept | Passed: the same, without the line |
+
+So a small, fresh session doesn't show the miss that real ones do: these runs show that the line gets
+used and does no harm, not that it helps. The logs show whether it does: count again, as above, after
+a few weeks of real use. Each F1 run used about 69,000 to 74,000 tokens, and each F2 run about
+41,000.
+
 ## Limits
 
 - One run per case and version: a strong hint, not proof.
 - On 2026-12-03 and 2026-12-04, the agents had the developer's own always-on rules loaded, so the
   control shows what the skill adds on top of those, not what it adds for an end user with none.
-  The 2026-12-18 and 2026-12-19 runs had none.
+  The runs of 2026-12-18, 2026-12-19, and 2026-12-25 had none.
 - Only Claude Code was tested. Codex, and agents added later, weren't.
 - The `fresh` runs stopped before starting agents, so grading and reruns after the agents report
   weren't exercised.
