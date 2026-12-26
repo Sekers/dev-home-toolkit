@@ -49,6 +49,8 @@ Follow "Changing the handoff". While updating:
   - Anything that lives only in this session, such as a plan file that only this PC keeps, the
     scratchpad, or auto memory: carry into the handoff whatever the work still needs from it,
     apart from what the end of "Sections" keeps out.
+  - Files this session left where git ignores them, such as test scripts and builds: don't list
+    them in the handoff. "Leftover files" below says what to ask about them.
 
   Then fix every item this session's work made wrong, such as a to-do that describes something
   it changed. Do the same for each newer commit, even one this session doesn't remember, before
@@ -228,6 +230,41 @@ The ideas aren't a question: don't count them or wait for an answer, and take si
 pick, add those items as worded, each marked `(agent, agreed)`, and commit as in "Changing the
 handoff".
 
+## Leftover files
+
+Files that sessions leave on a PC where git ignores them, such as test scripts, builds, and
+backups, stay out of the handoff. They go in one such folder, often the project's `temp/`, whose
+`README.md` lists what's kept: a bullet for each, starting with its name in backticks, then what
+it's for, how to run it if it's a script, and when it can go. Never keep the list in a folder git
+doesn't ignore: it could be published. One bullet in the environment's subsection in `HANDOFF.md`
+points to the folder:
+
+```markdown
+- Leftover files: `temp/`. Before writing a test script, look in the list in its `README.md`.
+```
+
+In the facts, `leftovers` says how many files and folders there aren't on the list, and `leftover`
+lines name them, ten at most. A `leftover-gone` line names one on the list that's no longer there:
+remove its bullet.
+
+After an update's commit, ask one question about each `leftover`, whichever session left it, each
+listed script this session ran, and anything else this session left where git ignores it, but not
+what the project's own tools make there, such as `node_modules/`:
+
+1. Leave out any that another session may still be using, such as one changed today that isn't
+   this session's: the next update names it again.
+2. Look for code first. Suggest adding a script to the project when more than one session has run
+   it, later work will need it, or it checks something the project's own tests and scripts don't.
+3. Show a numbered plan: what each is, in plain words, and whether to add it to the project, keep
+   it, or delete it. Suggest deleting only what nothing needs, name any code that goes with it, and
+   when you can't tell, suggest keeping it. End with `Go ahead with this plan? You can change any
+   line.`
+4. On a yes, delete only what the plan says to, if it hasn't changed since and git doesn't track
+   it. When a script is added to the project, delete the leftover copy only once the project has it
+   committed. Give each one kept its bullet, and add the `Leftover files` bullet above when it's
+   missing, committed as in "Changing the handoff". Adding code to the project follows the
+   project's own rules. With no answer, change nothing.
+
 ## GitHub issues
 
 `/handoff issue <item>` files a handoff item as an issue in the project's GitHub repo: a bug, a
@@ -358,7 +395,7 @@ reads them only when its work needs them. These rules hold for every handoff.
   to its own file. Under its heading stays a summary of at most about 40 words, naming what a
   session running something there needs most, plus every rule a session must always follow
   there. Each `Before work here:` bullet stays under the heading too, whole, after the summary,
-  and never goes in the file.
+  and never goes in the file. So does the `Leftover files:` one.
 
 ### The file
 

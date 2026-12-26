@@ -18,7 +18,8 @@ session and what the agent can see, each with what to do first:
   remote has, on any branch, a detached HEAD, or a tag: a new session on this PC still has them,
   but one on another PC or in the cloud doesn't
 
-The topic reads each
+The topic also names the leftover files on this PC that no list names, which the update asks about
+([0115: Leftover files](0115-leftover-files.md)); they don't decide the line. For the rest, it reads each
 worktree's folder from git's own `worktrees/<id>/gitdir` files, with no git process, then runs at
 once, all writing nothing: `git --no-optional-locks status --porcelain=v2 --branch --show-stash` in
 the session's folder, `git --no-optional-locks status --porcelain=v2 --branch` in each other

@@ -10,7 +10,8 @@ Name the topics you want. It prints each topic's lines, as key: value, in the or
     decisions       whether each decision draft's file is on the project's default branch
     skills          each skill and its state on this PC: dev-home-toolkit's own, then the user's
     preferences     the running skill's preferences on this PC (one line each)
-    local-work      the project's uncommitted changes, stashes, and commits that no remote has
+    local-work      the project's uncommitted changes, stashes, and commits that no remote has, and
+                    the leftover files on this PC that no list names
     items           the handoff's items, with each one's length, source, and age (one line each)
 
 It only reports, and only from this PC: it changes nothing and never uses the network, which is
@@ -245,6 +246,22 @@ Outside git it prints:
     stashes: 0
     unpushed: 0
 
+When this computer's part of the handoff's Environments has a bullet that starts "Leftover files:"
+and names a folder in backticks, it then compares what's in that folder with the list in the
+folder's README.md (decision 0115):
+
+    leftovers: 2 not listed in temp/README.md
+    leftover: flash-check/
+    leftover: notes.txt
+    leftover-gone: old-build
+
+leftovers counts the files and folders there that the list doesn't name in backticks, or says
+none, and a leftover line names each, in name order and at most ten. A leftover-gone line names
+each one that starts a bullet of the list and isn't there any more. In the list, * stands for any
+characters, as in run-*/. The folder is the one in the session's checkout, or else in another of
+the project's worktrees. When it's in none of them, can't be read, or holds the project itself, the
+line says can't tell and why. No git call is needed for any of it.
+
 THE ITEMS TOPIC
 
 Run it in the project's folder, like the handoff topic, which finds the handoff it reads. It prints
@@ -306,6 +323,10 @@ MAX_NEWER_COMMITS = 10
 # says there are more, so that a repo with no remote, where every commit counts, asks git for no
 # more than that.
 MAX_UNPUSHED_COMMITS = 10
+
+# The most leftover lines the local-work topic prints, about as many as one question can cover. Its
+# leftovers line has the full count.
+MAX_LEFTOVERS = 10
 
 # Hosting services by the host name in a repo's address. To add one, add its hosts here and its
 # path shape to service_parts, with a test for each address form it documents.
@@ -1227,6 +1248,90 @@ def local_work_lines(place: HandoffPlace) -> list[str]:
     return lines
 
 
+# The bullet in an environment's part of a handoff that names the folder of its leftover files; a
+# name in the list that folder's README.md keeps; and the name that starts one of its bullets.
+LEFTOVER_FOLDER = re.compile(r"(?m)^[-*+][ \t]+\**Leftover files:\**[ \t]*`([^`\r\n]+)`")
+LISTED_NAME = re.compile(r"`([^`\r\n]+)`")
+LISTED_BULLET = re.compile(r"(?m)^[-*+][ \t]+`([^`\r\n]+)`")
+LEFTOVER_LIST = "README.md"
+
+
+def leftover_folder(text: str, environment: str) -> str | None:
+    """The folder that an environment's part of a handoff names for its leftover files, with
+    forward slashes and none at the end, if it names one."""
+    inside = False
+    part: list[str] = []
+    for line in text.splitlines():
+        if line.startswith("#"):
+            inside = line.strip() == f"### {environment}"
+        elif inside:
+            part.append(line)
+    found = LEFTOVER_FOLDER.search("\n".join(part))
+    return forward(found.group(1)).rstrip("/") if found else None
+
+
+def leftover_lines(place: HandoffPlace) -> list[str]:
+    """The local-work topic's lines on leftover files: what's in the folder the handoff names for
+    this computer that the folder's own list doesn't name, and what the list names that's gone."""
+    try:
+        text = (Path(CONTENT_DIR) / place.handoff).read_text(encoding="utf-8-sig")
+    except (OSError, UnicodeDecodeError):
+        return []
+    # Asked first, so a handoff that names no such folder never pays for the computer's name.
+    if not LEFTOVER_FOLDER.search(text):
+        return []
+    shown = leftover_folder(text, computer_name())
+    if not shown:
+        return []
+
+    checkouts = [place.project_root]
+    if place.in_repo:
+        checkouts.extend(tree.folder for tree in project_worktrees(place)[1])
+    folder = next((f for f in (Path(root) / shown for root in checkouts) if f.is_dir()), None)
+    if folder is None:
+        return [f"leftovers: can't tell: there's no {shown}/ in {forward(place.project_root)}"]
+    # The project's own folder, or one it's inside, would make the project's files look left over.
+    holder = os.path.normcase(os.path.normpath(folder)).rstrip(os.sep) + os.sep
+    if any(
+        f"{os.path.normcase(os.path.normpath(r))}{os.sep}".startswith(holder) for r in checkouts
+    ):
+        return [f"leftovers: can't tell: {shown}/ holds the project itself"]
+    try:
+        there = {
+            entry.name.lower(): f"{entry.name}/" if entry.is_dir() else entry.name
+            for entry in folder.iterdir()
+            if entry.name.lower() != LEFTOVER_LIST.lower()
+        }
+        listing = folder / LEFTOVER_LIST
+        listed = listing.read_text(encoding="utf-8-sig") if listing.is_file() else ""
+    except (OSError, UnicodeDecodeError) as error:
+        return [f"leftovers: can't tell: {error}"]
+
+    def top_name(written: str) -> str:
+        """The file or folder in the leftover folder that a name in the list is, or is inside."""
+        path = re.sub(r"^\./", "", forward(written))
+        if path.lower().startswith(f"{shown.lower()}/"):
+            path = path[len(shown) + 1 :]
+        return path.strip("/").split("/")[0]
+
+    def covers(listed_name: str, name: str) -> bool:
+        """Whether a name in the list means this file or folder, with * for any characters."""
+        return bool(re.fullmatch(re.escape(listed_name.lower()).replace(r"\*", ".*"), name))
+
+    named = {top_name(found.group(1)) for found in LISTED_NAME.finditer(listed)}
+    unlisted = [there[key] for key in sorted(there) if not any(covers(n, key) for n in named)]
+    lines = [
+        f"leftovers: {len(unlisted)} not listed in {shown}/{LEFTOVER_LIST}"
+        if unlisted
+        else "leftovers: none"
+    ]
+    lines.extend(f"leftover: {name}" for name in unlisted[:MAX_LEFTOVERS])
+    starts = [top_name(found.group(1)) for found in LISTED_BULLET.finditer(listed)]
+    gone = [n for n in dict.fromkeys(starts) if n and not any(covers(n, key) for key in there)]
+    lines.extend(f"leftover-gone: {name}" for name in gone)
+    return lines
+
+
 # The sections the items topic lists, and what it reads in them: the line that starts an item, how
 # an item says who it's from, and the pointer to the file with its details.
 # internal/shared/handoffs.py reads items the same way (a test checks), for the check a handoff's
@@ -1594,7 +1699,10 @@ def collect(topics: Sequence[str], skill: str | None = None) -> list[str]:
         "decisions": lambda: decision_lines(handoff_place()),
         "skills": skills_lines,
         "preferences": lambda: preferences_lines(skill),
-        "local-work": lambda: local_work_lines(handoff_place()),
+        "local-work": lambda: [
+            *local_work_lines(handoff_place()),
+            *leftover_lines(handoff_place()),
+        ],
         "items": lambda: item_lines(handoff_place()),
     }
     lines: list[str] = []

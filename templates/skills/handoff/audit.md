@@ -63,8 +63,8 @@ and 2 run once, and these steps for the edit:
    > wrong, and give the evidence: a file and line, or a commit. Then list the text that rule 2
    > of "Rules for every handoff", or the paragraph that ends "Sections", in
    > `{{SKILL_DIR}}/SKILL.md` keeps out of a handoff (read only those, and Check results, To do,
-   > and Private notes in "Sections", there), and any Check results bullet that holds no kind,
-   > one line per item: its file, line range, first few words, and which kind of record or other
+   > Private notes, and Environments in "Sections", there), and any Check results bullet that holds
+   > no kind, one line per item: its file, line range, first few words, and which kind of record or other
    > text it holds, the longest first, leaving out what you're unsure of. Then say which items you'd
    > clean up, judging each by the project as it is now, never by its age alone:
    >

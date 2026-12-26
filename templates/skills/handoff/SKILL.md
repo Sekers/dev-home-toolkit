@@ -50,9 +50,9 @@ and ask.
 
 `update`, `audit`, and `issue` follow steps kept in `{{SKILL_DIR}}/update-issue.md`, and `audit`
 also in `{{SKILL_DIR}}/audit.md`. Step 3 of "Changing the handoff" says when to read each. The
-sections "Update", "Ending an update", "GitHub issues", "Issue candidates", "Further files", and
-"Decisions not in the project yet" are in the first, and "Audit" in the second: read a file
-whenever you need a section it holds.
+sections "Update", "Ending an update", "Leftover files", "GitHub issues", "Issue candidates",
+"Further files", and "Decisions not in the project yet" are in the first, and "Audit" in the
+second: read a file whenever you need a section it holds.
 
 Creating or moving a handoff (see "Find this project's handoff") happens only after a yes to
 your offer, asked as one question, such as "Create it, commit, and push?".
@@ -170,7 +170,9 @@ change the label.
 - **Environments:** facts true in only one environment, each in its own subsection (see rule 6).
   A step an environment must take before work goes on there, such as rebuilding a program after a
   change made elsewhere, gets its own bullet in that environment's subsection, starting
-  `Before work here:`.
+  `Before work here:`. Files that sessions left on a PC, such as test scripts and backups, are
+  never listed there: one bullet names the folder they're in, which keeps its own list (see
+  "Leftover files").
 
 Each new item in To do or Bugs says who it's from, at the end of its first sentence:
 
@@ -353,7 +355,8 @@ Setting or clearing Next up follows "Changing the handoff", changes nothing else
    Records fail that test though they stay true: what a session did, a result a newer one
    replaced, what was true before a change, and when an item was found, raised, or decided. Git
    history holds them, and "Update" and "Audit" say when they're removed. A record stays only
-   when it's also one of these: where a backup or an earlier copy is, outside git; a value a
+   when it's also one of these: where a backup or an earlier copy is, outside git, when it isn't
+   among the leftover files, which have a list of their own; a value a
    session will use again, such as a checksum to check an upload against; something still there
    that needs doing; or a date a session acts on, such as a reminder's, how long something has
    waited, or `last seen <date>` on a fact a session must check again before relying on it.

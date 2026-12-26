@@ -1330,6 +1330,124 @@ def test_the_local_work_topic_outside_git_and_where_git_cant_read_a_worktree(
     assert result.facts["service"] == "pcs", str(result)
 
 
+# The local-work topic's lines on leftover files (decision 0115).
+
+LEFTOVERS_HANDOFF = """# Leftovers handoff
+
+**State as of 2026-01-02.**
+
+## Environments
+
+### OTHER-PC
+
+- Leftover files: `elsewhere/`. Before writing a test script, look in its list.
+
+### {environment}
+
+A summary of this one.
+
+- Leftover files: `temp/`. Before writing a test script, look in the list in its `README.md`.
+"""
+
+NOTHING_LOCAL = ["uncommitted: none", "stashes: 0", "unpushed: 0"]
+
+
+def leftovers_repo(box: Sandbox, name: str) -> Path:
+    """A pushed repo that ignores temp/, with a handoff that names it for this computer."""
+    repo = pushed_repo(box, name)
+    write_text(repo / ".gitignore", "temp/\n")
+    git("-C", str(repo), "add", ".gitignore")
+    git("-C", str(repo), "commit", "--quiet", "-m", "test: ignore temp")
+    git("-C", str(repo), "push", "--quiet", "origin", "main")
+    environment = facts(box, repo, "environment").facts["environment"]
+    path = facts(box, repo, "handoff").facts["handoff"]
+    write_text(box.content / path, LEFTOVERS_HANDOFF.format(environment=environment))
+    return repo
+
+
+def test_the_local_work_topic_names_leftovers_their_list_doesnt(box: Sandbox) -> None:
+    repo = leftovers_repo(box, "Leftovers")
+    result = facts(box, repo, "local-work")
+    why = f"leftovers: can't tell: there's no temp/ in {slashes(repo)}"
+    assert result.lines == [*NOTHING_LOCAL, why], str(result)
+
+    # With no list yet, everything there counts, whatever its age.
+    write_text(repo / "temp" / "flash-check" / "find.py", "print()\n")
+    write_text(repo / "temp" / "notes.txt", "notes\n")
+    result = facts(box, repo, "local-work")
+    assert result.lines[3:] == [
+        "leftovers: 2 not listed in temp/README.md",
+        "leftover: flash-check/",
+        "leftover: notes.txt",
+    ], str(result)
+
+    # A name counts in any letter case, on its own, with the folder in front, or inside a path. One
+    # that starts a bullet and isn't there is gone, but one only mentioned isn't.
+    listed = """# What's kept here
+
+- `Flash-Check/find.py`: finds white flashes. Copied from `gone-too/`.
+- `old-build/`: the build before the switch.
+- `temp/notes.txt`: what each run showed.
+"""
+    write_text(repo / "temp" / "README.md", listed)
+    result = facts(box, repo, "local-work")
+    assert result.lines[3:] == ["leftovers: none", "leftover-gone: old-build"], str(result)
+
+    # A * in the list stands for any characters.
+    write_text(
+        repo / "temp" / "README.md", "- `flash-*/`: checks.\n- `run-*/`: each night's run.\n"
+    )
+    result = facts(box, repo, "local-work")
+    assert result.lines[3:] == [
+        "leftovers: 1 not listed in temp/README.md",
+        "leftover: notes.txt",
+        "leftover-gone: run-*",
+    ], str(result)
+
+
+@pytest.mark.parametrize("named", ["./", ".", "../", "{repo}"])
+def test_the_local_work_topic_never_calls_the_projects_own_files_leftovers(
+    box: Sandbox, named: str
+) -> None:
+    repo = leftovers_repo(box, f"Own Files {len(named)}")
+    path = box.content / facts(box, repo, "handoff").facts["handoff"]
+    folder = named.replace("{repo}", slashes(repo))
+    # The label counts in bold too.
+    text = path.read_text(encoding="utf-8")
+    bullet = f"- **Leftover files:** `{folder}`."
+    write_text(path, text.replace("- Leftover files: `temp/`.", bullet))
+    result = facts(box, repo, "local-work")
+    why = f"leftovers: can't tell: {folder.rstrip('/')}/ holds the project itself"
+    assert result.lines == [*NOTHING_LOCAL, why], str(result)
+
+
+def test_the_local_work_topic_names_at_most_ten_leftovers_and_finds_them_from_a_worktree(
+    box: Sandbox,
+) -> None:
+    repo = leftovers_repo(box, "Many Leftovers")
+    for number in range(12):
+        write_text(repo / "temp" / f"run-{number:02}" / "log.txt", "log\n")
+    result = facts(box, repo, "local-work")
+    assert result.facts["leftovers"] == "12 not listed in temp/README.md", str(result)
+    expected = [f"leftover: run-{number:02}/" for number in range(10)]
+    assert [line for line in result.lines if line.startswith("leftover:")] == expected
+
+    # A worktree with no such folder of its own gets the main checkout's.
+    linked = box.root / "Many Leftovers linked"
+    git("-C", str(repo), "worktree", "add", "--quiet", "--detach", str(linked))
+    result = facts(box, linked, "local-work")
+    assert result.facts["leftovers"] == "12 not listed in temp/README.md", str(result)
+
+
+def test_the_local_work_topic_ignores_another_computers_leftover_folder(box: Sandbox) -> None:
+    repo = leftovers_repo(box, "Other Leftovers")
+    path = box.content / facts(box, repo, "handoff").facts["handoff"]
+    write_text(path, LEFTOVERS_HANDOFF.format(environment="THIRD-PC"))
+    write_text(repo / "temp" / "notes.txt", "notes\n")
+    result = facts(box, repo, "local-work")
+    assert result.lines == NOTHING_LOCAL, str(result)
+
+
 # ---------------------------------------------------------------------------------------------
 # The skill's stamp, and the options.
 

@@ -137,3 +137,4 @@ file and link to the new one.
 - [0112: Text that differs between agents](0112-text-that-differs-between-agents.md)
 - [0113: Wording a skill's state](0113-wording-a-skills-state.md)
 - [0114: Whose idea an item is](0114-whose-idea-an-item-is.md)
+- [0115: Leftover files](0115-leftover-files.md)

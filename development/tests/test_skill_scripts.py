@@ -695,6 +695,31 @@ def test_the_handoff_skills_words_match_what_a_save_and_the_items_topic_read() -
     assert steps.count("**Ready for a new session:**") == 3
 
 
+def test_the_handoff_skills_leftover_files_bullet_is_the_one_facts_reads() -> None:
+    # The skill gives the bullet an update writes, and facts.py finds the folder by it (decision
+    # 0115). Nothing is deleted without a yes to a plan that names it.
+    folder = SKILLS / "handoff"
+    read = " ".join((folder / "SKILL.md").read_text(encoding="utf-8").split())
+    steps = (folder / "update-issue.md").read_text(encoding="utf-8")
+    pattern = next(
+        ast.literal_eval(node.value.args[0])
+        for node in parse(SCRIPTS / "facts.py").body
+        if isinstance(node, ast.Assign)
+        and getattr(node.targets[0], "id", "") == "LEFTOVER_FOLDER"
+        and isinstance(node.value, ast.Call)
+    )
+    section = steps.split("\n## Leftover files\n")[1].split("\n## ")[0]
+    found = re.search(pattern, section)
+    assert found and found.group(1) == "temp/", "the bullet the steps give"
+    words = " ".join(section.split())
+    for key in ("`leftovers`", "`leftover`", "`leftover-gone`"):
+        assert key in words
+    assert "On a yes, delete only what the plan says to" in words
+    assert "With no answer, change nothing." in words
+    assert "Look for code first." in words
+    assert 'which keeps its own list (see "Leftover files")' in read
+
+
 @pytest.mark.parametrize("script", python_files(), ids=repo_path)
 def test_each_script_uses_only_the_standard_library(script: Path) -> None:
     # People install only Python, and the development tools are importable when the tests run

@@ -115,6 +115,14 @@ is your go-ahead. Some examples:
   session needs, such as in a cloud environment made new each time, stays. An update writes these
   steps only for environments that have a section in the handoff. Each PC gets one at its first
   update there, even with nothing to note yet.
+- **Files left on a PC stay out of the handoff.** Sessions leave test scripts, builds, recordings,
+  and backups in folders git ignores. The handoff only names the folder, such as your project's
+  `temp/`, and a `README.md` there lists what's kept and why. At the end of an update, the agent
+  shows you one plan for what isn't on that list, whichever session left it: add it to your
+  project, keep it, or delete it. It looks for code worth adding first, and says which code a
+  deletion would take along. Nothing is deleted without your yes. What you keep goes on the list,
+  so you aren't asked about it again. If a session ends without an update, the next update on that
+  PC asks about its files. In a cloud session, though, they're gone once it ends.
 - **Issues.** After an update, the agent may suggest one item as an issue, only when filing one
   really makes sense: a bug, a feature, or an improvement to the project's own files, such as
   tests or docs, never a decision still to make. A bug comes first. When more items qualify, it

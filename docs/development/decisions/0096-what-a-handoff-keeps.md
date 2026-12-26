@@ -6,8 +6,9 @@
 act differently without it, to do or avoid something, check something, or know where to look
 (rule 2 of the handoff skill). Records fail that test though they stay true: what a session did, a
 result a newer one replaced, what was true before a change, and when an item was found, raised, or
-decided. A record stays only when it's also where a backup or an earlier copy is outside git, a
-value a session will use again, something still there that needs doing, or a date a session acts
+decided. A record stays only when it's also where a backup or an earlier copy is outside git, when
+it isn't among the leftover files, which have a list of their own
+([0115](0115-leftover-files.md)), a value a session will use again, something still there that needs doing, or a date a session acts
 on. A rule or trap is written as what to do, not how it was found. Rule 2 leaves alone Next up,
 the State line's date and commit, each kind's latest result in Check results
 ([0090](0090-what-the-state-line-holds.md)), what's done in Work in progress, in a few words, and
@@ -42,8 +43,8 @@ anything they ask to keep stay word for word, except in Next up. An update carri
 text in from a session's scratchpad ([0041](0041-what-a-handoff-update-reviews.md)), and an audit's
 second agent lists it.
 
-Decided by the developer on 2026-12-05, changed on 2026-12-15 (drafts not seen) and 2026-12-24 (Next
-up).
+Decided by the developer on 2026-12-05, changed on 2026-12-15 (drafts not seen), 2026-12-24 (Next
+up), and 2026-12-25 (leftover files).
 
 **Why:**
 
