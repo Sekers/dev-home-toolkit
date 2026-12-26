@@ -19,16 +19,16 @@ the project what belongs there, as 0096 says, commits, and asks about the rest. 
 an update does ([0093: Keeping Next up current](0093-keeping-next-up-current.md)), and never rewords
 other text the handoff keeps word for word (0096), which removing part of it does.
 
-The audit also cleans up. A `facts.py` topic, `items`, lists every item with its length,
-who it says it's from ([0114: Whose idea an item is](0114-whose-idea-an-item-is.md)), and the days
-since it last changed. The second agent gets that list, and says which items are finished, could be
-combined, belong elsewhere, or could be dropped, never by age alone. The session does only what's
-clear-cut without asking: it removes what's finished, merges two items that say the same thing, and
-moves items past 100 words into files of their own. It asks about the rest in groups of at most ten
-that need the same answer, in plain words, one question for each group. What the end user keeps is
-marked, so no later audit asks about it again, and "bring back 3" restores one from git. When they
-stop, or want to go on later, the questions left are saved in one Work in progress item that names
-the items they cover, so a later session can ask them.
+The audit also cleans up. The second agent says which items are finished, could be combined, belong
+elsewhere, or could be dropped, never by age alone. The session does only what's clear-cut without
+asking: it removes what's finished, merges two items that say the same thing, and moves items and
+environments' subsections past 100 words into files of their own ([0091: Further
+files](0091-further-files.md)), which a `facts.py` topic, `long-items`, finds. It asks about the
+rest in groups of at most ten that need the same answer, in plain words, one question for each
+group. What the end user keeps is marked ([0114: Whose idea an item
+is](0114-whose-idea-an-item-is.md)), so no later audit asks about it again, and "bring back 3"
+restores one from git. When they stop, or want to go on later, the questions left are saved in one
+Work in progress item that names the items they cover, so a later session can ask them.
 
 The update's own questions, such as the text of an item to move into the project's own files, wait
 until the second agent is running, and are then asked one at a time, each answer's change
@@ -46,7 +46,7 @@ first, and when its questions are asked), 2026-11-07 (the example of a held ques
 ending, and further files), 2026-12-05 (text no session needs, and its questions one per message),
 2026-12-15 (text that belongs in the project or that the person hasn't seen), 2026-12-19 (what a
 new session won't have), 2026-12-21 (numbered questions), 2026-12-24 (Next up, and cleaning up),
-and 2026-12-26 (the questions left when the end user stops).
+and 2026-12-26 (the questions left when the end user stops, and who gets the list of items).
 
 **Why:**
 
@@ -64,6 +64,14 @@ and 2026-12-26 (the questions left when the end user stops).
   again took another audit or a search of the session's log. In the sessions checked, nobody
   stopped an audit partway, but on 2026-12-22 and 2026-12-25 an end user put off a question from
   other work, meaning to go on later.
+- Only the session gets a list, and only of the items to move. From 2026-12-24 to 2026-12-26, the
+  second agent was meant to get a line for every item, with its length, who it's from, and its age.
+  In both runs that had those lines, it then read the whole handoff, which holds all of that but the
+  lengths and ages, and neither report used either one. Copying 146 lines into its task would have
+  taken about 7,400 tokens. No cleanup has run without them yet.
+- The list includes environments' subsections, which 0091 moves the same way. On 2026-12-26, 8 of
+  the 38 in one dev-home's handoffs were past 100 words with no file of their own, 7 of them since
+  before that rule. Updates leave those for an audit, whose steps had never named them.
 
 - An update fixes what its session did, so items that earlier sessions left out of date pile up.
   On a 900-line handoff, on 2026-10-08, a second agent found four such problems that every update
@@ -157,7 +165,13 @@ and 2026-12-26 (the questions left when the end user stops).
 - Saving the audit's questions before asking the first: it covers a session that just ends, but
   every audit with several questions would write a list and keep it up to date. Of 19 updates and
   audits with numbered questions, none ended with an answer missing.
+- A line for every item for the second agent, whether copied into its task, saved in a file, or
+  printed by a script it runs: it reads the whole handoff anyway.
+- Naming subsections in the steps without listing them: the session would have to notice their
+  length, and 9 of the 14 updates checked for 0114 left items that were too long.
+- Listing long subsections that already have a file: they're long mostly from the rules 0091 keeps
+  in the handoff, so every audit would list them again.
 
 **Look again if:** people type the same options on most audits, Codex runs second agents in the
-background, new models or prices change which model and effort suit an audit, or an audit's session
-ends with questions neither answered nor saved.
+background, new models or prices change which model and effort suit an audit, an audit's session
+ends with questions neither answered nor saved, or audits miss items that clearly belong together.

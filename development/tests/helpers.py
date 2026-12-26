@@ -779,8 +779,6 @@ REPORTING_NAMES = {
     "sys": {"argv", "exit", "modules", "platform", "stderr", "stdout", "version_info"},
     # Threads that run git calls at once; the launcher still checks each program they start.
     "threading": {"Thread"},
-    # Reading the clock.
-    "time": {"time"},
     "types": {"ModuleType"},
     "typing": {"Any"},
     "urllib.parse": {"quote", "unquote"},

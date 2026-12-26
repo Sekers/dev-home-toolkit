@@ -12,7 +12,8 @@ Name the topics you want. It prints each topic's lines, as key: value, in the or
     preferences     the running skill's preferences on this PC (one line each)
     local-work      the project's uncommitted changes, stashes, and commits that no remote has, and
                     the leftover files on this PC that no list names
-    items           the handoff's items, with each one's length, source, and age (one line each)
+    long-items      the handoff's items, and environments' subsections, whose details belong in a
+                    file of their own (one line each)
 
 It only reports, and only from this PC: it changes nothing and never uses the network, which is
 what lets a skill run it without asking first. Anything a skill needs done, rather than told,
@@ -262,20 +263,23 @@ characters, as in run-*/. The folder is the one in the session's checkout, or el
 the project's worktrees. When it's in none of them, can't be read, or holds the project itself, the
 line says can't tell and why. No git call is needed for any of it.
 
-THE ITEMS TOPIC
+THE LONG-ITEMS TOPIC
 
-Run it in the project's folder, like the handoff topic, which finds the handoff it reads. It prints
-one line for each item in the handoff's Work in progress, To do, Bugs, and Waiting on others, in
-order, for an audit's cleanup (decision 0042): its section, the number of its first line, its
-length without the pointer to its details, who it says it's from (decision 0114), when it last
-changed, and its first words:
+Run it in the project's folder, like the handoff topic, which finds the handoff it reads. For an
+audit, which moves each long item's details into a further file (decisions 0042 and 0091), it
+prints one line for each item past 100 words that has no such file yet, in order: its section, the
+number of its first line, its length, and its first words:
 
-    item: To do, line 48, 31 words, from (the user), last changed 3 days ago: Add search ...
-    item: Bugs, line 60, 112 words, doesn't say who it's from, last changed 41 days ago: Export ...
+    long-item: To do, line 48, 131 words: Add search to the docs site, so that...
+    long-item: Private notes, line 90, 104 words: The staging server is shared with two other...
 
-One git call, git blame, says when each line last changed. A line not committed yet counts as
-changed now. When git fails, each line says it can't tell when the item last changed. With no
-handoff yet, it prints nothing.
+These are the items that sync.py calls too long when a change makes them so. Then it prints the same
+for each environment's subsection, with its name for the first words. The bullets that always stay
+there, Before work here and Leftover files, don't count toward its length:
+
+    long-item: Environments, line 120, 193 words: PC-NAME
+
+With none of either, or no handoff yet, it prints nothing.
 
 ALL TOPICS
 
@@ -296,7 +300,6 @@ import re
 import shutil
 import subprocess
 import sys
-import time
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 from pathlib import Path
@@ -313,7 +316,7 @@ TOPICS = (
     "skills",
     "preferences",
     "local-work",
-    "items",
+    "long-items",
 )
 
 # The most newer-commit lines the newer-commits topic prints. Its newer line has the full count.
@@ -1332,18 +1335,27 @@ def leftover_lines(place: HandoffPlace) -> list[str]:
     return lines
 
 
-# The sections the items topic lists, and what it reads in them: the line that starts an item, how
-# an item says who it's from, and the pointer to the file with its details.
-# internal/shared/handoffs.py reads items the same way (a test checks), for the check a handoff's
-# commit gets.
-ITEM_SECTIONS = ("Work in progress", "To do", "Bugs", "Waiting on others")
+# What the long-items topic lists: the most words an item may have before its details move to a file
+# of its own, the sections whose items move, by how each heading starts, the line that starts an
+# item, and the pointer to the file with its details. internal/shared/handoffs.py has the same, for
+# the check a handoff's commit gets (a test checks that the two agree).
+MOST_ITEM_WORDS = 100
+MOVING_SECTIONS = (
+    "Work in progress",
+    "To do",
+    "Bugs",
+    "Waiting on others",
+    "Private notes",
+    "Needs a real system",
+)
 ITEM = re.compile(r"(?:[-*+]|\d+[.)])\s+")
-ITEM_SOURCE = re.compile(r"\((the user|agent, agreed|agent)\b")
 ITEM_POINTER = re.compile(r"\(\[details\]\([^)]*\)\)")
-# A line of git blame -t: when it was last changed, in seconds, and its number.
-BLAMED = re.compile(r" (\d{9,}) [+-]\d{4} +(\d+)\) ?")
 # How many of an item's words its line gives.
-ITEM_WORDS_SHOWN = 14
+ITEM_WORDS_SHOWN = 8
+# In an environment's subsection, which moves as a whole past the same length: the pointer to its
+# file, and the start of a bullet that stays in the handoff, so its words don't count.
+ENVIRONMENT_POINTER = re.compile(r"\(\[details\]\(environment-[^)]*\)\)")
+STAYS = re.compile(r"[-*+][ \t]+\**(?:Before work here|Leftover files):")
 
 
 def handoff_items(text: str) -> list[tuple[str, int, list[str]]]:
@@ -1370,39 +1382,54 @@ def handoff_items(text: str) -> list[tuple[str, int, list[str]]]:
     return found
 
 
-def item_lines(place: HandoffPlace) -> list[str]:
-    """The items topic's lines. When git fails, each says it can't tell when the item changed."""
+def handoff_environments(text: str) -> list[tuple[str, int, list[str]]]:
+    """Each environment's subsection in a handoff: its name, the number of its heading's line, and
+    its lines, without their bullets' marks, and without the bullets that STAYS names."""
+    found: list[tuple[str, int, list[str]]] = []
+    environments = inside = stays = False
+    blank = True
+    for number, line in enumerate(text.splitlines(), 1):
+        if line.startswith("## "):
+            environments = line.strip() == "## Environments"
+            inside = False
+        elif line.startswith("### "):
+            inside, stays = environments, False
+            if inside:
+                found.append((line[4:].strip(), number, []))
+        elif inside:
+            bullet = ITEM.match(line)
+            if bullet:
+                stays = STAYS.match(line) is not None
+            elif blank and line.strip() and not line[0].isspace():
+                stays = False
+            if not stays:
+                found[-1][2].append(line[bullet.end() :] if bullet else line)
+        blank = not line.strip()
+    return found
+
+
+def long_item_lines(place: HandoffPlace) -> list[str]:
+    """The long-items topic's lines."""
     try:
         text = (Path(CONTENT_DIR) / place.handoff).read_text(encoding="utf-8-sig")
     except FileNotFoundError:
         return []
-    changed: dict[int, int] = {}
-    for line in run_git("blame", "-t", "--", place.handoff, cwd=CONTENT_DIR).lines:
-        found = BLAMED.search(line)
-        if found:
-            changed[int(found.group(2))] = int(found.group(1))
-    now = time.time()
     lines: list[str] = []
     for section, first, parts in handoff_items(text):
-        if section not in ITEM_SECTIONS:
-            continue
-        words = re.sub(ITEM_POINTER, "", " ".join(parts)).split()
-        source = ITEM_SOURCE.search(" ".join(words))
-        who = f"from ({source.group(1)})" if source else "doesn't say who it's from"
-        times = [
-            changed[number]
-            for number, part in enumerate(parts, first)
-            if part.strip() and number in changed
-        ]
-        age = "can't tell when it last changed"
-        if times:
-            days = int(max(0.0, now - max(times)) // 86400)
-            age = f"last changed {days} day{'' if days == 1 else 's'} ago"
-        opening = " ".join(words[:ITEM_WORDS_SHOWN])
-        more = "..." if len(words) > ITEM_WORDS_SHOWN else ""
-        lines.append(
-            f"item: {section}, line {first}, {len(words)} words, {who}, {age}: {opening}{more}"
-        )
+        item = " ".join(parts)
+        words = item.split()
+        if (
+            len(words) > MOST_ITEM_WORDS
+            and not ITEM_POINTER.search(item)
+            and section.startswith(MOVING_SECTIONS)
+        ):
+            opening = " ".join(words[:ITEM_WORDS_SHOWN])
+            lines.append(f"long-item: {section}, line {first}, {len(words)} words: {opening}...")
+    for name, first, parts in handoff_environments(text):
+        subsection = " ".join(parts)
+        count = len(subsection.split())
+        if count > MOST_ITEM_WORDS and not ENVIRONMENT_POINTER.search(subsection):
+            lines.append(f"long-item: Environments, line {first}, {count} words: {name}")
     return lines
 
 
@@ -1703,7 +1730,7 @@ def collect(topics: Sequence[str], skill: str | None = None) -> list[str]:
             *local_work_lines(handoff_place()),
             *leftover_lines(handoff_place()),
         ],
-        "items": lambda: item_lines(handoff_place()),
+        "long-items": lambda: long_item_lines(handoff_place()),
     }
     lines: list[str] = []
     for topic in asked:

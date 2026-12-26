@@ -676,9 +676,9 @@ def test_the_handoff_skill_adds_only_topics_facts_has_and_points_to_its_steps_fi
     assert (folder / "update-issue.md").is_file() and (folder / "audit.md").is_file()
 
 
-def test_the_handoff_skills_words_match_what_a_save_and_the_items_topic_read() -> None:
-    # The skill says how an item names who it's from, and at what length its details move. The save
-    # check and the audit's list read both (decision 0114).
+def test_the_handoff_skills_words_match_what_a_save_and_the_long_items_topic_read() -> None:
+    # The skill says how an item names who it's from, which the save check reads (decision 0114),
+    # and at what length its details move, which the audit's list reads too (decision 0042).
     handoffs = runpy.run_path(str(SHARED / "handoffs.py"))
     folder = SKILLS / "handoff"
     words = " ".join((folder / "SKILL.md").read_text(encoding="utf-8").split())
@@ -689,7 +689,9 @@ def test_the_handoff_skills_words_match_what_a_save_and_the_items_topic_read() -
         assert handoffs["SOURCE"].search(source), source
     assert "- `FIX`: nothing was committed." in words
     assert f"passes about {handoffs['MOST_WORDS']} words, move its details" in steps
-    assert "facts.py --skill handoff --stamp {{SKILL_STAMP}} items`" in audit
+    moves = f"move each item and each environment's subsection past {handoffs['MOST_WORDS']} words"
+    assert moves in audit
+    assert "facts.py --skill handoff --stamp {{SKILL_STAMP}} long-items`" in audit
     # The list ends an update, never as a question, and the line on a new session comes twice.
     assert "The ideas aren't a question: don't count them or wait for an answer" in steps
     assert steps.count("**Ready for a new session:**") == 3

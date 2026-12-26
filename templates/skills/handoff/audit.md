@@ -36,12 +36,7 @@ and 2 run once, and these steps for the edit:
      level, which can be as low as medium.
    - Only an effort named: that effort, and no model.
 
-   First run `{{PYTHON}} -I {{SHARED_SKILL_SCRIPTS_DIR}}/facts.py --skill handoff --stamp
-   {{SKILL_STAMP}} items` in the project. It only reads, and prints one line for each item in Work
-   in progress, To do, Bugs, and Waiting on others: its section, line, and number of words, who it
-   says it's from, the days since it last changed, and its first words. Then give the agent this
-   task, with the handoff's full path and the project's folder filled in, and those lines at the
-   end:
+   Give the agent this task, with the handoff's full path and the project's folder filled in:
 
    > You're a new session with no memory of earlier work, about to pick up a project from its
    > handoff. Change no file, and run nothing that writes; reading files and read-only git
@@ -94,7 +89,10 @@ and 2 run once, and these steps for the edit:
    which removing part of it does: when a finding touches it, ask instead. A fix in the project's
    own files is shown as exact text first, as in "Update". Of the cleanup, do only what's
    clear-cut without asking: remove what's finished, on evidence you checked; merge two items that
-   say the same thing; and move each item the list shows past 100 words, as "Further files" says.
+   say the same thing; and move each item and each environment's subsection past 100 words, as
+   "Further files" says. To find those, run `{{PYTHON}} -I {{SHARED_SKILL_SCRIPTS_DIR}}/facts.py
+   --skill handoff --stamp {{SKILL_STAMP}} long-items` in the project, which prints each one's
+   section, line, number of words, and first words.
 7. Commit as in "Changing the handoff". Then report, starting with the "Ready for a new session"
    line, as in "Update": tell the user each change and why, in one line each, but removals in one
    line per file or section. When nothing is wrong, say so, and commit nothing.

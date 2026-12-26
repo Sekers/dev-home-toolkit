@@ -1562,85 +1562,140 @@ def test_the_launcher_lets_reads_git_reads_and_pythons_own_cache_through(
 
 
 # ---------------------------------------------------------------------------------------------
-# The items topic, for an audit's cleanup (decision 0042).
+# The long-items topic, for an audit, which moves each long item's details into a further file
+# (decisions 0042 and 0091).
 
-ITEMS_HANDOFF = """# Items handoff
+ITEMS_HANDOFF = f"""# Items handoff
 
 **State as of 2026-01-02.**
 
 ## Next up
 
-1. Not listed: a step.
+1. A plan, however long: {"plan " * 101}
+
+## Check results
+
+- Tests: {"check " * 101}
 
 ## Work in progress
 
-- Add search (the user, 2026-01-02): half built,
+- Add search (the user, 2026-01-02): half built, {"done " * 120}
   on the branch `search`. ([details](add-search.md))
+- Speed up the import (the user), which takes too long today:
+  {"slow " * 60}
 
-  A second paragraph of the same item.
+  A second paragraph of the same item: {"slow " * 60}
 
-Text that belongs to no item.
+Text that belongs to no item: {"text " * 101}
 
 ## To do
 
 - Decide whether the README needs a table of contents (agent, agreed)
-  - a point under it
+  - a point under it, {"point " * 100}
+- {"exactly " * 100}
 - Tidy the build scripts
 
 ## Bugs
 
-* Export writes dates in the wrong order (agent).
+* Export writes dates in the wrong order (agent). {"date " * 100}
 
 ## Waiting on others
 
+1. An answer from the library's author, {"wait " * 100}
+
 ## Private notes
 
-- Not listed: a note.
+- The staging server is shared: {"note " * 100}
+
+## Needs a real system (ask the user before running anything)
+
+- The upgrade on the test server: {"step " * 100}
+
+## Environments
+
+### PC-LONG
+
+The live setup is here, in two paragraphs: {"fact " * 60}
+
+- Its tools: {"tool " * 60} ([details](its-tools.md))
+- Before work here: rebuild the plugin, {"step " * 60}
+
+  A second paragraph of the same step: {"step " * 60}
+
+Text after the step counts: {"fact " * 10}
+
+### PC-MOVED
+
+{"rule " * 120} ([details](environment-PC-MOVED.md))
+
+### PC-SHORT
+
+- Its tools: {"tool " * 60}
+- **Leftover files:** `temp/`, {"file " * 60}
+  {"file " * 60}
+
+### PC-EXACT
+
+{"exactly " * 100}
+
+## Private notes
+
+### Not an environment
+
+{"note " * 101}
 """
 
 
-def test_the_items_topic_lists_each_items_length_source_and_age(box: Sandbox) -> None:
+def test_the_long_items_topic_lists_each_item_to_move(box: Sandbox) -> None:
     repo = new_repo(box, "Items Repo", origin="https://github.com/you/items.git")
-    result = facts(box, repo, "items")
+    result = facts(box, repo, "long-items")
     assert result.code == 0 and result.lines == [], "no handoff yet"
 
     write_handoff(box, "items", ITEMS_HANDOFF)
-    path = "handoffs/github/you/items/HANDOFF.md"
-    old = {"GIT_AUTHOR_DATE": "2026-01-02T12:00:00Z", "GIT_COMMITTER_DATE": "2026-01-02T12:00:00Z"}
-    git("-C", str(box.content), "add", "--", path)
-    git(
-        "-C",
-        str(box.content),
-        "commit",
-        "--quiet",
-        "-m",
-        "handoff: items",
-        env={**os.environ, **old},
-    )
-    changed = ITEMS_HANDOFF.replace("- Tidy the build scripts", "- Tidy the build scripts and logs")
-    write_handoff(box, "items", changed)
-    result = facts(box, repo, "items")
-    lines = [
-        re.sub(r"last changed [1-9]\d* days ago", "last changed long ago", x) for x in result.lines
-    ]
-    assert lines == [
-        "item: Work in progress, line 11, 18 words, from (the user), last changed long ago: "
-        "Add search (the user, 2026-01-02): half built, on the branch `search`. A second "
-        "paragraph...",
-        "item: To do, line 20, 16 words, from (agent, agreed), last changed long ago: "
-        "Decide whether the README needs a table of contents (agent, agreed) - a point...",
-        "item: To do, line 22, 6 words, doesn't say who it's from, last changed 0 days ago: "
-        "Tidy the build scripts and logs",
-        "item: Bugs, line 26, 8 words, from (agent), last changed long ago: "
-        "Export writes dates in the wrong order (agent).",
+    result = facts(box, repo, "long-items")
+
+    def line_of(start: str) -> int:
+        lines = ITEMS_HANDOFF.splitlines()
+        return next(n for n, line in enumerate(lines, 1) if line.startswith(start))
+
+    assert result.lines == [
+        f"long-item: Work in progress, line {line_of('- Speed up')}, 138 words: "
+        "Speed up the import (the user), which takes...",
+        f"long-item: To do, line {line_of('- Decide whether')}, 116 words: "
+        "Decide whether the README needs a table of...",
+        f"long-item: Bugs, line {line_of('* Export')}, 108 words: "
+        "Export writes dates in the wrong order (agent)....",
+        f"long-item: Waiting on others, line {line_of('1. An answer')}, 106 words: "
+        "An answer from the library's author, wait wait...",
+        f"long-item: Private notes, line {line_of('- The staging')}, 105 words: "
+        "The staging server is shared: note note note...",
+        "long-item: Needs a real system (ask the user before running anything), "
+        f"line {line_of('- The upgrade')}, 106 words: "
+        "The upgrade on the test server: step step...",
+        f"long-item: Environments, line {line_of('### PC-LONG')}, 146 words: PC-LONG",
     ], str(result)
 
 
-def test_the_items_topic_reads_items_as_a_save_does(box: Sandbox) -> None:
-    # facts.py copies the reading, since it loads nothing from internal/shared/.
+def test_the_long_items_topic_agrees_with_a_save(box: Sandbox) -> None:
+    # facts.py copies what it needs, since it loads nothing from internal/shared/.
     module = facts_module(box, "facts")
-    saved = shared_module(box, "handoffs").read_items(ITEMS_HANDOFF)
+    handoffs = shared_module(box, "handoffs")
     listed = module.handoff_items(ITEMS_HANDOFF)
     joined = [(section, " ".join(" ".join(lines).split())) for section, _, lines in listed]
+    saved = handoffs.read_items(ITEMS_HANDOFF)
     assert joined == [(item.section, item.text) for item in saved]
-    assert len(joined) == 6
+    assert len(joined) == 15
+
+    assert handoffs.MOST_WORDS == module.MOST_ITEM_WORDS
+    assert handoffs.MOVING == module.MOVING_SECTIONS
+    # A new handoff's save reports every long item in it, as the topic does. Only the topic lists
+    # environments' subsections, which come last.
+    write_handoff(box, "agrees", ITEMS_HANDOFF)
+    repo = new_repo(box, "Agrees Repo", origin="https://github.com/you/agrees.git")
+    lines = facts(box, repo, "long-items").lines
+    assert [line.startswith("long-item: Environments, ") for line in lines] == [False] * 6 + [True]
+    too_long = handoffs.check(ITEMS_HANDOFF, []).too_long
+    assert [re.sub(r", line \d+,", ",", line) for line in lines[:-1]] == [
+        f"long-item: {item.section}, {item.words} words: {item.label}" for item in too_long
+    ]
+    assert len(too_long) == 6
