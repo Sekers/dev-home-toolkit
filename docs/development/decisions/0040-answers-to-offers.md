@@ -7,9 +7,10 @@ aren't built.
 **Decision:** every question that offers something a person can take or turn down uses the same
 answers, built and planned offers alike: issue and knowledge candidates, setup's optional lists
 (Claude Code folders and recommended settings), the `NEW` line, dev-home-toolkit updates, and
-copied skills. Built-in rules, and skills at a run of setup by hand, have answers of their own,
-departures below. Changed on 2026-10-16, 2026-10-18, 2026-10-24 (a recommended setting is an
-offer, with no diff to approve), and 2026-11-09 (skills at a run by hand). Two terms:
+copied skills. Built-in rules, skills at a run of setup by hand, and an agent's offer to update the
+handoff have answers of their own, departures below. Changed on 2026-10-16, 2026-10-18, 2026-10-24
+(a recommended setting is an offer, with no diff to approve), 2026-11-09 (skills at a run by hand),
+and 2026-12-26 (offers to update the handoff). Two terms:
 
 - **Session:** one conversation with an agent. A new conversation, or `/clear`, starts a new
   one; resuming a conversation continues it. At a terminal, one run of setup is one session.
@@ -60,6 +61,11 @@ settings menu's Skills section to change any of them
 are `added`, `not added`, `default`, and `unanswered`, as for skills, with no reminders: a rule
 loads in every session, so it never applies without a yes, and a line in every session would cost
 attention for something optional ([0067: Built-in rules](0067-built-in-rules.md)).
+
+**Departure:** an agent's offer to update the handoff, made outside the handoff skill's commands, can
+come more than once in a session, and has no reminders and no lasting no. Each covers the work done by
+then, and one passed over waits for the next point where the agent may offer
+([0116: When agents offer a handoff update](0116-when-agents-offer-a-handoff-update.md)).
 
 **Why:** the offers grew one at a time, with different words for the same idea ("decide later",
 "remind me later", "skip this version"), and "later" never said when. Defining each answer by

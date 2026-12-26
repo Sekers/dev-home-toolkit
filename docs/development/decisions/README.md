@@ -138,3 +138,4 @@ file and link to the new one.
 - [0113: Wording a skill's state](0113-wording-a-skills-state.md)
 - [0114: Whose idea an item is](0114-whose-idea-an-item-is.md)
 - [0115: Leftover files](0115-leftover-files.md)
+- [0116: When agents offer a handoff update](0116-when-agents-offer-a-handoff-update.md)

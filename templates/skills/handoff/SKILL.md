@@ -103,6 +103,13 @@ For the handoff:
 - When you offer a change yourself that would be its own commit, such as creating or moving the
   handoff, or marking an item, say in the same question that it will be committed and pushed:
   "Create it, commit, and push?".
+- Outside this skill's commands, bring up an update only when the work the user asked for is done
+  and nothing related to it is left for this session, or when the user is stopping or moving to
+  another session or PC. Until then, suggest the related work instead, and leave out that the
+  handoff is behind, even after a commit: the next update covers it. When other work could come
+  next, end with `Say "update" and I'll first bring the handoff up to date, commit, and push. Go on
+  with <that work>?` When none could, or the user is stopping, ask `Update the handoff, commit, and
+  push?` Once the user passes over it, leave it until the next such point.
 - One command or one yes covers only the change it was given for, never a later one, even in the
   same session or for the same file. An earlier "commit everything" doesn't cover changes made
   after it.
@@ -348,8 +355,7 @@ Setting or clearing Next up follows "Changing the handoff", changes nothing else
 
 ## Rules for every handoff
 
-1. Change, commit, and push only as "When to change, commit, and push" says. If the handoff looks
-   stale, say so and ask.
+1. Change, commit, and push only as "When to change, commit, and push" says.
 2. Current state, and only what a later session needs: keep a fact only while a session would
    act differently without it, to do or avoid something, check something, or know where to look.
    Records fail that test though they stay true: what a session did, a result a newer one

@@ -41,6 +41,11 @@ is your go-ahead. Some examples:
   draft first, ending with "Save, commit, and push this?". A yes covers that one change only,
   never later ones, and "save it" saves without committing. A plan you approved, or a passing
   remark, never changes the handoff.
+- **Agents offer an update when the work is done, not in the middle of it.** They bring it up once
+  what you asked for is finished with nothing related left for the session, or when you say you're
+  stopping or moving to another session or PC. When there's other work to go on with, the question
+  offers that too: say yes to go on, or "update" to bring the handoff up to date first. You can
+  run `/handoff update` whenever you like.
 - **Commits cover only the handoff.** If an update moves an item into your project's own files,
   such as a decision into its AGENTS.md, the agent checks the text, then shows it to you with
   anything it couldn't check, and edits nothing before your yes. Edits for the same commit come as
