@@ -52,7 +52,11 @@ item), and 2026-12-25 (the bullet for leftover files).
   `HANDOFF.md`. One number would move an item just over it for nearly nothing. At 100, small
   handoffs barely change: most move 0 to 6 items.
 - **Rules in full:** a 40-word cap squeezed always-follow rules out of summaries in the test, and
-  a session has to see them even when it never opens the file.
+  a session has to see them even when it never opens the file. Looked at again on 2026-12-26, when
+  one computer's summary had grown to 937 words, about three quarters of them rules for one kind of
+  work. Keeping them cost at most about 0.3% of what each call sent in that project's sessions. Of
+  16 sessions that did that work, in three projects, all opened the file, but 3 only after they had
+  started.
 - **One rule for every handoff:** nothing restructures at a size threshold, and items move one at
   a time, in the session that made them long.
 - **The pointer's shape** works for every kind of item, keeps the opening words first, and names
@@ -91,4 +95,4 @@ in every update tested, and the audit checks it.
   trimming or a size warning alone, and a flat file per project.
 
 **Look again if:** summaries drift from their files in practice, agents miss details they needed,
-or `HANDOFF.md` grows long again from summaries alone.
+or the rules kept in summaries pass about 1% of what a session's calls send.
