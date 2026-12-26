@@ -194,9 +194,10 @@ remove part of it; it asks instead.
 merges two that say the same thing, and moves long ones into files of their own. For anything else
 it would combine, move somewhere else, or drop, it asks you, up to ten items at a time, and says
 in plain words what each one is and why. Answer for the whole group, or say which to keep. What
-you keep is marked, so no later audit asks about it again. Say `stop`, and the rest stays as it
-is. Say `bring back 3`, and it restores that one. An item's age alone is never a reason: old ones
-are often yours.
+you keep is marked, so no later audit asks about it again. Say `stop`, or that you'll go on later,
+and the rest stays as it is, with the questions left saved under Work in progress so a later
+session can ask them. Say `bring back 3`, and it restores that one. An item's age alone is never a
+reason: old ones are often yours.
 
 An update fixes what the current session changed, and an audit finds what earlier sessions left
 behind, so an audit does both. Neither can find something nobody wrote down. Nothing reminds you

@@ -116,6 +116,8 @@ Check each item the second agent would drop, combine, or move, and ask about tho
   to one of them by name.
 - Save each answer before the next question. Mark what the user keeps `(agent, agreed)`, or `(the
   user)` when they say it's theirs, so that no later audit asks about it again.
-- When they say to stop, leave the rest as it is, and say how many are left for the next audit.
+- When they say to stop, or to go on later, save the questions left in one Work in progress item,
+  naming each item they cover by its opening words, so that a later session can ask them. Say how
+  many are left.
 - When they want one back, such as "bring back 3", restore it from dev-home's git history, marked
   the same way.

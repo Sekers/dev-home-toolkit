@@ -26,7 +26,9 @@ combined, belong elsewhere, or could be dropped, never by age alone. The session
 clear-cut without asking: it removes what's finished, merges two items that say the same thing, and
 moves items past 100 words into files of their own. It asks about the rest in groups of at most ten
 that need the same answer, in plain words, one question for each group. What the end user keeps is
-marked, so no later audit asks about it again, and "bring back 3" restores one from git.
+marked, so no later audit asks about it again, and "bring back 3" restores one from git. When they
+stop, or want to go on later, the questions left are saved in one Work in progress item that names
+the items they cover, so a later session can ask them.
 
 The update's own questions, such as the text of an item to move into the project's own files, wait
 until the second agent is running, and are then asked one at a time, each answer's change
@@ -43,8 +45,8 @@ runs at xhigh. There is no setting for either. Changed by the developer on 2026-
 first, and when its questions are asked), 2026-11-07 (the example of a held question, the report's
 ending, and further files), 2026-12-05 (text no session needs, and its questions one per message),
 2026-12-15 (text that belongs in the project or that the person hasn't seen), 2026-12-19 (what a
-new session won't have), 2026-12-21 (numbered questions), and 2026-12-24 (Next up, and cleaning
-up).
+new session won't have), 2026-12-21 (numbered questions), 2026-12-24 (Next up, and cleaning up),
+and 2026-12-26 (the questions left when the end user stops).
 
 **Why:**
 
@@ -56,8 +58,12 @@ up).
   the end user asked for.
 - The cleanup's one test, on 2026-12-24: a fresh agent on Opus 5.6, given this task on a copy of a
   handoff with 146 items, would have combined 42 into 12, moved 4, and dropped 4, none of them
-  marked as the end user's, each with its reason ([costs](../research/fresh-read-cases.md)). The
-  questions that follow haven't been tried.
+  marked as the end user's, each with its reason ([costs](../research/fresh-read-cases.md)). A real
+  audit on 2026-12-25 asked the questions that follow, and its 146 items became 104.
+- The questions left when the end user stops: the steps saved nothing about them, so asking them
+  again took another audit or a search of the session's log. In the sessions checked, nobody
+  stopped an audit partway, but on 2026-12-22 and 2026-12-25 an end user put off a question from
+  other work, meaning to go on later.
 
 - An update fixes what its session did, so items that earlier sessions left out of date pile up.
   On a 900-line handoff, on 2026-10-08, a second agent found four such problems that every update
@@ -148,6 +154,10 @@ up).
   large handoff from a cluttered one, so it would suggest audits that find little.
 - Records grouped by section rather than listed by item: the session would read whole sections
   again to check them.
+- Saving the audit's questions before asking the first: it covers a session that just ends, but
+  every audit with several questions would write a list and keep it up to date. Of 19 updates and
+  audits with numbered questions, none ended with an answer missing.
 
 **Look again if:** people type the same options on most audits, Codex runs second agents in the
-background, or new models or prices change which model and effort suit an audit.
+background, new models or prices change which model and effort suit an audit, or an audit's session
+ends with questions neither answered nor saved.
