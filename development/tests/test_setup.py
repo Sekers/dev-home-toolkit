@@ -24,6 +24,7 @@ from typing import Any
 import pytest
 
 from helpers import (
+    SHARED_SKILL_SCRIPTS,
     Run,
     Sandbox,
     git,
@@ -127,11 +128,11 @@ def test_writes_this_copys_paths_into_the_commands_and_pre_approvals(box: Sandbo
     skill = read(box.generated / "skills" / "handoff" / "SKILL.md")
     assert f"Bash({toolkit}/internal/.python/python.exe -I {toolkit}/sync.py)" in skill
     assert f"{toolkit}/internal/.generated/skills/handoff/template.md" in skill
-    scripts = box.generated / "shared-skill-scripts"
+    scripts = box.generated / SHARED_SKILL_SCRIPTS
     assert (scripts / "facts.py").is_file() and (scripts / "prepare.py").is_file()
     prepare = (
         f"{toolkit}/internal/.python/python.exe -I {toolkit}/internal/.generated/"
-        "shared-skill-scripts/prepare.py"
+        "skills/_shared/scripts/prepare.py"
     )
     assert f"Bash({prepare} *)" in skill
     assert re.search(
@@ -1156,7 +1157,7 @@ def test_a_registered_pythons_version_leaves_out_test_releases(
 def test_the_generated_folder(box: Sandbox) -> None:
     # Python's bytecode cache stays beside the scripts, a link that isn't setup's stays and
     # nothing behind it changes, and a folder whose templates are gone goes, cache and all.
-    cache = box.generated / "shared-skill-scripts" / "__pycache__" / "facts.cpython-399.pyc"
+    cache = box.generated / SHARED_SKILL_SCRIPTS / "__pycache__" / "facts.cpython-399.pyc"
     write_text(cache, "cache")
     outside = box.root / "outside"
     write_text(outside / "keep.txt", "keep\n")
@@ -1177,7 +1178,7 @@ def test_the_generated_folder(box: Sandbox) -> None:
         remove_link(top_link)
         remove_link(inner_link)
     # A generated folder that is a link is reported, and nothing is written through it.
-    scripts = box.generated / "shared-skill-scripts"
+    scripts = box.generated / SHARED_SKILL_SCRIPTS
     shutil.rmtree(scripts)
     make_junction(scripts, outside)
     try:

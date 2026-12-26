@@ -313,7 +313,12 @@ from .settings_files import (
 
 GENERATED_ROOT = TOOLKIT_ROOT / "internal" / ".generated"
 PYTHON_LINK = TOOLKIT_ROOT / "internal" / ".python"
-GENERATED_FOLDERS = ("skills", "shared-skill-scripts", "last-written")
+GENERATED_FOLDERS = ("skills", "last-written")
+# What the skills share, beside them in templates/skills/ and in the generated copy (decision 0011,
+# "Folders for shared skill files"). A skill's name can't contain the underscore, so no skill can
+# take this one.
+SHARED_WITH_SKILLS = "_shared"
+SHARED_SKILL_SCRIPTS = Path("skills", SHARED_WITH_SKILLS, "scripts")
 # A copy of the rules file setup last wrote in each agent's folder, and of dev-home's AGENTS.md
 # and CLAUDE.md, by which it tells each from one an end user changed (decision 0064, "Each agent's
 # rules file"), on this PC only.
@@ -336,14 +341,14 @@ DEFAULT_NO_STATE = f"{NOT_ADDED}: defaults to no"
 # There only while one is noted.
 FAILED_PYTHONS = GENERATED_ROOT / "failed-pythons.json"
 FOLDER_NOTE = (
-    "Setup writes everything in this folder: the files from templates/skills/ and\n"
-    "templates/shared-skill-scripts/, with this PC's paths filled in; last-written/, a copy of\n"
-    "the rules file it last wrote in each agent's folder, of Codex's command rules in each Codex\n"
-    "home, and of dev-home's AGENTS.md and CLAUDE.md; skill-states.json, what it decided for each\n"
-    "skill on this PC; while there are any, failed-pythons.json, the Pythons that didn't run when\n"
-    "setup checked them; and new-dev-home.lock, the file it locks while it clones or creates\n"
-    "dev-home. Don't edit it: the next setup run rewrites it. Python writes the __pycache__\n"
-    "folders when the scripts run, to start them faster, and setup leaves those alone.\n"
+    "Setup writes everything in this folder: the files from templates/skills/, with this PC's\n"
+    "paths filled in; last-written/, a copy of the rules file it last wrote in each agent's\n"
+    "folder, of Codex's command rules in each Codex home, and of dev-home's AGENTS.md and\n"
+    "CLAUDE.md; skill-states.json, what it decided for each skill on this PC; while there are\n"
+    "any, failed-pythons.json, the Pythons that didn't run when setup checked them; and\n"
+    "new-dev-home.lock, the file it locks while it clones or creates dev-home. Don't edit it:\n"
+    "the next setup run rewrites it. Python writes the __pycache__ folders when the scripts run,\n"
+    "to start them faster, and setup leaves those alone.\n"
 )
 OPERATING_TEMPLATE = TOOLKIT_ROOT / "templates" / "operating-rules" / "operating-rules.md"
 # What the note of each file setup moves into rules/ from an agent's rules file says it holds
@@ -3996,18 +4001,19 @@ class Setup:
             skill_values["SKILL_STAMP"] = stamp
             commands |= generated.approved_commands(skill_text, skill_values)
             self.sync_generated_folder(destination, skill_values, skill)
-        skill_names = {os.path.normcase(skill.name) for skill in skill_sources}
+        expected = {os.path.normcase(skill.name) for skill in skill_sources}
+        expected.add(SHARED_WITH_SKILLS)
         if generated_skills.exists():
             for folder in sorted(generated_skills.iterdir()):
-                stale = os.path.normcase(folder.name) not in skill_names
+                stale = os.path.normcase(folder.name) not in expected
                 if folder.is_dir() and not is_link(folder) and stale:
                     self.sync_generated_folder(folder, values)
         # The scripts the skills share. The skills run them from here, at the path
         # SHARED_SKILL_SCRIPTS_DIR gives.
         self.sync_generated_folder(
-            GENERATED_ROOT / "shared-skill-scripts",
+            GENERATED_ROOT / SHARED_SKILL_SCRIPTS,
             values,
-            TOOLKIT_ROOT / "templates" / "shared-skill-scripts",
+            TOOLKIT_ROOT / "templates" / SHARED_SKILL_SCRIPTS,
         )
         # The operating rules, filled in here so a placeholder they don't know is reported with
         # the others, below; step 5 writes them into each agent's rules file.
@@ -4943,7 +4949,7 @@ def template_values(content_root: Path) -> dict[str, str]:
     return {
         "TOOLKIT_DIR": forward(TOOLKIT_ROOT),
         "CONTENT_DIR": forward(content_root),
-        "SHARED_SKILL_SCRIPTS_DIR": forward(GENERATED_ROOT / "shared-skill-scripts"),
+        "SHARED_SKILL_SCRIPTS_DIR": forward(GENERATED_ROOT / SHARED_SKILL_SCRIPTS),
         "PYTHON": forward(PYTHON_LINK / "python.exe"),
     }
 

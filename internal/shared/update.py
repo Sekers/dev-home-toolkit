@@ -289,7 +289,8 @@ def declared_defaults() -> dict[str, Default]:
             label = str(entry.get("label") or path)
             found[path] = Default(label, str(entry.get("type", "")), entry["default"])
     try:
-        skills = sorted((TOOLKIT_ROOT / "templates" / "skills").iterdir())
+        templates = TOOLKIT_ROOT / "templates" / "skills"
+        skills = sorted(f for f in templates.iterdir() if (f / "SKILL.md").is_file())
     except OSError:
         # A notice that can't be worked out is left out, never the pull it would follow.
         skills = []

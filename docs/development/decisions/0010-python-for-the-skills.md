@@ -25,7 +25,8 @@ script's request for a version, so a project's environment can't change which Py
 **Why `internal/`:** it's machinery nobody runs directly, which is what `internal/` is for, and
 the root is kept to what must be there (see decision 0016, "The root"). It isn't generated content,
 so not `internal/.generated/`; and sync's and setup's agent commands run through it too, so not
-`shared-skill-scripts/`. The dot keeps it apart from the Python code in `internal/shared/`.
+beside the scripts the skills share. The dot keeps it apart from the Python code in
+`internal/shared/`.
 Setup's cleanup of the generated files never looks inside a link, so a junction nearby can't
 lead it into the Python install.
 

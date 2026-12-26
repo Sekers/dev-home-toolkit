@@ -46,6 +46,8 @@ REPO_ROOT = Path(__file__).resolve().parents[2]
 SANDBOX_ROOT = REPO_ROOT / "development" / ".test-sandbox"
 # Runs a script that should only report with Python's audit hooks watching it.
 LAUNCHER = Path(__file__).resolve().with_name("read_only_launcher.py")
+# The scripts the skills share, in templates/ and in a sandbox's generated folder alike.
+SHARED_SKILL_SCRIPTS = Path("skills", "_shared", "scripts")
 
 # What a sandbox's copy leaves out, by its path in the repo: what belongs to this PC (including
 # the Python link, which would copy the Python install), and everything for development, the
@@ -674,7 +676,7 @@ def skill_command(box: Sandbox, skill: str, script: str) -> str:
     files = sorted((box.generated / "skills" / skill).glob("*.md"))
     text = "\n".join(f.read_text(encoding="utf-8") for f in files)
     python = box.python.as_posix()
-    folders = (box.generated / "shared-skill-scripts", box.generated / "skills" / skill)
+    folders = (box.generated / SHARED_SKILL_SCRIPTS, box.generated / "skills" / skill)
     paths = "|".join(re.escape((folder / script).as_posix()) for folder in folders)
     pattern = rf"`({re.escape(python)} -I (?:{paths})[^`]*)`"
     commands: set[str] = {match.group(1) for match in re.finditer(pattern, text)}

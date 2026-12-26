@@ -2,7 +2,7 @@
 
 **Built:** yes.
 
-**Decision:** `templates/shared-skill-scripts/prepare.py` runs the sync inside its own process
+**Decision:** `templates/skills/_shared/scripts/prepare.py` runs the sync inside its own process
 (the code of `sync.py`, from `internal/shared/`), then loads `facts.py` into the same process,
 checks the skill's stamp, and prints the facts for the topics a skill names. It's the first
 command of every skill command that syncs. Skills still commit through `sync.py --message`.

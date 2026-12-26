@@ -171,8 +171,8 @@ A git failure here never stops the script.
 
 THE SKILLS TOPIC
 
-Prints one line for each skill: dev-home-toolkit's own, from the generated skills beside this
-script, then the user's, from the skills folder in dev-home, each in
+Prints one line for each skill: dev-home-toolkit's own, from the folder of generated skills that
+this script's _shared folder is in, then the user's, from the skills folder in dev-home, each in
 name order. A skill is a folder with a SKILL.md, as setup sees one. Each line says whose the skill
 is and its state on this PC, as setup last recorded it beside the generated skills, then its
 summary, in quotes after the word summary, from the same record, or, for a skill with none, its
@@ -366,9 +366,9 @@ SKILL_SETTINGS = "dev-home-skill.json"
 # What a multi-select preference's option may be named, as setup's settings.py has it.
 OPTION_NAME = r"[A-Za-z][A-Za-z0-9-]*"
 
-# The generated skills, beside the folder setup writes this script to, so that setup alone
-# decides where the generated files go.
-GENERATED_SKILLS = Path(__file__).parent.parent / "skills"
+# The generated skills, beside the _shared folder that setup writes this script's own folder in, so
+# that setup alone decides where the generated files go.
+GENERATED_SKILLS = Path(__file__).parent.parent.parent
 
 # What setup decided for each skill on this PC, beside the generated skills: setup alone works
 # out whether a skill is added, and this script only shows it.

@@ -13,6 +13,7 @@ from pathlib import Path
 import pytest
 
 from helpers import (
+    SHARED_SKILL_SCRIPTS,
     Sandbox,
     git,
     new_repo,
@@ -184,7 +185,7 @@ def test_when_the_sync_cant_load_says_so_and_still_prints_the_facts(
 
 
 def test_runs_the_facts_that_the_syncs_setup_has_just_written(box: Sandbox, project: Path) -> None:
-    template = box.toolkit / "templates" / "shared-skill-scripts" / "facts.py"
+    template = box.toolkit / "templates" / SHARED_SKILL_SCRIPTS / "facts.py"
     text = template.read_text(encoding="utf-8")
     write_text(template, text.replace('f"environment: {', 'f"environment: (new copy) {'))
     try:

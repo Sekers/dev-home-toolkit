@@ -1,8 +1,7 @@
 # 0011: Folders for shared skill files
 
-**Built:** yes, except: `templates/skills/_shared/`, which comes with
-[0012: Shared skill text](0012-shared-skill-text.md). Until then, the scripts the skills share are
-in `templates/shared-skill-scripts/`.
+**Built:** yes, except: `templates/skills/_shared/text/`, which comes with
+[0012: Shared skill text](0012-shared-skill-text.md).
 
 **Decision:** one skill's files live in its own folder under `templates/skills/`, and what
 several skills share lives beside those folders, in `templates/skills/_shared/`, in a folder for
@@ -18,6 +17,9 @@ a development task fills into each skill
 - The underscore marks `_shared` as not a skill, as dev-home's `rules/_all-agents/` does, and a
   skill's name can't contain one, so the two can't clash.
 - `scripts/` and `text/` stay apart because setup installs the scripts and never reads the text.
+- The scripts and the tests take a folder there for a skill only when it holds a `SKILL.md`, so
+  `_shared` needs one exception: setup's step that removes a generated folder whose skill is gone
+  keeps it.
 
 **Options set aside:**
 

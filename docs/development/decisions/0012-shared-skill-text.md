@@ -1,6 +1,7 @@
 # 0012: Shared skill text
 
-**Built:** not yet.
+**Built:** yes, except: the passages, the phrases, `build-skills`, and the built copies. Only the
+shared scripts' move is built.
 
 **Decision:** text that several of dev-home-toolkit's skills need, word for word or apart from a
 few phrases, is written once, and a development task fills it into each skill before a commit.
@@ -39,11 +40,10 @@ few phrases, is written once, and a development task fills it into each skill be
   template folder, with the built copy as its `SKILL.md`, and without `phrases.toml` or the
   `built/` folder. It fills in the PC placeholders and takes the skill's stamp from the result, so
   a changed passage brings `RELOAD` in every skill that uses it.
-- What the skills share lives with them: the shared scripts move from
-  `templates/shared-skill-scripts/` to `templates/skills/_shared/scripts/`, and their generated
-  copies to `internal/.generated/skills/_shared/scripts/`. The passage text is used only by the
-  task, so setup doesn't copy it. Setup finds skills by their `SKILL.md`, and keeps `_shared`;
-  skill names can't contain `_`, so it can't clash with a skill.
+- What the skills share lives with them: the shared scripts in `templates/skills/_shared/scripts/`,
+  and their generated copies in `internal/.generated/skills/_shared/scripts/`. The passage text is
+  used only by the task, so setup doesn't copy it. Setup finds skills by their `SKILL.md`, and
+  keeps `_shared`; skill names can't contain `_`, so it can't clash with a skill.
 - Text that differs in what it says stays each skill's own. There are no markers inside the
   skills, and setup fills in no passages.
 - Tests check that every placeholder fills, that every passage and phrase is used, that each

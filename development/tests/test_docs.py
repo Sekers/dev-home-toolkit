@@ -12,6 +12,11 @@ DOCS = REPO_ROOT / "docs"
 SKILLS = REPO_ROOT / "templates" / "skills"
 
 
+def skills() -> list[Path]:
+    """Each skill, as setup sees one: a folder with a SKILL.md, which _shared/ doesn't have."""
+    return sorted(folder for folder in SKILLS.iterdir() if (folder / "SKILL.md").is_file())
+
+
 def markdown_links(lines: list[str]) -> list[str]:
     """The target of each link in Markdown text, which is what's between the parentheses of
     [text](target). Leaves out code, where a link is only an example, and links to the web."""
@@ -274,10 +279,10 @@ def test_the_decision_check_reads_the_built_line_and_the_list(tmp_path: Path) ->
 
 
 def test_every_skill_has_a_page_and_every_page_a_skill() -> None:
-    skills = sorted(folder.name for folder in SKILLS.iterdir() if folder.is_dir())
+    names = sorted(skill.name for skill in skills())
     skill_pages = sorted(page.stem for page in (DOCS / "skills").glob("*.md"))
-    assert skills
-    assert skills == skill_pages
+    assert names
+    assert names == skill_pages
 
 
 def test_the_readme_links_to_each_skills_page_never_its_skill_file() -> None:
@@ -322,7 +327,7 @@ def test_the_written_files_leave_out_what_programs_make_and_where_junctions_lead
         ".venv/Lib/site.py",
         "development/.test-sandbox/py-setup-0/toolkit/README.md",
         "development/.ruff_cache/notes.md",
-        "templates/shared-skill-scripts/__pycache__/facts.py",
+        "templates/skills/_shared/scripts/__pycache__/facts.py",
     ):
         write_text(root / path, "made\n")
     # A junction, as each sandbox has to a Python install, leads to files that aren't the repo's.
@@ -413,7 +418,7 @@ def test_the_tool_search_tells_a_mix_up_from_a_name() -> None:
 
 def test_every_skills_page_links_to_its_skill_file() -> None:
     unlinked = []
-    for skill in sorted(folder for folder in SKILLS.iterdir() if folder.is_dir()):
+    for skill in skills():
         page = DOCS / "skills" / f"{skill.name}.md"
         if not page.exists():
             continue

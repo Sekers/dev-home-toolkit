@@ -1742,6 +1742,14 @@ def test_the_notice_names_only_changed_defaults_this_pc_follows(box: Sandbox) ->
     assert code.changed_defaults_notice(before, after, None) == "", "settings it can't read"
 
 
+def test_the_defaults_an_update_compares_are_only_real_skills(box: Sandbox) -> None:
+    # What the skills share sits beside them, in a folder with no SKILL.md.
+    assert (box.toolkit / "templates" / "skills" / "_shared").is_dir()
+    declared = shared_module(box, "update").declared_defaults()
+    names = {path.split(".")[1] for path in declared if path.startswith("skills.")}
+    assert "handoff" in names and "_shared" not in names, names
+
+
 def test_update_by_hand_says_which_defaults_it_changed_that_this_pc_follows(
     box: Sandbox,
 ) -> None:

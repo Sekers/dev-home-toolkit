@@ -9,10 +9,11 @@ AGENTS.md points here; its rules apply too.
 - Where a script goes depends on who runs it. The only scripts in the root are the ones a person
   may run by hand; agents run those too. A script that only agents run goes under
   `templates/`: in its skill's folder when one skill uses it, and in
-  `templates/shared-skill-scripts/` when skills share it. The same goes for anything else a
-  skill has: one skill's in its own folder, and what several skills share in a
-  `templates/shared-skill-*` folder for its kind. A script only for working on
-  dev-home-toolkit, such as `which_checks.py`, goes in `development/`.
+  `templates/skills/_shared/scripts/` when skills share it. The same goes for anything else a
+  skill has: one skill's in its own folder, and what several skills share in a folder for its kind
+  in `templates/skills/_shared/`
+  ([0011: Folders for shared skill files](decisions/0011-folders-for-shared-skill-files.md)). A
+  script only for working on dev-home-toolkit, such as `which_checks.py`, goes in `development/`.
 - `templates/dev-home/` holds only files dev-home-toolkit owns in a dev-home: those a new one
   starts with, and `AGENTS.md` and `CLAUDE.md`, which setup writes on every run
   ([0070: Who owns each file in dev-home](decisions/0070-who-owns-each-file-in-dev-home.md)).
@@ -31,7 +32,7 @@ AGENTS.md points here; its rules apply too.
   - `{{CONTENT_DIR}}`: that person's dev-home folder.
   - `{{SKILL_DIR}}`: the skill's own folder under `internal/.generated/skills/` (skills only).
   - `{{SHARED_SKILL_SCRIPTS_DIR}}`: the shared scripts' folder,
-    `internal/.generated/shared-skill-scripts/`.
+    `internal/.generated/skills/_shared/scripts/`.
   - `{{PYTHON}}`: `internal/.python/python.exe` in this repo's folder, the Python the scripts
     run with. `internal/.python/` is a junction setup makes to a Python 3.12 or later, so the
     path is short, has no spaces, and is the same on every PC.
@@ -39,9 +40,11 @@ AGENTS.md points here; its rules apply too.
     Markdown files (skills only). See "Skills" below.
   - `{{COMMAND_FORMS}}`: how to write a skill command in each agent set up on that PC that doesn't
     take `/` (skills only). See "Skills" below.
-- `templates/skills/` and `templates/shared-skill-scripts/` are filled in on every setup run and
-  written to `internal/.generated/`, at the same paths. The skills there are what gets linked into
-  the agents, and the skills run the shared scripts from there. `templates/operating-rules/` is
+- The skills in `templates/skills/`, and the scripts they share in its `_shared/scripts/`, are
+  filled in on every setup run and written to `internal/.generated/`, at the same paths. The skills
+  there are what gets linked into the agents, and the skills run the shared scripts from there.
+  Setup takes a folder in `templates/skills/` for a skill only when it holds a `SKILL.md`, so
+  `_shared/` is never linked. `templates/operating-rules/` is
   filled in on every setup run too, but goes straight into each agent's rules file (see
   "Operating rules", below). `templates/dev-home/` has no copy there either: setup fills it in
   for a new dev-home, apart from `AGENTS.md` and `CLAUDE.md`, which hold each PC's commands, so
@@ -161,7 +164,7 @@ AGENTS.md points here; its rules apply too.
 - The handoff template has no line pointing agents to the handoff skill; the operating rules'
   `handoff` block does that, in every session where the skill is added.
 
-## Scripts the skills share (templates/shared-skill-scripts/)
+## Scripts the skills share (templates/skills/_shared/scripts/)
 
 - These are scripts that only agents run, and that more than one skill may run. Skills point to
   the one generated copy; never copy a script into each skill's folder.

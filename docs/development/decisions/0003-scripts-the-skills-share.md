@@ -3,9 +3,11 @@
 **Built:** yes.
 
 **Decision:** a script that more than one skill may run, and that only agents run, lives in
-`templates/shared-skill-scripts/`. Setup generates one copy into
-`internal/.generated/shared-skill-scripts/`, and every skill runs that copy. The first was
-`facts.py`, which reports facts about where a session is running, one topic at a time.
+`templates/skills/_shared/scripts/`
+([0011: Folders for shared skill files](0011-folders-for-shared-skill-files.md) says why there).
+Setup generates one copy into `internal/.generated/skills/_shared/scripts/`, and every skill runs
+that copy. The first was `facts.py`, which reports facts about where a session is running, one
+topic at a time.
 
 **Why not a copy in each skill's folder:** most published skills are built that way, so that a
 skill can be installed alone. These skills come with the toolkit, so that buys little here. One
@@ -14,11 +16,6 @@ different path in every skill, and a turned-off skill leaves nothing behind.
 
 **Why not the root:** the root holds what a person may run by hand. A script there looks like
 one of those.
-
-**Why not inside `templates/skills/`:** setup and the tests treat every folder there as a skill:
-setup generates and links only the ones with a `SKILL.md`, and removes any other folder from
-`internal/.generated/skills/`, and the docs test wants a page in `docs/skills/` for each. A
-shared folder there would need an exception in each of those.
 
 **Why not `internal/`, or a folder of its own, run in place:** a half-finished edit to a script
 that runs in place is live at once in every session on the PC. A generated script changes only

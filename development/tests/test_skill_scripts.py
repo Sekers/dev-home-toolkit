@@ -1,6 +1,6 @@
 """The Python scripts and the skills that run them, read without running anything: the skills'
-shared scripts in templates/shared-skill-scripts/, the scripts in a skill's own folder, the entry
-points in the root, and the code they load from internal/shared/."""
+shared scripts in templates/skills/_shared/scripts/, the scripts in a skill's own folder, the
+entry points in the root, and the code they load from internal/shared/."""
 
 import ast
 import re
@@ -14,13 +14,14 @@ import pytest
 
 from helpers import (
     REPO_ROOT,
+    SHARED_SKILL_SCRIPTS,
     find_changes_or_network_use,
     find_process_wide_changes,
     non_standard_imports,
 )
 from read_only_launcher import PROGRAMS, allowed_command, split_command_line
 
-SCRIPTS = REPO_ROOT / "templates" / "shared-skill-scripts"
+SCRIPTS = REPO_ROOT / "templates" / SHARED_SKILL_SCRIPTS
 SKILLS = REPO_ROOT / "templates" / "skills"
 SHARED = REPO_ROOT / "internal" / "shared"
 ENTRY_POINTS = [REPO_ROOT / "setup.py", REPO_ROOT / "sync.py", REPO_ROOT / "update.py"]
@@ -463,7 +464,7 @@ FILLED_TOOLKIT = "C:/Users/you/dev-home-toolkit"
 FILLED = {
     "{{PYTHON}}": f"{FILLED_TOOLKIT}/internal/.python/python.exe",
     "{{TOOLKIT_DIR}}": FILLED_TOOLKIT,
-    "{{SHARED_SKILL_SCRIPTS_DIR}}": f"{FILLED_TOOLKIT}/internal/.generated/shared-skill-scripts",
+    "{{SHARED_SKILL_SCRIPTS_DIR}}": f"{FILLED_TOOLKIT}/internal/.generated/skills/_shared/scripts",
     "{{SKILL_DIR}}": f"{FILLED_TOOLKIT}/internal/.generated/skills/handoff",
     "{{CONTENT_DIR}}": "C:/Users/you/dev-home",
     "{{SKILL_STAMP}}": "s0a1b2c3d4e5f",

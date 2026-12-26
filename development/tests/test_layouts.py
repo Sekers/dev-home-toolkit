@@ -13,6 +13,7 @@ import pytest
 import layouts
 from helpers import (
     REPO_ROOT,
+    SHARED_SKILL_SCRIPTS,
     LayoutCheck,
     Sandbox,
     handoff_facts_options,
@@ -181,7 +182,7 @@ def test_handoffs_list_holds_exactly_the_paths_facts_names_and_the_templates_sec
 def test_the_cut_check_counts_with_the_budget_and_room_facts_uses(box: Sandbox) -> None:
     # layouts.py can't import facts.py, a skill's script, so it keeps copies of its own.
     assert layouts.PATH_BUDGET == shared_module(box, "paths").PATH_BUDGET
-    facts = box.toolkit / "templates" / "shared-skill-scripts" / "facts.py"
+    facts = box.toolkit / "templates" / SHARED_SKILL_SCRIPTS / "facts.py"
     room = re.search(r"^HANDOFF_ROOM = (\d+)$", facts.read_text(encoding="utf-8"), re.MULTILINE)
     assert room is not None and int(room.group(1)) == layouts.HANDOFF_ROOM, room
 

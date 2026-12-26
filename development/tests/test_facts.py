@@ -20,6 +20,7 @@ import pytest
 
 from helpers import (
     LAUNCHER,
+    SHARED_SKILL_SCRIPTS,
     Run,
     Sandbox,
     git,
@@ -352,7 +353,7 @@ def test_the_skills_topic_shows_a_recorded_summary_in_place_of_the_description(
 def facts_module(box: Sandbox, name: str) -> Any:
     """The sandbox's generated facts.py, loaded into the test's process under a name of its own,
     to call its functions."""
-    path = box.generated / "shared-skill-scripts" / "facts.py"
+    path = box.generated / SHARED_SKILL_SCRIPTS / "facts.py"
     spec = importlib.util.spec_from_file_location(f"{name}_{box.root.name[-8:]}", path)
     assert spec is not None and spec.loader is not None
     module = importlib.util.module_from_spec(spec)

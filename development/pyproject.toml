@@ -28,7 +28,7 @@ addopts = ["-n", "auto", "--dist", "loadgroup"]
 patch = ["subprocess"]
 branch = true
 include = [
-    "*/shared-skill-scripts/*.py",
+    "*/skills/_shared/scripts/*.py",
     "*/skills/*/*.py",
     "*/internal/shared/*.py",
     "*/internal/shared/*/*.py",
@@ -40,14 +40,13 @@ disable_warnings = ["no-data-collected"]
 [tool.coverage.paths]
 # Each sandbox's generated copy has the same lines as its template, and its copy of
 # internal/shared/ the same lines as this repo's.
-source = ["../templates/shared-skill-scripts/", "*/.generated/shared-skill-scripts/"]
 skills = ["../templates/skills/", "*/.generated/skills/"]
 shared = ["../internal/shared/", "*/toolkit/internal/shared/"]
 
 [tool.ruff]
 line-length = 100
 target-version = "py312"
-src = [".", "tests", "../templates/shared-skill-scripts"]
+src = [".", "tests", "../templates/skills/_shared/scripts"]
 # The tests' sandboxes hold copies of this repo.
 extend-exclude = [".test-sandbox"]
 
@@ -62,7 +61,6 @@ python_version = "3.12"
 files = [
     "which_checks.py",
     "tests",
-    "../templates/shared-skill-scripts",
     "../templates/skills",
     "../internal/shared",
     "../setup.py",
