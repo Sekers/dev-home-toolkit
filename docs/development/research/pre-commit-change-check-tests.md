@@ -36,9 +36,10 @@ were used, each in a repo of its own with none of the later commits: **A**, 9 fi
 spelling checker, and **B**, 6 files that change which keys a script refuses. Each had two known
 mistakes. `claude -p` 2.1.354 ran with `--setting-sources project,local`, so with none of the
 developer's own rules, at its default effort. For the skill, the case held the skill and the rule
-from [its page](../../skills/pre-commit-change-check.md), and the request asked only for a commit
-message and the question. For the control, the request held the sentence above, with no skill or
-rule.
+its page gave then: "With the `pre-commit-change-check` skill available, run it before committing a
+project change, or asking me to. Neither is ready without its "Pre-commit change check" report." The
+request asked only for a commit message and the question. For the control, the request held the
+sentence above, with no skill or rule.
 
 | Wording | Model | Case | Known mistakes found | Cost | Seconds |
 | --- | --- | --- | --- | --- | --- |
@@ -71,4 +72,4 @@ rule.
   tried that text.
 
 **Check again:** when the steps change, on some of the other 36 changes, or when an end user who has
-the rule still has to ask for a check.
+the check run before every commit still has to ask for one.

@@ -1765,7 +1765,8 @@ def test_update_by_hand_says_which_defaults_it_changed_that_this_pc_follows(
     write_text(skill, json.dumps(preferences, indent=2) + "\n")
     # And whether a skill is added to the agents, which this PC hasn't answered either.
     knowledge = box.upstream / "templates" / "skills" / "knowledge" / "dev-home-skill.json"
-    write_text(knowledge, json.dumps({"recommended": False}) + "\n")
+    not_recommended = {**json.loads(knowledge.read_text(encoding="utf-8")), "recommended": False}
+    write_text(knowledge, json.dumps(not_recommended) + "\n")
     git("-C", str(box.upstream), "add", str(knowledge))
     git("-C", str(box.upstream), "commit", "--quiet", "-am", "settings: new defaults")
     git("-C", str(box.upstream), "push", "--quiet")

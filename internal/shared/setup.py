@@ -61,7 +61,8 @@ the start of a command's text exactly, so the paths can't be variables.
 Each agent gets its always-on rules as one file setup writes in its folder: dev-home-rules.md in
 each Claude Code folder's rules/, which Claude Code loads with every other .md file there, and
 AGENTS.md in each Codex home. It holds the operating rules, from their template with this PC's
-paths filled in and only the blocks of the skills added for that agent, then the end user's rules
+paths filled in and only the blocks of the skills added for that agent, each only while the
+skill's preference it names, if any, is yes, then the end user's rules
 from dev-home's rules/, joined for that agent on this PC (rules.py). Setup keeps a copy of what it
 last wrote there, in internal/.generated/last-written/, by which it tells the lines it didn't
 write: ones someone added, or a whole file that was there
@@ -264,6 +265,7 @@ from .settings import (
     SETTINGS_PATH,
     STATE,
     TOOLKIT_ROOT,
+    YES_NO,
     Checked,
     LocalSettings,
     Reminder,
@@ -2517,7 +2519,10 @@ class Setup:
         folders = self.skills_folders(agent_folders, declared)
         plans = self.plan_skills(settings.data, declared, folders)
         rendered = generated.render(OPERATING_TEMPLATE, template_values(content_root))
-        operating = operating_by_agent(rendered.data.decode("utf-8"), targets, plans, folders)
+        answers = yes_no_answers(settings.data, declared)
+        operating = operating_by_agent(
+            rendered.data.decode("utf-8"), targets, plans, folders, answers
+        )
         joined = self.join_rules(operating, rules_root, pc, targets)
         asked: set[str] = set()
         pending: set[str] = set()
@@ -3990,10 +3995,12 @@ class Setup:
         skill_sources = skill_templates()
         generated_skills = GENERATED_ROOT / "skills"
         forms = generated.command_forms(each.agent for each in agent_folders if each.set_up)
+        answers = yes_no_answers(settings.data, self.skills_declared(settings))
         commands: set[tuple[str, ...]] = set()
         for skill in skill_sources:
             destination = generated_skills / skill.name
             skill_values = {**values, "COMMAND_FORMS": forms}
+            skill_values |= generated.choices(answers.get(skill.name.lower(), {}))
             skill_values["SKILL_DIR"] = forward(destination)
             skill_file = skill / "SKILL.md"
             skill_text = generated.read_text(skill_file)
@@ -4110,7 +4117,7 @@ class Setup:
         rules_root = content_root / rules.RULES
         targets = self.rules_targets(agent_folders)
         operating = operating_by_agent(
-            operating_rendered.data.decode("utf-8"), targets, plans, folders
+            operating_rendered.data.decode("utf-8"), targets, plans, folders, answers
         )
         joined = self.join_rules(operating, rules_root, pc, targets)
         checked, changed = self.save_lines(content_root, pc, targets, operating, joined)
@@ -4878,18 +4885,36 @@ def skills_by_agent(
     return added
 
 
+def yes_no_answers(data: dict[str, Any], declared: SkillDeclarations) -> dict[str, dict[str, bool]]:
+    """This PC's answer to each yes-or-no preference the skills declare, from the settings in data,
+    or its default: by the skill's name in lowercase, then the preference's. Setup writes a skill's
+    always-on lines, and the choices in its text, by these (decision 0117)."""
+    return {
+        name.lower(): {
+            preference.name: read_value(
+                get(data, preference.setting.path, MISSING), preference.setting
+            )[0]
+            for preference in skill.preferences.values()
+            if preference.type == YES_NO
+        }
+        for name, skill in declared.skills.items()
+    }
+
+
 def operating_by_agent(
     operating: str,
     targets: Sequence[RulesTarget],
     plans: Mapping[str, SkillPlan],
     folders: Sequence[SkillsFolder],
+    answers: Mapping[str, Mapping[str, bool]],
 ) -> dict[str, str]:
     """The operating rules for each agent with a rules file in targets, by its name in rules/:
     operating, their template with this PC's paths filled in, with the blocks of the skills added
-    for that agent (see skills_by_agent and rules.operating_for)."""
+    for that agent whose preference, if they have one, is yes in answers (see skills_by_agent,
+    yes_no_answers, and rules.operating_for)."""
     added = skills_by_agent(plans, folders)
     return {
-        agent: rules.operating_for(operating, added.get(agent, set()))
+        agent: rules.operating_for(operating, added.get(agent, set()), answers)
         for agent in dict.fromkeys(target.agent for target in targets)
     }
 

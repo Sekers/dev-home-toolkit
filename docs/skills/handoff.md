@@ -142,12 +142,12 @@ is your go-ahead. Some examples:
   you, or, in a mode that decides for you, such as Claude Code's auto mode, its own reviewer
   decides ([how to always be asked](../reference/approvals.md#filing-an-issue)). Issues work for
   projects on GitHub, with `gh` signed in.
-- **You can stop the issue suggestions,** all of them or only some kinds, with
+- **You can stop the issue offers,** all of them or only some kinds, with
   [`/dev-home configure`](dev-home.md), such as `/dev-home configure stop offering issues`. The
   setting is "Leave out of GitHub issue offers"
   (`skills.handoff.preferences.omitFromIssueOffers`), and takes any of these: `bug` for every item
   from Bugs, `security` for security bugs only, `feature` for every item from To do, and `all`.
-  Each PC has its own, and each suggestion says how to change it. `/handoff issue` still lists
+  Each PC has its own, and each offer says how to change it. `/handoff issue` still lists
   every kind, and files any item you name.
 - **Security bugs come with a warning,** when they're suggested and when you file one: a public
   issue tells everyone about the hole before it's fixed, and GitHub's draft security advisories

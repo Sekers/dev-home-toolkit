@@ -6,7 +6,8 @@ root.
   reads those files, and ruff and mypy check only Python.
 - A change only to those and to the prose of skills' SKILL.md files runs test_docs.py and
   test_skill_scripts.py. Of a SKILL.md, setup and the skill scripts act only on its frontmatter,
-  its placeholders, and its text in backticks, copying the rest as it is, and the tests of setup
+  its placeholders, and its text in backticks, copying the rest as it is, but for the text a
+  placeholder leaves out by the answer to a preference, and the tests of setup
   and sync check only those, so a change anywhere else in the file is prose. A SKILL.md without
   frontmatter setup can find, before or after, gets the four checks.
 - Anything else, or nothing at all, runs the four checks.

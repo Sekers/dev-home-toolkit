@@ -3,12 +3,14 @@ shared scripts in templates/skills/_shared/scripts/, the scripts in a skill's ow
 entry points in the root, and the code they load from internal/shared/."""
 
 import ast
+import json
 import re
 import runpy
 import subprocess
 import sys
 from collections.abc import Callable
 from pathlib import Path
+from typing import Any
 
 import pytest
 
@@ -67,6 +69,14 @@ def frontmatter(skill: Path) -> dict[str, str]:
     assert block, f"{skill.name} has no frontmatter"
     fields = [line.split(":", 1) for line in block.group(1).splitlines()]
     return {name.strip(): value.strip() for name, value in fields}
+
+
+def preferences(skill: Path) -> dict[str, dict[str, Any]]:
+    """What a skill declares for each of its preferences, by name."""
+    path = skill / "dev-home-skill.json"
+    data = json.loads(path.read_text(encoding="utf-8")) if path.is_file() else {}
+    found: dict[str, dict[str, Any]] = data.get("preferences", {})
+    return found
 
 
 def parse(path: Path) -> ast.Module:
@@ -373,6 +383,35 @@ def test_a_skill_that_names_a_skill_command_says_how_each_agent_writes_one(skill
     assert not named or f"/{skill.name} or ${skill.name}" in description
 
 
+CHOICE = re.compile(r"\{\{IF (?:NOT )?(\w+)\}\}|\{\{(ELSE|END)\}\}")
+
+
+@pytest.mark.parametrize("skill", skills(), ids=lambda p: p.name)
+def test_each_choice_in_a_skill_is_whole_and_names_a_yes_or_no_preference_of_its_own(
+    skill: Path,
+) -> None:
+    # Setup reports one it can't fill in only on an end user's PC (decision 0117).
+    declared = {
+        name
+        for name, entry in preferences(skill).items()
+        if entry.get("type", "yes-no") == "yes-no"
+    }
+    for file in sorted(skill.rglob("*.md")):
+        parts = [
+            "IF" if name else part
+            for name, part in CHOICE.findall(file.read_text(encoding="utf-8"))
+        ]
+        assert re.fullmatch(r"(IF (ELSE )?END )*", "".join(f"{part} " for part in parts)), file
+        named = {name for name, _ in CHOICE.findall(file.read_text(encoding="utf-8")) if name}
+        assert named <= declared, (file, named)
+
+
+def test_knowledge_says_how_to_stop_its_candidates_by_the_settings_label() -> None:
+    label = preferences(SKILLS / "knowledge")["offerCandidates"]["label"]
+    text = " ".join((SKILLS / "knowledge" / "SKILL.md").read_text(encoding="utf-8").split())
+    assert f'with /dev-home configure (the "{label}" setting).`' in text
+
+
 def test_finds_the_skills_that_sync() -> None:
     # So the tests that check only those can't pass by finding none.
     assert {"dev-home", "handoff", "knowledge"} <= {s.name for s in skills_that_sync()}
@@ -415,19 +454,20 @@ def test_think_it_through_is_only_typed_and_hints_at_fresh() -> None:
     assert fields["argument-hint"] == '"[fresh] [what to think through]"'
 
 
-def test_the_pre_commit_change_check_runs_only_when_asked_and_reports_in_fixed_words() -> None:
-    # Having the skill doesn't decide that every commit gets a check: a rule of the end user's
-    # does, and names the report, as the skill's page gives it (decision 0107).
+def test_the_pre_commit_change_check_runs_when_asked_or_set_to_and_reports_in_fixed_words() -> None:
+    # Having the skill doesn't decide that every commit gets a check: its preference does, off
+    # unless the end user turns it on, whose always-on line names the report (decision 0107).
     name, report = "pre-commit-change-check", "Pre-commit change check"
     text = (SKILLS / name / "SKILL.md").read_text(encoding="utf-8")
     description = frontmatter(SKILLS / name)["description"]
     assert "Use when the user, or a rule of theirs, asks for this check" in description
     rules = REPO_ROOT / "templates" / "operating-rules" / "operating-rules.md"
-    assert name not in rules.read_text(encoding="utf-8")
+    marker = f"<!-- skill: {name}, preference: runBeforeCommit -->"
+    line = rules.read_text(encoding="utf-8").split(marker)[1]
+    assert f'without its "{report}" report' in " ".join(line.split()), line
+    assert preferences(SKILLS / name)["runBeforeCommit"]["default"] is False
     assert f"**{report}: full**" in text and '"fixes only"' in text and '"skipped"' in text
     page = (REPO_ROOT / "docs" / "skills" / f"{name}.md").read_text(encoding="utf-8")
-    assert f"With the `{name}` skill available, run it before" in page
-    assert f'without its "{report}" report' in page
     for word in ("full", "fixes only", "skipped"):
         assert f"**{report}: {word}**" in page, word
 

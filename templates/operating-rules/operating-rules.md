@@ -24,7 +24,7 @@
 - A project's status, and anything about it that shouldn't be public, go in its handoff, through
   this skill.
 
-<!-- skill: knowledge -->
+<!-- skill: knowledge, preference: offerCandidates -->
 
 - Knowledge candidate: only a general finding we checked this session (a test or the docs), or
   a pitfall agents keep hitting in my setup with a checked fix, worth its token cost. General:
@@ -34,3 +34,8 @@
   whose docs I can change, replace that last question with `It may belong in <project>'s docs
   instead. Docs, or add it to the knowledge base, commit, and push?` Most sessions have none;
   don't re-offer a no.
+
+<!-- skill: pre-commit-change-check, preference: runBeforeCommit -->
+
+- Run this skill before committing a project change, or asking me to. Neither is ready without
+  its "Pre-commit change check" report.

@@ -16,9 +16,16 @@ from .settings import frontmatter_value
 # Files whose placeholders setup fills in. Any other file is copied as it is.
 TEXT_EXTENSIONS = {".md", ".txt", ".json", ".toml", ".yml", ".yaml", ".ps1", ".py", ".sh"}
 
-PLACEHOLDER = re.compile(r"\{\{[A-Z_]+\}\}")
+PLACEHOLDER = re.compile(r"\{\{(?:IF (?:NOT )?\w+|[A-Z_]+)\}\}")
 # The same, with its name, and the blank line after one that ends a paragraph.
 FILLED_IN = re.compile(r"\{\{([A-Z_]+)\}\}(\n\n)?")
+# Text that depends on this PC's answer to a yes-or-no preference of the skill's, by its name:
+# {{IF offerCandidates}}, the text for a yes, {{ELSE}} and the text for a no, if any, and {{END}}.
+# {{IF NOT offerCandidates}} starts with the text for a no. It can sit inside a line, or with each
+# of its placeholders on a line of its own, which goes too.
+CHOICE = re.compile(
+    r"\{\{(IF (?:NOT )?\w+)\}\}(\n?)(.*?)(?:\{\{ELSE\}\}\2(.*?))?\{\{END\}\}\2", re.DOTALL
+)
 # A command in a skill's allowed-tools, for either of Claude Code's shell tools, and one that's
 # approved with any arguments: plain words, then the only wildcard.
 APPROVAL = re.compile(r"\b(?:Bash|PowerShell)\(([^()]*)\)")
@@ -41,7 +48,15 @@ def read_text(path: Path) -> str:
 def fill(text: str, values: Mapping[str, str]) -> str:
     """text with each placeholder in values filled in, in one pass, since setup fills in every
     template on every run. A placeholder that's a paragraph of its own, and that has nothing to
-    say on this PC, takes the blank line after it along."""
+    say on this PC, takes the blank line after it along. First each choice (see CHOICE) becomes
+    its first text where values has something for its IF, and its text after {{ELSE}}, if any,
+    where that's empty (see choices)."""
+
+    def chosen(match: re.Match[str]) -> str:
+        answer = values.get(match.group(1))
+        if answer is None:
+            return match.group(0)
+        return (match.group(3) if answer else match.group(4)) or ""
 
     def value(match: re.Match[str]) -> str:
         filled = values.get(match.group(1))
@@ -49,7 +64,19 @@ def fill(text: str, values: Mapping[str, str]) -> str:
             return match.group(0)
         return filled + (match.group(2) or "") if filled else ""
 
+    if "{{IF " in text:
+        text = CHOICE.sub(chosen, text)
     return FILLED_IN.sub(value, text)
+
+
+def choices(answers: Mapping[str, bool]) -> dict[str, str]:
+    """What fill needs for the choices in a skill's text, from this PC's answer to each of the
+    skill's yes-or-no preferences, by its name."""
+    found: dict[str, str] = {}
+    for name, answer in answers.items():
+        found[f"IF {name}"] = "yes" if answer else ""
+        found[f"IF NOT {name}"] = "" if answer else "yes"
+    return found
 
 
 def command_forms(agents: Iterable[Agent]) -> str:

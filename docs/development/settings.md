@@ -8,6 +8,10 @@ AGENTS.md's rules apply too.
 
 ## Adding a setting
 
+- Add one only when different people would want different things, and keep them few: each is one
+  more thing to ask about in setup and to list in its menu.
+  [0117: Settings for what skills do unasked](decisions/0117-settings-for-what-skills-do-unasked.md)
+  applies that to what a skill does without being asked.
 - Declare it in one place: one of dev-home-toolkit's own in `internal/shared/setting-definitions.json`,
   and a skill's preference under `preferences` in that skill's `dev-home-skill.json`. Give it a
   kind, a default or none, a label, and help. Setup, the menu, `--configure`, and `facts.py` all
@@ -42,7 +46,8 @@ AGENTS.md's rules apply too.
 - A skill's preference reaches end users who never run setup by hand through the feature it
   shapes: each time the skill acts on it, it says what the preference does there, by its label,
   and that `/dev-home configure` changes it. A new preference gets no `NEW` line, which would
-  come on every sync for something that's fine at its default.
+  come on every sync for something that's fine at its default. A knowledge candidate says it only
+  once the skill is loaded, so that the operating rules stay short (0117).
 - Test each form it accepts, one it doesn't, and a plain value of the wrong type.
 
 ## Reading and writing

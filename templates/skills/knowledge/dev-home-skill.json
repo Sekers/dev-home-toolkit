@@ -1,3 +1,10 @@
 {
-  "summary": "Keep a private knowledge base of what you learn in coding and AI work"
+  "summary": "Keep a private knowledge base of what you learn in coding and AI work",
+  "preferences": {
+    "offerCandidates": {
+      "default": true,
+      "label": "Offer knowledge candidates",
+      "help": "Whether agents offer to add what they learn to your knowledge base: general findings they checked, and pitfalls they keep hitting. /knowledge add still works either way, and nothing is added without your yes."
+    }
+  }
 }

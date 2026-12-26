@@ -117,7 +117,8 @@ def test_fills_in_every_placeholder(box: Sandbox) -> None:
     left = [
         str(path)
         for path in box.generated.rglob("*")
-        if path.is_file() and re.search(r"\{\{[A-Z_]+\}\}", path.read_text(errors="replace"))
+        if path.is_file()
+        and re.search(r"\{\{(IF (NOT )?\w+|[A-Z_]+)\}\}", path.read_text(errors="replace"))
     ]
     assert (box.generated / "skills" / "handoff" / "SKILL.md").is_file()
     assert left == []
@@ -2299,11 +2300,20 @@ def test_a_folder_answered_yes_that_is_gone_is_skipped_without_a_word(box: Sandb
     assert shown.has_line(r"~/\.claude-gone: yes \(not found\)"), str(shown)
 
 
+def add_operating_rule(template: Path, line: str) -> None:
+    """Adds a line at the end of the operating rules' general part, which every agent gets. After
+    the last skill's block, it would load only with that skill, and its preference if any."""
+    marker = "<!-- skill: handoff -->"
+    text = read(template)
+    assert text.count(marker) == 1, text
+    write_text(template, text.replace(marker, f"{line}\n\n{marker}"))
+
+
 def test_a_changed_operating_rules_template_reaches_each_agents_rules_file(box: Sandbox) -> None:
     # Each file still matches setup's copy of it, so setup rewrites it, and its copy.
     template = box.toolkit / "templates" / "operating-rules" / "operating-rules.md"
     before = template.read_bytes()
-    append(template, "- A line added to the operating rules.")
+    add_operating_rule(template, "- A line added to the operating rules.")
     try:
         result = setup(box)
         texts = {agent: read(path) for agent, path in rules_files(box).items()}
@@ -2314,7 +2324,7 @@ def test_a_changed_operating_rules_template_reaches_each_agents_rules_file(box: 
     pattern = r"^WROTE\s+Rules file in \.(claude|codex): "
     assert len([line for line in result.lines if re.match(pattern, line)]) == 2, str(result)
     for text in texts.values():
-        assert "- A line added to the operating rules.\n\n# My rules\n" in text, text
+        assert f"- A line added to the operating rules.\n\n{HANDOFF_HEADING}\n" in text, text
     assert copy == texts["codex"]
 
 
@@ -2368,6 +2378,85 @@ def test_each_agents_rules_hold_the_block_of_each_skill_added_for_it_and_no_othe
         assert without[agent] == text[:knowledge] + text[after:], without[agent]
     assert rules_after == rules_before
     assert not said_no.has_line(r"didn't write"), str(said_no)
+
+
+def test_a_preference_switches_a_skills_always_on_lines_and_the_text_it_chooses(
+    box: Sandbox, settings_kept: Path
+) -> None:
+    # Knowledge candidates are on by default, and the check before every commit is off (decision
+    # 0117). The first two changes are made as /dev-home configure makes them.
+    candidates = "skills.knowledge.preferences.offerCandidates"
+    check = "skills.pre-commit-change-check.preferences.runBeforeCommit"
+    check_heading = "## When the `pre-commit-change-check` skill is available"
+    skill = box.generated / "skills" / "knowledge" / "SKILL.md"
+    rules_before = files_in(box.content / "rules")
+    try:
+        by_default, text_by_default = rules_texts(box), read(skill)
+        stamp = stamps(box, "knowledge")
+        runs = [setup_configure(box, f"{candidates}=false"), setup_configure(box, f"{check}=true")]
+        changed, text_changed = rules_texts(box), read(skill)
+        changed_stamp = stamps(box, "knowledge")
+        # A preference of a skill that isn't added loads nothing.
+        runs.append(setup_configure(box, "skills.pre-commit-change-check.addToAgents=false"))
+        not_added = rules_texts(box)
+        runs += [
+            setup_configure(box, "skills.pre-commit-change-check.addToAgents=default"),
+            setup_configure(box, f"{check}=default"),
+            setup_configure(box, f"{candidates}=default"),
+        ]
+        back = rules_texts(box)
+    finally:
+        for name in (candidates, check, "skills.pre-commit-change-check.addToAgents"):
+            setup_configure(box, f"{name}=default")
+    for result in runs:
+        assert result.code == 0, str(result)
+        # None of setup's own lines reads as one someone added.
+        assert not result.has_line(r"didn't write"), str(result)
+    assert files_in(box.content / "rules") == rules_before
+    assert by_default.keys() == changed.keys() == {"claude-code", "codex"}
+    for agent, text in by_default.items():
+        assert KNOWLEDGE_HEADING in text and check_heading not in text, text
+        now = changed[agent]
+        assert KNOWLEDGE_HEADING not in now and "Knowledge candidate" not in now, now
+        assert f"{check_heading}\n\n- Run this skill before committing" in now, now
+        assert now.index(check_heading) < now.index("\n\n# My rules\n"), now
+        assert check_heading not in not_added[agent], not_added[agent]
+    assert back == by_default
+    # The skill's own text follows the same answer, and a session that read the old text is told.
+    # The words come from the template, since the checks a change to them gets don't run this
+    # file (docs/development/testing.md).
+    template = read(box.toolkit / "templates" / "skills" / "knowledge" / "SKILL.md")
+    choice = r"\{\{IF (NOT )?offerCandidates\}\}\n?(.+?)(?:\{\{ELSE\}\}\n?(.+?))?\{\{END\}\}"
+    chosen = re.findall(choice, template, re.DOTALL)
+    assert len(chosen) == template.count("{{IF ") > 1, chosen
+    for swapped, first, second in chosen:
+        for_yes, for_no = (second, first) if swapped else (first, second)
+        assert for_yes in text_by_default and (not for_no or for_no not in text_by_default), for_no
+        assert for_no in text_changed and (not for_yes or for_yes not in text_changed), for_yes
+    assert changed_stamp != stamp
+
+
+def test_fills_in_the_text_a_preference_chooses(box: Sandbox) -> None:
+    code = shared_module(box, "generated")
+    yes, no = code.choices({"offer": True}), code.choices({"offer": False})
+    inside = "Use it when asked{{IF offer}}, or when it helps{{ELSE}} only{{END}}.\n"
+    assert code.fill(inside, yes) == "Use it when asked, or when it helps.\n"
+    assert code.fill(inside, no) == "Use it when asked only.\n"
+    # Placeholders on lines of their own go with their lines, and a choice needs no ELSE.
+    lines = "One.\n{{IF offer}}\nTwo {{NAME}}.\n{{ELSE}}\nThree.\n{{END}}\nFour.\n"
+    assert code.fill(lines, {**yes, "NAME": "x"}) == "One.\nTwo x.\nFour.\n"
+    assert code.fill(lines, {**no, "NAME": "x"}) == "One.\nThree.\nFour.\n"
+    alone = "One.\n{{IF offer}}\nTwo.\n{{END}}\nThree.\n"
+    assert code.fill(alone, no) == "One.\nThree.\n"
+    swapped = "One.\n{{IF NOT offer}}\nTwo.\n\n{{END}}\nThree.\n"
+    assert code.fill(swapped, yes) == "One.\nThree.\n"
+    assert code.fill(swapped, no) == "One.\nTwo.\n\nThree.\n"
+    two = "{{IF offer}}a{{END}}{{IF other}}b{{ELSE}}c{{END}}"
+    assert code.fill(two, {**yes, **code.choices({"other": False})}) == "ac"
+    # One that names a preference the skill doesn't have stays, so setup reports it.
+    assert code.fill(inside, code.choices({"other": True})) == inside
+    left = [match.group(0) for match in code.PLACEHOLDER.finditer(inside + swapped)]
+    assert left == ["{{IF offer}}", "{{ELSE}}", "{{END}}", "{{IF NOT offer}}", "{{END}}"]
 
 
 def test_removes_a_generated_folder_with_no_templates(box: Sandbox) -> None:
@@ -5918,7 +6007,7 @@ def test_what_if_changes_nothing(box: Sandbox) -> None:
     unset_bytes = settings.read_bytes()
     remove_link(link)
     append(template, "A line added to a skill's template.")
-    append(operating, "- A line added to the operating rules.")
+    add_operating_rule(operating, "- A line added to the operating rules.")
     try:
         result = run_python(box, "setup.py", "--what-if", "--content-dir", str(box.content))
         assert result.code == 0, str(result)

@@ -1,0 +1,82 @@
+# 0117: Settings for what skills do unasked
+
+**Built:** yes.
+
+**Decision:** something one of dev-home-toolkit's skills does without being asked gets a setting, a
+preference of the skill's, when different people would want different things. What a skill is for,
+which anyone who adds it wants, gets none, so the settings stay few. Decided by the developer on
+2026-12-26.
+
+- Two came with this decision, beside `handoff`'s `omitFromIssueOffers`
+  ([0108](0108-what-issue-offers-leave-out.md)), each saved per PC, as every preference is
+  ([settings.md](../settings.md)):
+
+  | Skill | Preference | Default | With a yes, agents |
+  | --- | --- | --- | --- |
+  | `knowledge` | `offerCandidates` | yes | offer to add what they learned to the knowledge base |
+  | `pre-commit-change-check` | `runBeforeCommit` | no | run the skill before committing a project change |
+
+- A yes-or-no preference can switch the skill's always-on lines. The skill's block in the operating
+  rules names it, and setup writes the block only where the skill is added and the answer is yes
+  ([0058: Skills' always-on lines](0058-skills-always-on-lines.md)).
+- Where the skill's own text has agents do the same thing, the answer picks that text too, with
+  `{{IF <preference>}}` ([skills.md](../skills.md)). With `offerCandidates` off, `knowledge` tells
+  agents to offer a candidate only when asked, and its description names that in place of findings
+  that come up during work. `handoff`'s update offers one only when the always-on rules say to, so
+  it follows the same answer.
+- `handoff` keeping a project's status, and `knowledge` looking things up before research, get no
+  setting: they're what those skills are for. Offers to update the handoff have none either
+  ([0116: When agents offer a handoff update](0116-when-agents-offer-a-handoff-update.md)).
+- So a rule about one of dev-home-toolkit's skills goes in that skill's block, with a preference if
+  it's optional. Built-in rules ([0067](0067-built-in-rules.md)) are for rules that stand on their
+  own.
+
+**Why:**
+
+- One way for every skill dev-home-toolkit ships (the developer): the line comes and goes with its
+  skill, so it never sends an agent to a skill it doesn't have, and the skill and what it does
+  unasked are answered in one place.
+- Knowledge candidates come up often: a text search of one PC's Claude Code session logs, from
+  2026-09-11 to 2026-12-26, found 86 in 44 of 93 sessions, some of them about dev-home-toolkit
+  itself. One person's logs can't show how many people want none, but other products let people
+  choose. Codex has one setting for using memories and another for making them
+  (`memories.use_memories` and `memories.generate_memories`; its memories page, read 2026-12-26),
+  and Claude Code's auto memory can be turned off (`autoMemoryEnabled`; its memory page, read the
+  same day), which people asked for (its issue #23544). Both save without asking, so they're close
+  to an offer, not the same.
+- Whether reviews run by themselves is a choice in Cursor's Agent Review and in CodeRabbit too
+  (their docs, read 2026-12-26).
+- The defaults: a candidate asks before it adds anything, and candidates are how the knowledge base
+  fills. The check costs tokens at every commit ([0107](0107-pre-commit-change-check.md)).
+- The text a preference picks stays in the skill's file, where it's read and reviewed with the rest
+  of the skill, not in setup's code.
+
+**Costs:**
+
+- Two more settings in setup's list and menu.
+- A candidate offered before the skill has loaded doesn't say how to stop them. About 4 in 10 of
+  those 86 were offered that way. Saying it in the operating rules would cost about 13 words in
+  every session.
+- Agents load the operating rules when they start, so a change needs a restart. A change to
+  `offerCandidates` also changes the skill's stamp, so a session that has it loaded loads it again.
+
+**Options set aside:**
+
+- A built-in rule for each, planned for the check until 2026-12-26: one answer would cover every PC,
+  but no built-in rule applies without a yes, so candidates would stop until each end user gave one;
+  a rule could load where its skill isn't added; and they wait for version numbers.
+- The lines always there with the skill, and no setting: nobody could have the check without it
+  running at every commit.
+- A setting for the check only: anyone who wants no candidates has to turn each one down, or give up
+  the skill.
+- One switch per skill, yes, only when asked, or no: it can't keep `knowledge`'s lookups without its
+  candidates, and it repeats Claude Code's own `user-invocable-only`, so the two could disagree.
+- Saving the answers once for every PC, in `dev-home.json`: preferences would work two ways, and
+  each change would be a commit.
+- One list of everything skills may do unasked: a saved list leaves out what's added later, without
+  the end user knowing (0108).
+- The names `offerFindings`, since a finding is one of the two kinds of candidate, and
+  `checkBeforeCommit`, since "check" in the settings means checking GitHub.
+
+**Look again if:** people want different answers in different projects, many people change a
+default, or there are more than about five such settings (three now).

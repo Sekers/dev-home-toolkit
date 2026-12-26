@@ -14,6 +14,11 @@ the skill itself: [`SKILL.md`](../../templates/skills/knowledge/SKILL.md).
 - They offer a "Knowledge candidate", with its evidence, only for a finding checked in that
   session, or a pitfall agents keep hitting. Most sessions have none. The offer ends "Add it,
   commit, and push?", and nothing is added without your yes.
+- **You can stop the offers** with [`/dev-home configure`](dev-home.md), such as
+  `/dev-home configure stop offering knowledge candidates`. The setting is "Offer knowledge
+  candidates" (`skills.knowledge.preferences.offerCandidates`), and it's on by default. Each PC has
+  its own. Restart your agents after a change, so they load it. Agents still look things up, and
+  `/knowledge add` still works.
 - A note has to help any project that uses the same program, extension, library, or service, whoever
   makes it, your own projects included. What only helps work on one project's own code stays in that
   project. When a finding is a normal docs item for a project whose docs you can change, the offer

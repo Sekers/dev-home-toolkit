@@ -13,7 +13,12 @@ complete file, in two parts.
   its own files, or a change to the handoffs or the knowledge base without their skills.
 - One block per skill that has always-on lines, opened by a marker such as
   `<!-- skill: handoff -->`, holding only how to use that skill: for `handoff`, that project
-  status and private details go in the handoff; for `knowledge`, the knowledge-candidate offer.
+  status and private details go in the handoff; for `knowledge`, the knowledge-candidate offer; for
+  `pre-commit-change-check`, running it before a project change is committed. A marker can name one
+  of the skill's yes-or-no preferences, such as
+  `<!-- skill: knowledge, preference: offerCandidates -->`, and its block is then there only while
+  this PC's answer is yes
+  ([0117: Settings for what skills do unasked](0117-settings-for-what-skills-do-unasked.md)).
 
 Setup writes each agent's rules with the general part and the block of each skill added for that
 agent, and leaves the other blocks out. It turns each marker into the heading "When the
@@ -26,7 +31,8 @@ that agent, and the end user's rules for that agent on that PC
 an agent requirement covers a whole agent
 ([0057: Requirements](0057-requirements.md)), so the blocks are the same for every folder of one
 agent. Changed on 2026-10-18, and by the developer on 2026-10-23 (changing the handoffs and the
-knowledge base only through their skills), when the heading's level was set as it was built.
+knowledge base only through their skills), when the heading's level was set as it was built, and on
+2026-12-26 (a block a preference switches).
 
 - A skill hidden with an agent's own switch, at any level, keeps its block, and the agent skips it
   because it can't see the skill. Setup never reads or writes the agents' switches.
@@ -37,8 +43,9 @@ knowledge base only through their skills), when the heading's level was set as i
   offer or keeping something out of auto memory. Everything else goes in its description or its
   steps. Only dev-home-toolkit's own skills have blocks: an end user's own lines go in their own
   rules, in `rules/`. `docs/development/skills.md` says so.
-- Tests check that each agent's rules hold the block of each skill added for it and no other,
-  that every marker names a skill that exists, and that the heading "Private repo: dev-home
+- Tests check that each agent's rules hold the block of each skill added for it and no other, that
+  a preference's answer switches its block, that every marker names a skill that exists, and a
+  yes-or-no preference of that skill's if it names one, and that the heading "Private repo: dev-home
   (rules loaded)" stays first, since the handoff skill checks for it.
 
 **Why:** the rules held lines about `handoff` and `knowledge` when every PC had every skill. Once

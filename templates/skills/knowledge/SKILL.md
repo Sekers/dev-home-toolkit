@@ -1,6 +1,6 @@
 ---
 name: knowledge
-description: Private general knowledge base for coding and AI work (languages, programs, extensions, libraries, platforms, and AI agents such as Claude Code and Codex), kept in the private dev-home repo. Check it before researching or testing a general question about these, or asking the user to test one, even partway through other work. Also use when the user runs /knowledge or $knowledge, asks to look something up in or add something to the knowledge base, or when a hard-won general finding comes up during work.
+description: Private general knowledge base for coding and AI work (languages, programs, extensions, libraries, platforms, and AI agents such as Claude Code and Codex), kept in the private dev-home repo. Check it before researching or testing a general question about these, or asking the user to test one, even partway through other work. Also use when the user runs /knowledge or $knowledge, asks to look something up in or add something to the knowledge base, or {{IF offerCandidates}}when a hard-won general finding comes up during work{{ELSE}}asks what's worth adding to it{{END}}.
 allowed-tools: "Bash({{PYTHON}} -I {{SHARED_SKILL_SCRIPTS_DIR}}/prepare.py) Bash({{PYTHON}} -I {{SHARED_SKILL_SCRIPTS_DIR}}/prepare.py *) PowerShell({{PYTHON}} -I {{SHARED_SKILL_SCRIPTS_DIR}}/prepare.py) PowerShell({{PYTHON}} -I {{SHARED_SKILL_SCRIPTS_DIR}}/prepare.py *) Bash({{PYTHON}} -I {{TOOLKIT_DIR}}/sync.py) Bash({{PYTHON}} -I {{TOOLKIT_DIR}}/sync.py *) PowerShell({{PYTHON}} -I {{TOOLKIT_DIR}}/sync.py) PowerShell({{PYTHON}} -I {{TOOLKIT_DIR}}/sync.py *)"
 ---
 
@@ -66,6 +66,11 @@ Sync (see above), then list the subjects in the index and ask what to look up or
 
 ## Propose
 
+{{IF NOT offerCandidates}}
+The user has turned off knowledge candidates on this PC: offer one only when they ask what's worth
+adding.
+
+{{END}}
 Offer a candidate only when it qualifies; most sessions have none. It qualifies in one of two
 ways:
 
@@ -95,6 +100,10 @@ Offer it in one line at a natural stopping point, and wait for a yes:
 `Knowledge candidate: <folder>/<file>: <what we learned>. Evidence: <the test we ran or the page
 we read; for a pitfall, also how we know it recurs>. Add it, commit, and push?`
 If you can't fill in the evidence from this session, don't offer it.
+{{IF offerCandidates}}
+Just before the candidate, put this line: `You can stop knowledge candidates with /dev-home configure
+(the "Offer knowledge candidates" setting).`
+{{END}}
 
 Docs first: when the finding is about a project whose docs the user can change, such as their
 own or one they contribute to, and it's a normal docs item, end the line with

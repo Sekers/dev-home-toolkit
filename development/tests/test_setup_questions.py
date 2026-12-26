@@ -816,9 +816,12 @@ def test_asks_each_question_whose_answer_isnt_saved_yet_then_never_again(
             **default,
             "preferences": {"omitFromIssueOffers": {"$state": "default"}},
         },
-        "knowledge": default,
+        "knowledge": {**default, "preferences": {"offerCandidates": {"$state": "default"}}},
         "mine": default,
-        "pre-commit-change-check": default,
+        "pre-commit-change-check": {
+            **default,
+            "preferences": {"runBeforeCommit": {"$state": "default"}},
+        },
         "think-it-through": default,
     }, written
     assert re.search(rf"^Claude Code folder: {re.escape(str(later))}$", out, re.M), out
@@ -2040,6 +2043,9 @@ WITH_OPTIONS = (
     r"\[(D|N|[\d,]+)\]: $"
 )
 
+# The knowledge skill's preference, a yes-or-no one.
+CANDIDATES = rf"^knowledge skill: Offer knowledge candidates\? {WITH_DEFAULT}"
+
 
 def add_question(skill: str) -> str:
     """The Skills section's question about adding a skill to the agents on this PC."""
@@ -2054,9 +2060,10 @@ def test_the_skills_row_opens_each_skill_and_preference_and_changes_the_one_pick
     person.answers.update(
         {
             MENU: ["10", ""],
-            SKILLS_MENU: ["1", "9", "2", "7", ""],
+            SKILLS_MENU: ["1", "10", "2", "7", "8", ""],
             add_question("handoff"): "n",
             WITH_OPTIONS: "2,3",
+            CANDIDATES: "n",
         }
     )
     person.echo = True
@@ -2070,16 +2077,16 @@ def test_the_skills_row_opens_each_skill_and_preference_and_changes_the_one_pick
     exchange = (
         f"{prompt}1\n"
         "dev-home is always added to your agents, so there's nothing to change.\n"
-        f"{prompt}9\n"
-        "Type a number from 1 to 7, or 'a', or press Enter to go back.\n"
+        f"{prompt}10\n"
+        "Type a number from 1 to 9, or 'a', or press Enter to go back.\n"
         f"{prompt}2\n"
     )
     assert exchange in out, out
     lines = out.splitlines()
-    # Shown when it opens, then after each of the two questions.
-    assert lines.count("dev-home-toolkit settings: Skills") == 3, out
+    # Shown when it opens, then after each of the three questions.
+    assert lines.count("dev-home-toolkit settings: Skills") == 4, out
     for pattern in (
-        r"^\s+10\s+Skills >\s+6 added, 1 preference$",
+        r"^\s+10\s+Skills >\s+6 added, 3 preferences$",
         r"^\s+11\s+Copies of dev-home in active use\s",
         r"^dev-home-toolkit settings: Skills$",
         r"^Skills added to your agents on this PC$",
@@ -2094,15 +2101,20 @@ def test_the_skills_row_opens_each_skill_and_preference_and_changes_the_one_pick
         r"^  6  mine                     not answered yet \(defaults to yes\)$",
         r"^handoff skill preferences$",
         r"^  7  Leave out of GitHub issue offers   not answered yet \(defaults to none\)$",
+        r"^knowledge skill preferences$",
+        r"^  8  Offer knowledge candidates +not answered yet \(defaults to yes\)$",
+        r"^pre-commit-change-check skill preferences$",
+        r"^  9  Run before every commit +not answered yet \(defaults to no\)$",
         r"^dev-home is always added to your agents, so there's nothing to change\.$",
-        r"^Type a number from 1 to 7, or 'a', or press Enter to go back\.$",
+        r"^Type a number from 1 to 9, or 'a', or press Enter to go back\.$",
         # Each question has the setting's help above it, after a blank line.
         r"^Whether setup adds the skill to each Claude Code folder and Codex home it sets up on "
         r"this PC\.$",
         # Shown again after the changes: the main menu counts the no.
         r"^  2  handoff                  no$",
         r"^  7  Leave out of GitHub issue offers   security, feature$",
-        r"^\s+10\s+Skills >\s+5 added, 1 not added, 1 preference$",
+        r"^  8  Offer knowledge candidates +no$",
+        r"^\s+10\s+Skills >\s+5 added, 1 not added, 3 preferences$",
     ):
         assert any(re.search(pattern, line) for line in lines), (pattern, out)
     # mine has no summary, so nothing is under its row.
@@ -2129,6 +2141,7 @@ def test_the_skills_row_opens_each_skill_and_preference_and_changes_the_one_pick
         "addToAgents": False,
         "preferences": {"omitFromIssueOffers": ["security", "feature"]},
     }, saved
+    assert saved["skills"]["knowledge"]["preferences"] == {"offerCandidates": False}, saved
 
 
 def test_a_in_the_skills_section_goes_through_each_setting_it_can_change(
@@ -2144,9 +2157,10 @@ def test_a_in_the_skills_section_goes_through_each_setting_it_can_change(
             add_question("knowledge"): "n",
             add_question("think-it-through"): "",
             add_question("mine"): "",
-            # A question too long for its line goes above the keys: this skill's, whose name is
-            # long, and the preference's.
-            rf"^{WITH_DEFAULT}": "",
+            CANDIDATES: "",
+            # A question too long for its line goes above the keys: this skill's two, whose name
+            # is long, and the handoff skill's preference's.
+            rf"^{WITH_DEFAULT}": ["", "y"],
             WITH_OPTIONS: "4",
         }
     )
@@ -2156,13 +2170,20 @@ def test_a_in_the_skills_section_goes_through_each_setting_it_can_change(
     assert returned == 0, out
     assert not any(re.search(add_question("dev-home"), asked) for asked in person.asked), out
     assert "Add the pre-commit-change-check skill to your agents?" in out.splitlines(), out
+    assert "pre-commit-change-check skill: Run before every commit?" in out.splitlines(), out
     default = {"$state": "default"}
     assert saved["skills"]["handoff"] == {
         "addToAgents": default,
         "preferences": {"omitFromIssueOffers": ["all"]},
     }, saved
-    assert saved["skills"]["knowledge"] == {"addToAgents": False}, saved
-    assert saved["skills"]["pre-commit-change-check"] == {"addToAgents": default}, saved
+    assert saved["skills"]["knowledge"] == {
+        "addToAgents": False,
+        "preferences": {"offerCandidates": default},
+    }, saved
+    assert saved["skills"]["pre-commit-change-check"] == {
+        "addToAgents": default,
+        "preferences": {"runBeforeCommit": True},
+    }, saved
     assert saved["skills"]["think-it-through"] == {"addToAgents": default}, saved
     assert saved["skills"]["mine"] == {"addToAgents": default}, saved
     assert re.search(r"^  2  handoff                  yes \(the default\)$", out, re.M), out
@@ -2256,10 +2277,10 @@ def test_the_skills_section_shows_what_keeps_a_skill_off_each_agent_or_this_pc(
     assert any(re.fullmatch(r"  \d+  one-agent {16}no", line) for line in lines), out
     pattern = (
         r"^\s+10\s+Skills >\s+6 added, 1 added to some agents, 1 not added, 1 not supported, "
-        r"1 preference$"
+        r"3 preferences$"
     )
     assert any(re.search(pattern, line) for line in lines), out
-    pattern = r"^\s+10\s+Skills >\s+6 added, 2 not added, 1 not supported, 1 preference$"
+    pattern = r"^\s+10\s+Skills >\s+6 added, 2 not added, 1 not supported, 3 preferences$"
     assert any(re.search(pattern, line) for line in lines), out
 
 
@@ -2321,6 +2342,12 @@ def test_a_run_by_hand_lists_what_has_no_answer_and_enter_saves_each_default(
         "handoff skill preferences",
         "  Leave out of GitHub issue offers   none (the default)",
         "",
+        "knowledge skill preferences",
+        "  Offer knowledge candidates   yes (the default)",
+        "",
+        "pre-commit-change-check skill preferences",
+        "  Run before every commit   no (the default)",
+        "",
     ]
     lines = out.splitlines()
     start = lines.index(listed[0])
@@ -2331,8 +2358,11 @@ def test_a_run_by_hand_lists_what_has_no_answer_and_enter_saves_each_default(
         "addToAgents": default,
         "preferences": {"omitFromIssueOffers": default},
     }, saved
+    assert saved["skills"]["knowledge"]["preferences"] == {"offerCandidates": default}, saved
+    check = saved["skills"]["pre-commit-change-check"]
+    assert check["preferences"] == {"runBeforeCommit": default}, saved
     for name in ("knowledge", "mine", "pre-commit-change-check", "think-it-through"):
-        assert saved["skills"][name] == {"addToAgents": default}, saved
+        assert saved["skills"][name]["addToAgents"] == default, saved
     assert not any(re.search(CHANGE_SKILLS, p) for p in person.asked[len(asked) :]), person.asked
 
 
@@ -2353,7 +2383,10 @@ def test_a_yes_opens_the_skills_section_and_leaving_it_saves_the_default_of_the_
     assert returned == 0, out
     assert "dev-home-toolkit settings: Skills" in out, out
     default = {"$state": "default"}
-    assert saved["skills"]["knowledge"] == {"addToAgents": False}, saved
+    assert saved["skills"]["knowledge"] == {
+        "addToAgents": False,
+        "preferences": {"offerCandidates": default},
+    }, saved
     assert saved["skills"]["mine"] == {"addToAgents": default}, saved
     assert saved["skills"]["handoff"]["preferences"] == {"omitFromIssueOffers": default}, saved
 
@@ -2394,6 +2427,8 @@ def test_a_skill_that_cant_be_answered_here_never_asks_about_skills(
         for name in ("handoff", "knowledge", "mine", "pre-commit-change-check", "think-it-through"):
             data["skills"][name]["addToAgents"] = True
         data["skills"]["handoff"]["preferences"] = {"omitFromIssueOffers": []}
+        data["skills"]["knowledge"]["preferences"] = {"offerCandidates": True}
+        data["skills"]["pre-commit-change-check"]["preferences"] = {"runBeforeCommit": False}
 
     edit(settings, answered)
     person.answers.update({MENU: ""})

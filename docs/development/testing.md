@@ -18,7 +18,8 @@ before proposing a commit, and points here; its rules apply too.
   - Only `test_docs.py` reads `README.md` and the pages under `docs/`, and ruff and mypy check
     only Python, so a change only to those runs `test_docs.py` alone.
   - Of a skill's `SKILL.md`, setup and the skill scripts act only on its frontmatter, its
-    placeholders, and its text in backticks, copying the rest as it is, and the tests of setup
+    placeholders, and its text in backticks, copying the rest as it is, but for the text a
+    placeholder leaves out by the answer to a preference, and the tests of setup
     and sync check only those. So a change only to the rest of skills'
     `SKILL.md` files, their prose, with or without the docs, runs `test_docs.py`, which checks
     their links and words, and `test_skill_scripts.py`, some of whose tests check sentences in

@@ -40,6 +40,12 @@ AGENTS.md points here; its rules apply too.
     Markdown files (skills only). See "Skills" below.
   - `{{COMMAND_FORMS}}`: how to write a skill command in each agent set up on that PC that doesn't
     take `/` (skills only). See "Skills" below.
+  - `{{IF <preference>}}`, `{{ELSE}}`, and `{{END}}`: text that depends on that PC's answer to one
+    of the skill's own yes-or-no preferences, such as `{{IF offerCandidates}}` (skills only). The
+    text before `{{ELSE}}` is for a yes and the text after it for a no, and `{{ELSE}}` can be left
+    out. `{{IF NOT <preference>}}` swaps the two. They go inside a line, or each on a line of its own, and never one inside another. Use them
+    only where the skill's text would go against the answer. A test checks that each is whole and
+    names a preference of that skill's.
 - The skills in `templates/skills/`, and the scripts they share in its `_shared/scripts/`, are
   filled in on every setup run and written to `internal/.generated/`, at the same paths. The skills
   there are what gets linked into the agents, and the skills run the shared scripts from there.
@@ -212,7 +218,10 @@ AGENTS.md points here; its rules apply too.
   `<!-- skill: <name> -->` and running to the next such line or the end. Setup gives each agent
   only the blocks of the skills added for it, each under the heading "When the `<name>` skill is
   available" in place of its marker
-  ([0058: Skills' always-on lines](decisions/0058-skills-always-on-lines.md)). Everything before
+  ([0058: Skills' always-on lines](decisions/0058-skills-always-on-lines.md)). A block that not
+  everyone who has the skill would want names a yes-or-no preference of the skill's, as
+  `<!-- skill: <name>, preference: <preference> -->`, and is there only while the answer is yes
+  ([0117](decisions/0117-settings-for-what-skills-do-unasked.md)). Everything before
   the first marker is the general part, which every agent gets: keep there every rule about
   something that must never happen, so it holds where a skill isn't added too.
 - A skill gets a block only when agents must act without being asked, such as making an offer.

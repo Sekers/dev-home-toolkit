@@ -1,6 +1,7 @@
 """README.md, docs/, and the rest of the repo's text, read without running anything: links,
 headings, the pages for skills, and the words for the developer."""
 
+import json
 import os
 import re
 from pathlib import Path
@@ -283,6 +284,21 @@ def test_every_skill_has_a_page_and_every_page_a_skill() -> None:
     skill_pages = sorted(page.stem for page in (DOCS / "skills").glob("*.md"))
     assert names
     assert names == skill_pages
+
+
+def test_each_skills_page_names_its_settings_as_setup_shows_them() -> None:
+    # By the label setup asks with, and the name /dev-home configure and local-settings.json use.
+    missing: list[str] = []
+    found = 0
+    for skill in skills():
+        declared = json.loads((skill / "dev-home-skill.json").read_text(encoding="utf-8"))
+        page = " ".join((DOCS / "skills" / f"{skill.name}.md").read_text(encoding="utf-8").split())
+        for preference, entry in declared.get("preferences", {}).items():
+            found += 1
+            path = f"skills.{skill.name}.preferences.{preference}"
+            missing += [t for t in (f'"{entry["label"]}"', f"`{path}`") if t not in page]
+    assert found
+    assert missing == []
 
 
 def test_the_readme_links_to_each_skills_page_never_its_skill_file() -> None:

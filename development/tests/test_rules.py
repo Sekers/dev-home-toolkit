@@ -573,40 +573,69 @@ def test_each_skills_block_comes_under_its_heading_only_for_a_skill_added(
     code: ModuleType,
 ) -> None:
     # In the template's order, whatever order the skills come in.
-    both = code.operating_for(BLOCKS, ["knowledge", "handoff", "empty"])
+    both = code.operating_for(BLOCKS, ["knowledge", "handoff", "empty"], {})
     assert both == f"{OPERATING}\n{HANDOFF_PART}\n{KNOWLEDGE_PART}", both
     # Names match in any letter case, as setup tells skills apart.
-    assert code.operating_for(BLOCKS, ["Knowledge"]) == f"{OPERATING}\n{KNOWLEDGE_PART}"
-    assert code.operating_for(BLOCKS, ["handoff", "elsewhere"]) == f"{OPERATING}\n{HANDOFF_PART}"
+    assert code.operating_for(BLOCKS, ["Knowledge"], {}) == f"{OPERATING}\n{KNOWLEDGE_PART}"
+    just_handoff = code.operating_for(BLOCKS, ["handoff", "elsewhere"], {})
+    assert just_handoff == f"{OPERATING}\n{HANDOFF_PART}"
     # A block with nothing in it holds no rule, so its heading is left out too.
-    assert code.operating_for(BLOCKS, ["empty"]) == OPERATING
-    assert code.operating_for(BLOCKS, []) == OPERATING
-    assert code.operating_for(OPERATING, ["handoff"]) == OPERATING
+    assert code.operating_for(BLOCKS, ["empty"], {}) == OPERATING
+    assert code.operating_for(BLOCKS, [], {}) == OPERATING
+    assert code.operating_for(OPERATING, ["handoff"], {}) == OPERATING
+
+
+def test_a_block_that_names_a_preference_is_there_only_while_the_answer_is_yes(
+    code: ModuleType,
+) -> None:
+    blocks = BLOCKS.replace("skill: knowledge -->", "skill: knowledge, preference: offer -->")
+    assert [(b.skill, b.preference) for b in code.skill_blocks(blocks)[1]] == [
+        ("handoff", None),
+        ("knowledge", "offer"),
+        ("empty", None),
+    ]
+    both = ["handoff", "Knowledge"]
+    on = code.operating_for(blocks, both, {"knowledge": {"offer": True}})
+    assert on == f"{OPERATING}\n{HANDOFF_PART}\n{KNOWLEDGE_PART}", on
+    # A no, or no such preference, leaves out that block alone, and so does a skill that isn't
+    # added, whatever the answer.
+    without = f"{OPERATING}\n{HANDOFF_PART}"
+    assert code.operating_for(blocks, both, {"knowledge": {"offer": False}}) == without
+    assert code.operating_for(blocks, both, {"handoff": {"offer": True}}) == without
+    assert code.operating_for(blocks, ["handoff"], {"knowledge": {"offer": True}}) == without
 
 
 def test_a_marker_is_a_line_of_its_own_outside_fenced_code(code: ModuleType) -> None:
     fenced = f"{OPERATING}\n```text\n<!-- skill: handoff -->\n```\n"
     assert code.skill_blocks(fenced)[1] == []
-    assert code.operating_for(fenced, []) == fenced
+    assert code.operating_for(fenced, [], {}) == fenced
     in_a_line = f"{OPERATING}- See <!-- skill: handoff --> here.\n"
     assert code.skill_blocks(in_a_line)[1] == []
     spaced = "  <!--skill:  handoff   -->\n- A rule.\n"
-    assert code.skill_blocks(spaced) == ([], [("handoff", ["- A rule.", ""])])
+    assert code.skill_blocks(spaced) == ([], [code.SkillBlock("handoff", None, ["- A rule.", ""])])
+    spaced = "<!-- skill:handoff ,preference:  offer-->\n- A rule."
+    assert code.skill_blocks(spaced) == ([], [code.SkillBlock("handoff", "offer", ["- A rule."])])
 
 
-def test_the_operating_rules_start_with_their_heading_and_each_marker_names_a_skill(
+def test_the_operating_rules_start_with_their_heading_and_each_marker_names_what_exists(
     box: Sandbox, code: ModuleType
 ) -> None:
     template = box.toolkit / "templates" / "operating-rules" / "operating-rules.md"
     text = template.read_text(encoding="utf-8")
     # The handoff skill checks for the heading (docs/development/skills.md).
     assert text.startswith(f"{code.OPERATING_HEADING}\n"), text
-    names = [name for name, _ in code.skill_blocks(text)[1]]
+    blocks = code.skill_blocks(text)[1]
+    names = [block.skill for block in blocks]
     skills = {
         folder.name
         for folder in (box.toolkit / "templates" / "skills").iterdir()
         if (folder / "SKILL.md").is_file()
     }
+    # Each preference is a yes-or-no one of that skill's: a misspelled one would never load.
+    declared = shared_module(box, "settings").skill_declarations(str(box.content)).preferences
+    for block in blocks:
+        if block.preference is not None:
+            assert declared[block.skill][block.preference].type == "yes-no", block
     # One block for each skill that has one, and only dev-home-toolkit's own skills have them.
     assert names and len(set(names)) == len(names), names
     assert set(names) <= skills, (names, skills)

@@ -9,14 +9,11 @@ your own words, such as "check these files for bugs, and for issues these change
 
 - **It checks what's about to be committed,** or, with no commit coming, everything you haven't
   committed yet, unless you name something else.
-- **It runs only when you, or a rule of yours, ask.** To have it run before every commit, add this
-  to [your own rules](../../README.md#your-own-rules-and-skills):
-
-  > With the `pre-commit-change-check` skill available, run it before committing a project change,
-  > or asking me to. Neither is ready without its "Pre-commit change check" report.
-
-  On a PC, or in an agent, where the skill isn't added, that rule does nothing, and nothing tells
-  you so.
+- **It runs only when you, or a rule of yours, ask,** unless you have it run before every commit
+  with [`/dev-home configure`](dev-home.md), such as
+  `/dev-home configure run the check before every commit`. The setting is "Run before every commit"
+  (`skills.pre-commit-change-check.preferences.runBeforeCommit`), and it's off by default. Each PC
+  has its own. Restart your agents after a change, so they load it.
 - **What it checks:** the whole change and its commit message, piece by piece, for what it gets
   wrong, misses, or wrongly lets through, and for statements that say more than the evidence shows.
   Then the rest of the project, for what the change breaks there, leaves wrong, or leaves out, such

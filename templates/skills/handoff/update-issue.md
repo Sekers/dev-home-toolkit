@@ -26,8 +26,9 @@ Follow "Changing the handoff". While updating:
     commits say. When none of them does, ask only if you're writing the reasons into the project's
     files. A newer commit you don't remember isn't this session's decision: ask before recording
     one from it.
-  - A finding: where the project's AGENTS.md says research goes. If it's general and the
-    `knowledge` skill is available, offer it as a knowledge candidate, as the always-on rules say.
+  - A finding that only helps work on this project's own code: where the project's AGENTS.md says
+    research goes. A general one: offer it as a knowledge candidate when the always-on rules say to,
+    and otherwise leave it out.
   - Work left unfinished: its item says what's done, what's next, and the files or branch
     involved.
   - An idea of your own, as "Sections" describes: don't add it. Keep it for "Ending an update".

@@ -3,7 +3,7 @@
 What fresh agents' reads of a change, and independent reviews, cost and found in this repo, as
 evidence for deciding when to offer one (AGENTS.md's "Clarity for agents", and
 [A fresh agent's read](../fresh-agent-reads.md) for how to run one). Each case comes from the
-session that ran it, from 2026-10-12 to 2026-12-24. Token counts are as each agent product
+session that ran it, from 2026-10-12 to 2026-12-26. Token counts are as each agent product
 reported them.
 
 ## Reads that ran
@@ -24,6 +24,7 @@ reported them.
 | What issue offers leave out, in the handoff skill's issue steps ([0108](../decisions/0108-what-issue-offers-leave-out.md)) | 2026-12-22, before `9f42e2f` | Opus 5.6, the session's effort | about 10,900 words: `SKILL.md` and `update-audit-issue.md`, and a small made-up handoff; ten scenarios | 91,397 tokens, 3 tool calls, 86 seconds | all ten scenarios right; 1 point in the new text, fixed before the commit, and 10 in older text, left for later |
 | Correcting whatever is settled in Next up, in the handoff skill, a wording later set aside ([0093](../decisions/0093-keeping-next-up-current.md)) | 2026-12-24 | Opus 5.6, the session's effort | about 11,000 words: `SKILL.md` and `update-audit-issue.md`; sixteen scenarios, twelve from real updates | 95,144 tokens, 3 tool calls, about 1.8 minutes | it added work and removed an open choice without asking, which led to another design |
 | Next up's upkeep and suggestions, the design that replaced it (0093) | 2026-12-24, before its commit | Opus 5.6, the session's effort | about 11,200 words: the same two files; the same sixteen scenarios and eight new ones | 98,837 tokens, 3 tool calls, about 2.1 minutes | no change to the plan without asking in the 7 scenarios meant to tempt it; 6 points led to new wording before the commit |
+| Settings for what skills do unasked, in the operating rules and the `knowledge` and `handoff` skills ([0117](../decisions/0117-settings-for-what-skills-do-unasked.md)) | 2026-12-26, before its commit | Opus 5.6, its default effort, through `claude -p` with none of the developer's own rules | about 4,700 words: the operating rules and the `knowledge` skill as two PCs with opposite answers get them, the `pre-commit-change-check` skill, one handoff step, and the decision; fifteen scenarios | 41,773 tokens, leaving out those read from the cache, 9 turns, 51 seconds, $0.42 at API prices | 12 points: 3 led to new wording and 3 to fixes in the decision, before the commit, and 6 set aside, 2 of them in older text |
 
 ## Reviews and audits that ran
 

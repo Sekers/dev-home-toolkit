@@ -39,14 +39,15 @@ they keep, and a file that was there before setup moves whole.
 
 The operating rules an agent's file starts with hold a block for each skill that has always-on
 lines, and each agent gets only the blocks of the skills added for it, each under a heading in
-place of its marker (decision 0058, "Skills' always-on lines")."""
+place of its marker, and one that names a preference of the skill's only while this PC's answer is
+yes (decision 0058, "Skills' always-on lines")."""
 
 import bisect
 import difflib
 import hashlib
 import os
 import re
-from collections.abc import Collection, Iterable, Sequence
+from collections.abc import Collection, Iterable, Mapping, Sequence
 from dataclasses import dataclass, field
 from datetime import datetime
 from pathlib import Path
@@ -66,9 +67,10 @@ MY_RULES_HEADING = "# My rules"
 # The first line of the operating rules, which every rules file setup writes starts with, kept
 # first (docs/development/skills.md).
 OPERATING_HEADING = "# Private repo: dev-home (rules loaded)"
-# The line that opens a skill's block in the operating rules, and the heading setup writes in its
-# place (decision 0058, "Skills' always-on lines").
-SKILL_MARKER = re.compile(r"<!--\s*skill:\s*(\S+?)\s*-->")
+# The line that opens a skill's block in the operating rules, naming the yes-or-no preference of
+# the skill's that switches the block on, if one does, and the heading setup writes in its place
+# (decision 0058, "Skills' always-on lines").
+SKILL_MARKER = re.compile(r"<!--\s*skill:\s*([^\s,]+)(?:\s*,\s*preference:\s*(\w+))?\s*-->")
 SKILL_HEADING = "## When the `{}` skill is available"
 # What the name of each file setup moves into rules/ starts with (see moved_name).
 MOVED = "moved"
@@ -446,13 +448,23 @@ def join(texts: Iterable[str]) -> str:
     return "\n".join(rendered(root))
 
 
-def skill_blocks(operating: str) -> tuple[list[str], list[tuple[str, list[str]]]]:
+@dataclass(frozen=True)
+class SkillBlock:
+    """A skill's block in the operating rules: the skill's name, and the preference that switches
+    the block on, if any, as its marker gives them, and the lines after the marker."""
+
+    skill: str
+    preference: str | None
+    lines: list[str]
+
+
+def skill_blocks(operating: str) -> tuple[list[str], list[SkillBlock]]:
     """The operating rules' lines, from operating, split at each skill's marker: the general part,
-    then each skill's block, as the skill's name its marker gives and the lines after the marker
-    (decision 0058, "Skills' always-on lines"). A marker is a line of only
-    <!-- skill: <name> -->, outside fenced code, and its block runs to the next one or the end."""
+    then each skill's block (decision 0058, "Skills' always-on lines"). A marker is a line of only
+    <!-- skill: <name> -->, or <!-- skill: <name>, preference: <name> -->, outside fenced code,
+    and its block runs to the next one or the end."""
     general: list[str] = []
-    blocks: list[tuple[str, list[str]]] = []
+    blocks: list[SkillBlock] = []
     current = general
     fence = ""
     for line in operating.split("\n"):
@@ -463,25 +475,32 @@ def skill_blocks(operating: str) -> tuple[list[str], list[tuple[str, list[str]]]
             fence = opened.group(1)
         elif marker := SKILL_MARKER.fullmatch(line.strip()):
             current = []
-            blocks.append((marker.group(1), current))
+            blocks.append(SkillBlock(marker.group(1), marker.group(2), current))
             continue
         current.append(line)
     return general, blocks
 
 
-def operating_for(operating: str, skills: Collection[str]) -> str:
+def operating_for(
+    operating: str, skills: Collection[str], answers: Mapping[str, Mapping[str, bool]]
+) -> str:
     """The operating rules for one agent, from operating, their template with this PC's paths
     filled in: the general part, then the block of each skill in skills, the skills added for that
     agent on this PC, under SKILL_HEADING in place of its marker, in the template's order (see
-    skill_blocks). Every other block is left out, and so is one with nothing in it. Names match in
-    any letter case, as setup tells skills apart."""
+    skill_blocks). A block whose marker names a preference is there only while this PC's answer to
+    it is yes, by the skill's name in lowercase and then the preference's, in answers. Every other
+    block is left out, and so is one with nothing in it. Names of skills match in any letter case,
+    as setup tells skills apart."""
     general, blocks = skill_blocks(operating)
     wanted = {name.lower() for name in skills}
     parts = ["\n".join(trimmed(general))]
-    for name, lines in blocks:
-        body = trimmed(lines)
-        if body and name.lower() in wanted:
-            parts.append("\n".join([SKILL_HEADING.format(name), "", *body]))
+    for block in blocks:
+        name = block.skill.lower()
+        body = trimmed(block.lines)
+        if not body or name not in wanted:
+            continue
+        if block.preference is None or answers.get(name, {}).get(block.preference, False):
+            parts.append("\n".join([SKILL_HEADING.format(block.skill), "", *body]))
     return "\n\n".join(parts) + "\n"
 
 
