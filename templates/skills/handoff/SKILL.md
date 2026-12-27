@@ -92,8 +92,8 @@ For the handoff:
 - Any other request for a change gets a draft first: the exact text you'd add, change, or remove,
   and where, ending with one question: "Save, commit, and push this?". A plain yes covers all
   three, for that draft only. If you change the draft, show it again and ask again.
-- A pick from the ideas you listed at the end of an update or audit, such as "add 2", is a yes to
-  those as you worded them: save, commit, and push them without asking again.
+- A pick from the ideas you listed at the end of an update or audit, such as "add B" or "add it",
+  is a yes to those as you worded them: save, commit, and push them without asking again.
 - If the reply names only some of the three, such as "save it", do only those, and say what you
   left undone. `sync.py` pushes every commit it makes, so for "commit, but don't push", say so
   and leave the change uncommitted.

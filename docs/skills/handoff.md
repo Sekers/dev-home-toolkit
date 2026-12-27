@@ -32,7 +32,7 @@ is your go-ahead. Some examples:
 | `/handoff next clear the old wiki pages` | Next up becomes "Clear the old wiki pages". Only `clear` on its own empties Next up. |
 | `/handoff next steps?` | Reads as a question, so the agent answers it and asks before changing anything. |
 | `/handoff issue Bugs 1` | Drafts an issue from that item, files it after your yes, and replaces the item with a link. |
-| `add 2`, after an update lists the agent's ideas | Saves the second one, as it was worded, with no second question. |
+| `add B`, after an update lists the agent's ideas | Saves that one, as it was worded, with no second question. |
 | `/handoff audit the to-dos` | Reads as a question, so the agent answers it and asks before starting an audit. |
 
 - **A command changes the handoff right away,** and commits and pushes it. So does a request in
@@ -66,10 +66,10 @@ is your go-ahead. Some examples:
 - **You decide what goes in To do and Bugs.** Without asking, an agent adds only what you asked
   for or decided, work left over from something you approved, and bugs it confirmed. Its own ideas
   come at the very end of an update or audit, five at most, and only the ones you pick go in: say
-  `add 2` or `add all`. Say nothing, and none do. Each new item says who it's from: `(the user)`
-  for you, `(agent, agreed)` for an idea you picked or kept, or `(agent)`. Saving a handoff checks
-  for that, and commits nothing until it's there. How you like to work never goes in a handoff: it
-  belongs in your own rules.
+  `add` and their letters, or `add all`. When there's only one, say `add it`. Say nothing, and none
+  do. Each new item says who it's from: `(the user)` for you, `(agent, agreed)` for an idea you
+  picked or kept, or `(agent)`. Saving a handoff checks for that, and commits nothing until it's
+  there. How you like to work never goes in a handoff: it belongs in your own rules.
 - **You decide what's next, and the agent keeps Next up current.** An update removes what's
   finished, even part of a step, whether the session did it or found it done in the project, such
   as in commits it pulled. It writes in what you clearly decided, and corrects words that are out

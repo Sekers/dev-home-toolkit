@@ -221,15 +221,17 @@ per message, as its last line, each after the last is answered:
 End the last message of an update or audit with these two, in this order. That message is the report
 itself when no question is waiting, or your reply once the last one is answered.
 
-1. Your own ideas that you didn't add, if you have any: `I noticed these and didn't add them. Say
-   "add 2" or "add all" to keep any:`, then a numbered list of at most five, the most useful
-   first. Word each as it would be saved, so that someone who hasn't read the handoff can follow
-   it. Never list one twice in a session, or make one up to fill the list.
+1. Your own ideas that you didn't add, if you have any: `I noticed these and didn't add them to the
+   handoff. To add any, say "add" and their letters, or "add all":`, then a bullet for each, at most
+   five, the most useful first, lettered from A, as in `- **A.** <idea>`. For only one, with no
+   letter: `I noticed this and didn't add it to the handoff. To add it, say "add it":`. Word each as
+   it would be saved, so that someone who hasn't read the handoff can follow it. Never list one
+   twice in a session, or make one up to fill the list.
 2. The `**Ready for a new session:**` line again, as things stand now.
 
 The ideas aren't a question: don't count them or wait for an answer, and take silence as a no. On a
-pick, add those items as worded, each marked `(agent, agreed)`, and commit as in "Changing the
-handoff".
+pick, add those items as worded, without their letters, each marked `(agent, agreed)`, and commit as
+in "Changing the handoff".
 
 ## Leftover files
 

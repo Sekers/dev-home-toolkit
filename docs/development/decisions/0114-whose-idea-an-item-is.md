@@ -10,9 +10,9 @@ says who it's from.
   The agent has to be able to point to the end user's words, the approved work, or what shows the
   defect.
 - **An agent's own ideas** are shown, not added. They end the last message of an update or audit,
-  after any questions, as a numbered list of at most five, each worded as it would be saved. "add
-  2" saves one with no second question. They aren't questions: nothing waits for an answer, and
-  silence is a no.
+  after any questions, as a lettered list of at most five, each worded as it would be saved. "add
+  B" saves one with no second question, and so does "add it" when there's only one, which has no
+  letter. They aren't questions: nothing waits for an answer, and silence is a no.
 - **Who it's from** ends the item's first sentence: `(the user)`, `(agent, agreed)` for an idea
   the end user picked or kept, or `(agent)`. No date: git has it.
 - **How the end user likes to work** stays out of handoffs. It belongs in their own rules.
@@ -22,7 +22,7 @@ says who it's from.
   what to change. It never objects to what was there before, which is the audit's work
   ([0042](0042-handoff-audit.md)), nor to a file the end user edited by hand.
 
-Decided by the developer on 2026-12-24.
+Decided by the developer on 2026-12-24, and changed on 2026-12-26 (letters, and one idea alone).
 
 **Why:**
 
@@ -38,6 +38,9 @@ Decided by the developer on 2026-12-24.
 - Shown last, because the middle of a report gets missed: the end user missed a line there that
   said a new session was safe. They left right after only 10 of 144 updates and audits, so a list
   at the end gets seen.
+- Lettered, because a number can be a count: with numbers, an end user answered a list of two with
+  "Add 2" and meant both, and had to stop the agent. A list of one has its own words, since the line
+  gave "add 2" as its example, and 2 of 10 lists in one PC's logs had one idea.
 - Checked at the save, because agents do what's a command and skip what they have to notice. In 14
   updates from 2026-12-20 on, all 14 read the steps file and ran both checks, while 9 left items
   that were too long. A check before the edits can't see what the update itself adds. The save
@@ -50,8 +53,11 @@ Decided by the developer on 2026-12-24.
 **Tests:** on 2026-12-24, one fresh agent on Opus 5.6 ran a real update in a made-up project, with
 the real save check. It kept out its own three ideas and a preference the end user had stated,
 marked every new item, listed the ideas last, and saved them on "add all". Stopped by the check,
-with the limit lowered to force it, it fixed the item and saved on the second try. Codex is
-untested.
+with the limit lowered to force it, it fixed the item and saved on the second try. On 2026-12-26,
+after the change to letters, two runs of one message each, on Opus 5.6 with no tools, ended an
+update as it says: one lettered its three ideas, and one gave its only idea with no letter. In a
+third, answered "add 2" on a lettered list of two, the agent took the second, and said how to add
+the first. Codex is untested.
 
 **Costs:** about 20 ms for each save of the largest handoff, on a fast PC, and a call or two when
 a save is refused. An idea the end user doesn't pick is gone, though a later session can have it
@@ -63,10 +69,12 @@ see it.
 - Adding agents' ideas marked as theirs: they still go in without the end user's say.
 - Asking about them as a question in every update: one more answer to give each time, when the
   list is seen anyway.
+- Numbers, with the agent asking when a reply could be a count: nearly every "add 2" would bring a
+  second question.
 - A section or file for suggestions, as Linear's Triage inbox works: a second list to go through,
   which every session or update would also read.
 - Listing problems before the edits, from `issue_status.py`: it misses what the update adds.
 - A second agent checking every update: minutes and cost each time, as 0042 says.
 
-**Look again if:** the end user often wants an idea they didn't pick, or saves are refused often
-even once agents know the rule.
+**Look again if:** the end user often wants an idea they didn't pick, people keep answering with
+numbers, or saves are refused often even once agents know the rule.
