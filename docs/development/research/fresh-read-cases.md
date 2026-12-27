@@ -3,7 +3,7 @@
 What fresh agents' reads of a change, and independent reviews, cost and found in this repo, as
 evidence for deciding when to offer one (AGENTS.md's "Clarity for agents", and
 [A fresh agent's read](../fresh-agent-reads.md) for how to run one). Each case comes from the
-session that ran it, from 2026-10-12 to 2026-12-26. Token counts are as each agent product
+session that ran it, from 2026-10-12 to 2026-12-27. Token counts are as each agent product
 reported them.
 
 ## Reads that ran
@@ -25,6 +25,9 @@ reported them.
 | Correcting whatever is settled in Next up, in the handoff skill, a wording later set aside ([0093](../decisions/0093-keeping-next-up-current.md)) | 2026-12-24 | Opus 5.6, the session's effort | about 11,000 words: `SKILL.md` and `update-audit-issue.md`; sixteen scenarios, twelve from real updates | 95,144 tokens, 3 tool calls, about 1.8 minutes | it added work and removed an open choice without asking, which led to another design |
 | Next up's upkeep and suggestions, the design that replaced it (0093) | 2026-12-24, before its commit | Opus 5.6, the session's effort | about 11,200 words: the same two files; the same sixteen scenarios and eight new ones | 98,837 tokens, 3 tool calls, about 2.1 minutes | no change to the plan without asking in the 7 scenarios meant to tempt it; 6 points led to new wording before the commit |
 | Settings for what skills do unasked, in the operating rules and the `knowledge` and `handoff` skills ([0117](../decisions/0117-settings-for-what-skills-do-unasked.md)) | 2026-12-26, before its commit | Opus 5.6, its default effort, through `claude -p` with none of the developer's own rules | about 4,700 words: the operating rules and the `knowledge` skill as two PCs with opposite answers get them, the `pre-commit-change-check` skill, one handoff step, and the decision; fifteen scenarios | 41,773 tokens, leaving out those read from the cache, 9 turns, 51 seconds, $0.42 at API prices | 12 points: 3 led to new wording and 3 to fixes in the decision, before the commit, and 6 set aside, 2 of them in older text |
+| The second look at the wording, in the `pre-commit-change-check` skill ([0107](../decisions/0107-pre-commit-change-check.md)) | 2026-12-27, after `a05de26` | Opus 5.6, the session's effort | about 1,300 words: the skill and its page; fifteen scenarios | 68,446 tokens, 2 tool calls, about 70 seconds | 9 points in the skill: 4 led to new wording, 3 more to changes after the next read, and 2 set aside; and a line on the page that the skill doesn't bear out, fixed |
+| The same skill with the first read's four changes | 2026-12-27, before its commit | Opus 5.6, the session's effort, another agent | about 1,350 words: the skill and its page; the same fifteen scenarios | 68,241 tokens, 2 tool calls, about 67 seconds | 7 points, 6 of them raised by the first read too: 2 of the four changes were incomplete, which led to restructuring the steps instead of adding more exceptions; 3 set aside |
+| The same skill, restructured | 2026-12-27, before its commit | Opus 5.6, the session's effort, a third agent | about 1,350 words: the skill and its page; the same fifteen scenarios | 68,520 tokens, 2 tool calls, about 74 seconds | 6 points: 3 fixed before the commit, 2 of them brought in by the restructuring, and 3 set aside; 8 scenarios fully clear, against 5 in the first read and 4 in the second |
 
 ## Reviews and audits that ran
 

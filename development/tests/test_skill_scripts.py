@@ -483,11 +483,17 @@ def test_the_pre_commit_change_check_runs_when_asked_or_set_to_and_reports_in_fi
     # "full" can't mean the code was only reread.
     assert "- The change: compared each statement with <what>" in text
     assert "- Code run: <" in text and '"only read, because <why>"' in text
-    # The second look at the wording comes after the code's fixes, and covers more than them, so
-    # the line that limits what's checked after a fix leaves it out.
-    assert "4. **The wording again, last.** When the change includes code, first fix" in text
-    assert "apart from step 4, check only the fixes" in " ".join(text.split())
+    # Fixing is a step of its own, which runs fixed code again, and the second look at the wording
+    # comes after it, since a fix can make wording wrong.
+    prose = " ".join(text.split())
+    fixes, wording = prose.index("4. **The fixes.**"), prose.index("5. **The wording again, last,")
+    assert fixes < prose.index("run fixed code again") < wording
+    assert "if that changes code, repeat this step" in prose[wording:]
+    # That look can lead to a fix that needs running too, so the script goes only after it.
+    assert prose.index("delete the throwaway script") > wording
     assert "- Wording again, after any code fixes: every statement in <which files" in text
+    # Both looks cover the commit message, so the first step has it written first.
+    assert "1. **The change itself.** If a commit is coming and has no message yet, write" in prose
     page = (REPO_ROOT / "docs" / "skills" / f"{name}.md").read_text(encoding="utf-8")
     for word in ("full", "fixes only", "skipped"):
         assert f"**{report}: {word}**" in page, word

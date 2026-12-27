@@ -13,7 +13,9 @@ in the project that it breaks or leaves wrong.
 - The same agent does the check, piece by piece. It starts no built-in review and no second agent
   unless the end user asks. It makes only fixes it can confirm, and reports the rest.
 - It runs changed code on a few cases its tests leave out, unless that can't be done there or could
-  touch something real, such as a live system.
+  touch something real, such as a live system. A settings file that a program reads counts as code.
+- Its steps are in the order the work happens: check the change, run its code, check everything
+  else, fix, then go over the wording again.
 - When the change includes code, it goes over the wording a second time, last, once the code is
   fixed: every statement in the whole change, and a search for what describes any code it fixed.
 - It ends with a report in fixed words, `Pre-commit change check:` and `full`, `fixes only`, or
@@ -22,7 +24,8 @@ in the project that it breaks or leaves wrong.
 
 Decided by the developer on 2026-12-21, and changed on 2026-12-26 (a preference, in place of a
 built-in rule), again on 2026-12-26 (running the changed code, and saying so in the report), and on
-2026-12-27 (the second look at the wording).
+2026-12-27 (the second look at the wording, fixing as a step of its own, and settings files as
+code).
 
 **Why:**
 
@@ -52,19 +55,29 @@ built-in rule), again on 2026-12-26 (running the changed code, and saying so in 
   later checks the report's form is what they still repeat.
 - The second look at the wording makes up for wording problems missed once the check ran code too.
   Drafts with the code run but no second look found 1 to 5 of 10 in one past change, over 11 runs,
-  against 4 to 8 before. With a second look, 6 runs found 6 or 7 each, and all ran the code. The
-  wrong text had been on screen, and a draft that told agents where else to look did no better
+  against 4 to 8 before. With a second look, 8 runs found 5 to 7 each, 6.4 on average against 3.5,
+  and all ran the code. The wrong text had been on screen, and a draft that told agents where else
+  to look did no better
   ([the tests](../research/pre-commit-change-check-tests.md#a-second-look-at-the-wording)).
 - That look comes last because a fix to the code can make a comment, help text, or a docs page
   wrong. In all 5 runs of one past change where the check fixed code, with no second look, the agent
-  ran the tests again and never went back to the wording. The line that limits what's checked after
-  a fix leaves the step out, since both runs of a draft where the two disagreed followed that line.
+  ran the tests again and never went back to the wording.
+- Fixing is a step of its own, just before that look. Its rules used to be spread over the last
+  step, a paragraph after it, and the report section, and each change to one had to make an
+  exception in another. In both runs of a draft where two of them disagreed, the agent reread only
+  its own fixes, and 6 of the 16 points two fresh agents' reads raised came from where they met.
+- The first step has the agent write the commit message out. In 8 runs of drafts that didn't ask for
+  that, the message first appeared in the same reply as the report. With the sentence among the
+  definitions, one run of 3 wrote the message's first line before checking, and all 3 reports said
+  the message had been checked. No run has tried it in the first step.
+- A settings file counts as code because both reads expected an agent to report "no code changed"
+  for one, without trying it in the program that reads it.
 
 **Costs:**
 
-- The description's 56 words, in every session where the skill is added; the skill's 641 words, each
+- The description's 56 words, in every session where the skill is added; the skill's 707 words, each
   time it loads; the check itself; and, with the preference on, about 28 words in every session.
-- The second look added about $0.17 to a test run's $0.70. In a long session it costs more, since
+- The second look added about $0.16 to a test run's $0.70. In a long session it costs more, since
   each extra turn reads the conversation again: about $0.25 a check with code, estimated for one
   end user's sessions, which held about 500,000 tokens at the median check.
 - It still misses things. One run said its second look found nothing more, with two wrong sentences
@@ -88,5 +101,13 @@ built-in rule), again on 2026-12-26 (running the changed code, and saying so in 
   so later checks in a session would likely lose it.
 - One look at the wording, moved to the end: cheaper, but no test had it, and two looks are what the
   tests support.
+- The second look for changes without code too: it would cost more on about 6 in 10 of one end
+  user's checks, for a gain expected to be small. In the past change above, the wording that rarely
+  ran code averaged 5.7 of 10 with one look, against 6.4 with two and the code run. No test has
+  tried it on a change without code.
+- A separate agent for the wording: it costs extra every time, and two separate runs with one look
+  each found about 4.5 of the 10 between them, fewer than one run with two looks.
+- A script that gathers the whole change for the agent: it adds time and a permission to every
+  check, and none of the 30 test runs cut the change short.
 - The names "Change check", which doesn't say when it runs, and "Pre-commit check", also a git
   hook's name.

@@ -146,7 +146,14 @@ drafts, each of them draft 4 with a change:
 - **7:** the same step before any fix, and a closing line that has the agent run fixed code again
   and search for wording the fix made wrong.
 - **8:** the step last, after the code's fixes, over the whole change, with a search for what
-  describes the fixed code, and a report line that names the files. It's the skill's text now.
+  describes the fixed code, and a report line that names the files.
+- **9:** the same checks as 8, with what counts as the change and as code defined at the top, and
+  fixing as a step of its own before the last look, after two fresh agents' reads
+  ([cases](fresh-read-cases.md)). It's the skill's text now, but for four small changes no run has
+  tried. The sentence to write the commit message out first moved from the definitions to the first
+  step. And after a third read, the script is deleted after the last look instead of before it, a
+  check of only the latest fixes covers the commit message, and the skill says how to run a settings
+  file.
 
 | Wording | B: of the first 8, per run | B: of all 10, per run | Ran the code on cases of its own | Cost of a run in B |
 | --- | --- | --- | --- | --- |
@@ -158,23 +165,33 @@ drafts, each of them draft 4 with a change:
 | Draft 6 | 6, 6 | 7, 7 | 2 of 2 | $0.87 |
 | Draft 7 | 4, 5 | 6, 7 | 2 of 2 | $0.97 |
 | Draft 8 | 6, 4 | 6, 6 | 2 of 2 | $0.87 |
+| Draft 9 | 6, 5 | 7, 5 | 2 of 2 | $0.87 |
 
-- **Measured:** each of the 6 runs with a second look found more of the 10 than any of the 11 that
-  ran the code without one. Where the step goes made no difference that so few runs can show.
+- **Measured:** the 8 runs with a second look found 5 to 7 of the 10, 6.4 on average, and the 11
+  whose drafts asked for the code run without one found 1 to 5, 3.5 on average. Where the step goes
+  made no difference that so few runs can show.
+- **Measured:** both runs of draft 9 missed that the help text leaves something out, which 19 of the
+  20 other finished runs found. Its step for that is worded as in the others, so this may be chance.
+- Two separate runs of the same draft with one look found 4.4 of the 10 between them on average,
+  counting every pair.
 - Draft 4's four runs in B were stopped before their reports. By then they had fixed 9 of 12 across
   three of the four statements. The fourth shows only in reports.
 - **Measured:** both runs of draft 6 afterwards showed only their own fixes, as the skill's "check
-  only the fixes and what they touch" says, though the step said every statement. Draft 8 leaves the
-  step out of that line.
+  only the fixes and what they touch" said, though the step said every statement. Draft 8 leaves the
+  step out of that line, and draft 9 has the line in the step before.
 - **Measured:** in all 5 runs in D where the check fixed code, with four wordings and no second
   look, the agent ran the tests again and never went back to the comments or docs. Whether a fix had
   made any of them wrong wasn't checked.
 - **Measured, in E:** two runs of draft 8 ($0.47 and $0.52) and one of draft 4 ($0.42) each fixed
   the crashes and all five descriptions. Both runs of draft 8 then searched the project again, and
   in one the last look corrected wording the check had just written. Draft 4's run didn't search
-  again.
-- **Measured:** one run of draft 8 reported nothing more found, with two of B's wrong sentences
-  left.
+  again. A run of draft 9 ($0.45) corrected all five too, ran its 27 cases again on the fixed code,
+  and searched the project before deleting its script.
+- **Measured:** one run of draft 8 and both of draft 9 reported nothing more found in the last look,
+  with some of B's wrong sentences left.
+- **Measured:** in the 8 runs of drafts 6 to 8, in B and E, the commit message first appeared in the
+  same reply as the report. In draft 9's 3 runs, one wrote its first line before checking. All 7
+  reports of drafts 8 and 9 said the message had been gone over again.
 - In the first session that loaded draft 4 for real work, its first two checks both ran the code on
   odd cases, and the first corrected three statements that claimed too much.
 
@@ -183,13 +200,14 @@ drafts, each of them draft 4 with a change:
 - Two or three runs a wording, on one past change. Runs of one wording differ by up to 4 of the 10,
   which is too much for that few to rank close ones. To show a gap of one problem would take about
   20 runs each, estimated from that spread.
-- Eight drafts were tried, so part of a good one's result may be luck.
-- Two of the 10 problems were added after the runs with a second look had found them, which favors
-  those runs. On the first 8 alone they average 5.2, against 3.5 for the 11 without.
+- Nine drafts were tried, so part of a good one's result may be luck.
+- Two of the 10 problems were added after runs with a second look had found them, which favors those
+  runs. On the first 8 alone the 8 runs average 5.3, against 3.5 for the 11 without.
 - E is small enough to read whole, so it can't show whether the search finds wording the agent
   hadn't seen.
 - Later checks in a long session, changes without code, and Codex are untested.
 
 **Check again:** when the steps change, or when the logs show wording mistakes found after a "full"
-report on a change to code, or code fixed with no search afterwards. More runs of B to choose
+report on a change to code, code fixed with no search afterwards, help text or docs left out of
+"Everything else", or a commit message first written beside the report. More runs of B to choose
 between close drafts aren't worth their cost.

@@ -19,9 +19,10 @@ your own words, such as "check these files for bugs, and for issues these change
   It also runs changed code on a few cases its tests leave out, such as empty or malformed input,
   unless the code can't run there or could touch something real, such as a live system. Then the
   rest of the project, for what the change breaks there, leaves wrong, or leaves out, such as help
-  text and docs. The agent fixes what it can confirm and reports the rest. When the change includes
-  code, it goes over the wording once more at the end, since a fix can make a comment or a docs page
-  wrong.
+  text and docs. The agent fixes what it can confirm, runs fixed code again, and reports the rest,
+  including any problem the change didn't cause. When the change includes code, it goes over the
+  wording once more at the end, since a fix can make a comment or a docs page wrong. A settings file
+  that a program reads counts as code.
 - **The report tells you whether it ran.** It comes right before the question about the commit, and
   starts with one of these:
 
