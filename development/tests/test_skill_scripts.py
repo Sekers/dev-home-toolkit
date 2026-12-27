@@ -479,9 +479,14 @@ def test_the_pre_commit_change_check_runs_when_asked_or_set_to_and_reports_in_fi
     assert f'without its "{report}" report' in " ".join(line.split()), line
     assert preferences(SKILLS / name)["runBeforeCommit"]["default"] is False
     assert f"**{report}: full**" in text and '"fixes only"' in text and '"skipped"' in text
+    # The report says what the statements were compared with and what the code was run on, so
+    # "full" can't mean the code was only reread.
+    assert "- The change: compared each statement with <what>" in text
+    assert "- Code run: <" in text and '"only read, because <why>"' in text
     page = (REPO_ROOT / "docs" / "skills" / f"{name}.md").read_text(encoding="utf-8")
     for word in ("full", "fixes only", "skipped"):
         assert f"**{report}: {word}**" in page, word
+    assert '"Code run" line' in page
 
 
 @pytest.mark.parametrize("skill", skills_that_sync(), ids=lambda p: p.name)

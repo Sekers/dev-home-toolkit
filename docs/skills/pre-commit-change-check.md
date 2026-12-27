@@ -16,8 +16,10 @@ your own words, such as "check these files for bugs, and for issues these change
   has its own. Restart your agents after a change, so they load it.
 - **What it checks:** the whole change and its commit message, piece by piece, for what it gets
   wrong, misses, or wrongly lets through, and for statements that say more than the evidence shows.
-  Then the rest of the project, for what the change breaks there, leaves wrong, or leaves out, such
-  as help text and docs. The agent fixes what it can confirm and reports the rest.
+  It also runs changed code on a few cases its tests leave out, such as empty or malformed input,
+  unless the code can't run there or could touch something real, such as a live system. Then the
+  rest of the project, for what the change breaks there, leaves wrong, or leaves out, such as help
+  text and docs. The agent fixes what it can confirm and reports the rest.
 - **The report tells you whether it ran.** It comes right before the question about the commit, and
   starts with one of these:
 
@@ -27,13 +29,16 @@ your own words, such as "check these files for bugs, and for issues these change
   | **Pre-commit change check: fixes only** | It covered only fixes made since its last report. |
   | **Pre-commit change check: skipped** | It didn't check, for the reason it gives, such as a change that only fixes a typo. |
 
-  Below that, it says what it fixed, what it left and why, what it searched for, and what it didn't
-  check. With no such line, take it that no check was done. The report is the agent's own word, so
-  when it matters, repeat a search it names.
+  Below that, it says what it compared the statements with, what it fixed, what it left and why,
+  what it searched for, and what it didn't check. Its "Code run" line says which cases it ran the
+  changed code on, or that it only read the code, and why. With no line from the table, take it that
+  no check was done. The report is the agent's own word, so when it matters, repeat a search it
+  names.
 - **It doesn't find everything.** A second check often finds something the first one missed. For a
   big or risky change, ask for a second agent too, or for Claude Code's `/code-review` or Codex's
   `/review`, which look for bugs in code. The skill starts none of those unless you ask, since they
   can cost several times as much.
 - **What it costs:** the same agent does it, so mostly your conversation read again at each step. It
-  costs less early in a conversation than late in a long one.
+  costs less early in a conversation than late in a long one. Depending on your permission settings,
+  your agent may ask before it runs the changed code.
 - **It works in any project,** and doesn't touch your dev-home.

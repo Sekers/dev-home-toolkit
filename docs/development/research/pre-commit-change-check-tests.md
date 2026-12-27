@@ -1,8 +1,9 @@
 # pre-commit-change-check tests
 
 What checks before a commit found and cost in one PC's Claude Code logs, and tests of the
-`pre-commit-change-check` skill's wording, behind
-[0107: pre-commit-change-check](../decisions/0107-pre-commit-change-check.md). Both on 2026-12-21.
+`pre-commit-change-check` skill's wording, behind [0107:
+pre-commit-change-check](../decisions/0107-pre-commit-change-check.md). The first two sections are
+from 2026-12-21, and the last from 2026-12-26.
 
 ## Checks an end user asked for
 
@@ -73,3 +74,56 @@ sentence above, with no skill or rule.
 
 **Check again:** when the steps change, on some of the other 36 changes, or when an end user who has
 the check run before every commit still has to ask for one.
+
+## Running the changed code
+
+**Why:** the last of those happened. In the same PC's logs from 2026-12-21 to 2026-12-26, 95 reports
+in 20 sessions, the end user asked for another check, or questioned the report, right after a "full"
+one 3 times, and each time the agent found something real. The third had only reread the code.
+Running it on odd inputs then found two bugs.
+
+- **Measured,** by matching words: of 38 "full" reports on changes to code, 9 say the code was run
+  on something: 5 of the 13 that came first after the skill loaded, and 4 of the 25 later ones.
+- **Measured:** the skill loaded 21 times for the 95 reports, so most checks relied on an earlier
+  load.
+
+**How:** as above, with `claude -p` 2.1.358 on Opus 5.6, the always-on line in place of the rule,
+and Python allowed. **A** and **B** are the changes above. **C** is 18 files that let a README's
+converter take its images from a list, with two known mistakes: a mistyped list crashes it, and an
+address given twice passes. **D** is 4 files that add numbered lists to that converter, with one: a
+list nested on an item's first line passes as text. The drafts:
+
+- **1:** one bullet for code, to run it, and one for text.
+- **2:** one paragraph for both, with a report line that asks what the statements were compared with
+  and the code was run on.
+- **3:** running the code as a step and a report line of its own.
+- **4:** draft 3, with "compared each statement with" in the report. It's the skill's text now.
+
+| Wording | Ran the code on cases of its own, in B, C, and D | C: found the crash | D: found the nested list | B: found 4 wrong or missing statements, per run |
+| --- | --- | --- | --- | --- |
+| Until 2026-12-26 | 2 of 7 runs | 0 of 2 | 1 of 2 | 11 of 12 |
+| Draft 1 | 9 of 9 | 3 of 3 | 2 of 3 | 6 of 12 |
+| Draft 2 | 6 of 6 | 2 of 2 | 1 of 1 | 8 of 12 |
+| Draft 3 | 4 of 5; the fifth wasn't allowed to | 1 of 1 | 1 of 1 | 5 of 12 |
+| Draft 4 | 1 of 1 | not finished | 1 of 1 | not finished |
+
+- No run found C's repeated address.
+- In A, a change to docs and settings, one run each of the old wording and draft 1 found the same
+  gaps, and neither known mistake.
+- **A session's second check:** the agent checked one change, then wrote D's feature itself and
+  checked that. It tried odd cases in 0 of 2 runs with the old wording, and in 2 of 2 with draft 3.
+- **Cost:** a run averaged $0.76 in B and $1.22 in C with the old wording, and $0.68 and $1.43 with
+  draft 3. The second check's turn, writing the feature included, averaged $1.37 and $1.89.
+- A test project inside Claude Code's own scratchpad folder loads none of its instruction files, so
+  keep test projects in another folder.
+
+**Limits:**
+
+- One to four runs a case. Two of B's four statements were picked because the old wording had found
+  them, which favors it.
+- The drafts were written knowing C's mistakes.
+- Draft 4 has one finished run, in D. Whether it finds wrong statements as well as the old wording
+  did is open, and so is Codex.
+
+**Check again:** run draft 4 on B, four runs, against the 11 of 12, and look in the logs for wrong
+statements found after a "full" report.
