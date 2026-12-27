@@ -39,8 +39,16 @@ Decided by the developer on 2026-12-24, and changed on 2026-12-26 (letters, and 
   said a new session was safe. They left right after only 10 of 144 updates and audits, so a list
   at the end gets seen.
 - Lettered, because a number can be a count: with numbers, an end user answered a list of two with
-  "Add 2" and meant both, and had to stop the agent. A list of one has its own words, since the line
-  gave "add 2" as its example, and 2 of 10 lists in one PC's logs had one idea.
+  "Add 2" and meant both, and had to stop the agent. Two things likely led to it: the line gave "add
+  2" as its example, and nothing is asked, so there's no "yes" that means all of them. A list of one
+  has its own words, since 2 of 10 lists in one PC's logs had one idea.
+- Only this list is lettered. An audit's cleanup questions ([0042](0042-handoff-audit.md)) and the
+  plan for leftover files ([0115](0115-leftover-files.md)) number their items, because each ends
+  with a question whose "yes" means all of them, and neither gives an example. In the same logs, of
+  23 short replies that picked by number, only "Add 2" meant a count, and no reply to those two
+  lists was misread. The two kinds of label also keep an idea apart from a cleanup item in one
+  audit, as in "add B" and "keep 3". They ask little of people: about 20 replies in those logs
+  picked by letter just as easily.
 - Checked at the save, because agents do what's a command and skip what they have to notice. In 14
   updates from 2026-12-20 on, all 14 read the steps file and ran both checks, while 9 left items
   that were too long. A check before the edits can't see what the update itself adds. The save
@@ -71,10 +79,14 @@ see it.
   list is seen anyway.
 - Numbers, with the agent asking when a reply could be a count: nearly every "add 2" would bring a
   second question.
+- Numbers in every list, with no example in the line: "add 2" could still be a count where nothing
+  is asked, and "2" could be an idea or a cleanup item in the same audit.
+- Letters in every list: "C" could be either in the same audit, and the numbered lists have worked.
 - A section or file for suggestions, as Linear's Triage inbox works: a second list to go through,
   which every session or update would also read.
 - Listing problems before the edits, from `issue_status.py`: it misses what the update adds.
 - A second agent checking every update: minutes and cost each time, as 0042 says.
 
 **Look again if:** the end user often wants an idea they didn't pick, people keep answering with
-numbers, or saves are refused often even once agents know the rule.
+numbers, someone mixes up an audit's two kinds of list or a reply to a numbered one is misread, or
+saves are refused often even once agents know the rule.

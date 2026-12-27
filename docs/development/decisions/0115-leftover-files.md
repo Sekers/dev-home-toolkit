@@ -12,8 +12,9 @@ bullet for it, in that PC's part of Environments: `Leftover files:` and the fold
   ([0103](0103-what-a-new-session-wont-have.md)), names up to ten such files and folders, and any
   on the list that are gone.
 - **Each update asks about them, as one question,** with what its own session left and any older
-  leftover script it ran. It shows a plan: add to the project, keep, or delete. It looks for code
-  first, and says which code a deletion would take along. Nothing changes without a yes.
+  leftover script it ran. It shows a numbered plan: add to the project, keep, or delete
+  ([0114](0114-whose-idea-an-item-is.md) says why it isn't lettered). It looks for code first, and
+  says which code a deletion would take along. Nothing changes without a yes.
 - **What's kept goes on the list,** so no update asks about it again.
 - A file that another session may still be using is left out, and comes up again at the next update.
 

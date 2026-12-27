@@ -25,10 +25,11 @@ asking: it removes what's finished, merges two items that say the same thing, an
 environments' subsections past 100 words into files of their own ([0091: Further
 files](0091-further-files.md)), which a `facts.py` topic, `long-items`, finds. It asks about the
 rest in groups of at most ten that need the same answer, in plain words, one question for each
-group. What the end user keeps is marked ([0114: Whose idea an item
-is](0114-whose-idea-an-item-is.md)), so no later audit asks about it again, and "bring back 3"
-restores one from git. When they stop, or want to go on later, the questions left are saved in one
-Work in progress item that names the items they cover, so a later session can ask them.
+group, its items numbered. [0114: Whose idea an item is](0114-whose-idea-an-item-is.md) says why
+they aren't lettered, and how what the end user keeps is marked, so no later audit asks about it
+again. "bring back 3" restores one from git. When they stop, or want to go on later, the questions
+left are saved in one Work in progress item that names the items they cover, so a later session can
+ask them.
 
 The update's own questions, such as the text of an item to move into the project's own files, wait
 until the second agent is running, and are then asked one at a time, each answer's change
