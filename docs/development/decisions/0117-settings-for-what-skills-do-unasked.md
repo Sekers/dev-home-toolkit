@@ -7,14 +7,15 @@ preference of the skill's, when different people would want different things. Wh
 which anyone who adds it wants, gets none, so the settings stay few. Decided by the developer on
 2026-12-26.
 
-- Two came with this decision, beside `handoff`'s `omitFromIssueOffers`
+- Three came with this decision, beside `handoff`'s `omitFromIssueOffers`
   ([0108](0108-what-issue-offers-leave-out.md)), each saved per PC, as every preference is
   ([settings.md](../settings.md)):
 
-  | Skill | Preference | Default | With a yes, agents |
+  | Skill | Preference | Default | What it decides |
   | --- | --- | --- | --- |
-  | `knowledge` | `offerCandidates` | yes | offer to add what they learned to the knowledge base |
-  | `pre-commit-change-check` | `runBeforeCommit` | no | run the skill before committing a project change |
+  | `handoff` | `offerUpdates` | `work-done` | when agents offer to update the handoff, if ever ([0116](0116-when-agents-offer-a-handoff-update.md)) |
+  | `knowledge` | `offerCandidates` | yes | whether agents offer to add what they learned to the knowledge base |
+  | `pre-commit-change-check` | `runBeforeCommit` | no | whether agents run the skill before committing a project change |
 
 - A yes-or-no preference can switch the skill's always-on lines. The skill's block in the operating
   rules names it, and setup writes the block only where the skill is added and the answer is yes
@@ -23,10 +24,9 @@ which anyone who adds it wants, gets none, so the settings stay few. Decided by 
   `{{IF <preference>}}` ([skills.md](../skills.md)). With `offerCandidates` off, `knowledge` tells
   agents to offer a candidate only when asked, and its description names that in place of findings
   that come up during work. `handoff`'s update offers one only when the always-on rules say to, so
-  it follows the same answer.
+  it follows the same answer. `handoff`'s own rule has a version for each level of `offerUpdates`.
 - `handoff` keeping a project's status, and `knowledge` looking things up before research, get no
-  setting: they're what those skills are for. Offers to update the handoff have none either
-  ([0116: When agents offer a handoff update](0116-when-agents-offer-a-handoff-update.md)).
+  setting: they're what those skills are for.
 - So a rule about one of dev-home-toolkit's skills goes in that skill's block, with a preference if
   it's optional. Built-in rules ([0067](0067-built-in-rules.md)) are for rules that stand on their
   own.
@@ -53,7 +53,7 @@ which anyone who adds it wants, gets none, so the settings stay few. Decided by 
 
 **Costs:**
 
-- Two more settings in setup's list and menu.
+- Three more settings in setup's list and menu.
 - A candidate offered before the skill has loaded doesn't say how to stop them. About 4 in 10 of
   those 86 were offered that way. Saying it in the operating rules would cost about 13 words in
   every session.
@@ -79,4 +79,4 @@ which anyone who adds it wants, gets none, so the settings stay few. Decided by 
   `checkBeforeCommit`, since "check" in the settings means checking GitHub.
 
 **Look again if:** people want different answers in different projects, many people change a
-default, or there are more than about five such settings (three now).
+default, or there are more than about five such settings (four now).

@@ -2,8 +2,8 @@
 
 **Built:** yes.
 
-**Decision:** outside the handoff skill's own commands, an agent brings up a handoff update only at
-one of two points:
+**Decision:** unless the end user chooses otherwise, an agent brings up a handoff update, outside
+the handoff skill's own commands, only at one of two points:
 
 - the work the end user asked for is done, and nothing related to it is left for the session
 - the end user is stopping, or moving to another session or PC
@@ -11,7 +11,19 @@ one of two points:
 Until then it suggests the related work, and doesn't mention that the handoff is behind, even after
 a commit. When other work could come next, one question covers both: a plain yes goes on with that
 work, and "update" brings the handoff up to date first. An offer the end user passes over waits for
-the next such point. There's no setting. Decided by the developer on 2026-12-26.
+the next such point.
+
+The skill's preference `offerUpdates` says when, saved per PC
+([0117: Settings for what skills do unasked](0117-settings-for-what-skills-do-unasked.md)):
+
+- `work-done`, the default: at both points.
+- `stopping`: only at the second, with the one question about the update.
+- `never`: not at all. The agent doesn't mention that the handoff is behind either.
+
+Each offer says, on the line before its question, how to change it. **Ask the developer before
+changing the default,** whatever a later count of the offers shows.
+
+Decided by the developer on 2026-12-26, and changed the same day (the preference).
 
 **Why:**
 
@@ -25,6 +37,14 @@ the next such point. There's no setting. Decided by the developer on 2026-12-26.
   them, and still found them too frequent. So how many were accepted counts for nothing here.
 - One question for both, because an offer to update took the place of the question about what to do
   next. A yes means going on with the work, so a short reply never starts an update by accident.
+- Levels, not on or off: people differ on this, as in a comparison of 11 community handoff tools,
+  where some act only when asked, some by themselves, and some by themselves only once turned on
+  ([Claude Code HQ](https://www.claudecodehq.com/playbooks/session-handoff-resume-compared), read
+  2026-12-26). The two points come up at different rates: in 82 sessions on one PC that loaded the
+  skill, a text search found the end user saying they were stopping or moving on in 18. And someone
+  who doesn't want the first may still want the second, when forgetting costs the most.
+- Agents get only their level's rule, in the skill's text, not the preference's value to look up,
+  so it lasts as long as the rest of the skill in a long session.
 - In the skill, not in the operating rules, which every session pays for: the skill was already
   loaded before 166 of the 167 questions in those logs that named the handoff. The rule is under
   "When to change, commit, and push", within the first 5,000 tokens of the skill, which Claude Code
@@ -43,9 +63,13 @@ an offer just passed over in 2 of 2. With this wording, all 20 runs did as the s
   changed nothing (4).
 - They said what they'd add, and with which command, for a passing remark about future work (2).
 
-So did 4 more with an end user's own rules loaded. Long real sessions and Codex are untested.
+So did 4 more with an end user's own rules loaded. After `offerUpdates` was added, so did 9 more
+like the first, one for each level with the work half done, finished, and the end user stopping:
+each offered only where its level says to, with the line on how to change it, and with `never` none
+mentioned the handoff. Long real sessions and Codex are untested.
 
-**Costs:** about 110 words in `SKILL.md`, read on every handoff command. In a long session an update
+**Costs:** about 150 words in `SKILL.md`, read on every handoff command, or 95 with `stopping` and
+40 with `never`. `stopping` can't catch someone who closes the window. In a long session an update
 comes later, so it can miss more: one in a session summarized three times missed what three commits
 had settled ([0041](0041-what-a-handoff-update-reviews.md)). A session that ends in the middle of
 its work, with no word from the end user, leaves the handoff further behind.
@@ -55,8 +79,8 @@ its work, with no word from the end user, leaves the handoff further behind.
 - No change: agents go on bringing it up in the middle of work.
 - Only removing the skill's line "If the handoff looks stale, say so and ask", which was in its
   first version with no reason recorded: agents still brought up the handoff in 6 of 6 test runs.
-- Offering only when the end user says they're stopping: nothing prompts someone who just closes
-  the window.
+- Offering only when the end user says they're stopping, for everyone: nothing prompts someone who
+  just closes the window. It's the level `stopping` instead.
 - Offering whenever a piece of work is done: that can be each small fix.
 - Wording of its own for questions about saving a single item: this rule already quiets the ones
   agents start. Of 93 in the same logs, each read and sorted by who started it, 53 were the end
@@ -65,8 +89,13 @@ its work, with no word from the end user, leaves the handoff further behind.
   a line in the handoff was out of date, all with work half done. Agents brought up the handoff in 7
   before, and in 1 with it, without asking anything. Asked to save a note, they still drafted it and
   asked before saving, in 3 of 3.
-- A setting: turning offers off doesn't change when they come, and nothing shows that anyone wants
-  none.
+- No setting, as first decided: it rested on nothing showing that anyone wants none, but one
+  person's use can't show that.
+- A setting for on or off only: turning off the offers when the work is done would turn off the one
+  when stopping too.
+- A level for offering more often, such as after each commit: it's what agents did before.
+- A level for updating without asking: an update uses many tokens, asks questions of its own, and
+  needs a yes to commit.
 
 **Look again if:** offers still come in the middle of work, updates start missing what a session did,
 agents in Codex don't follow the rule, or bugs that agents find in another project get forgotten: in

@@ -118,7 +118,7 @@ def test_fills_in_every_placeholder(box: Sandbox) -> None:
         str(path)
         for path in box.generated.rglob("*")
         if path.is_file()
-        and re.search(r"\{\{(IF (NOT )?\w+|[A-Z_]+)\}\}", path.read_text(errors="replace"))
+        and re.search(r"\{\{(IF (NOT )?[\w:-]+|[A-Z_]+)\}\}", path.read_text(errors="replace"))
     ]
     assert (box.generated / "skills" / "handoff" / "SKILL.md").is_file()
     assert left == []
@@ -2453,6 +2453,9 @@ def test_fills_in_the_text_a_preference_chooses(box: Sandbox) -> None:
     assert code.fill(swapped, no) == "One.\nTwo.\n\nThree.\n"
     two = "{{IF offer}}a{{END}}{{IF other}}b{{ELSE}}c{{END}}"
     assert code.fill(two, {**yes, **code.choices({"other": False})}) == "ac"
+    # Whether an option of a single-select is the one picked.
+    level = code.choices({"offer:late-on": True, "offer:never": False})
+    assert code.fill("{{IF offer:late-on}}a{{END}}{{IF offer:never}}b{{END}}", level) == "a"
     # One that names a preference the skill doesn't have stays, so setup reports it.
     assert code.fill(inside, code.choices({"other": True})) == inside
     left = [match.group(0) for match in code.PLACEHOLDER.finditer(inside + swapped)]
@@ -4101,6 +4104,19 @@ def test_the_dev_home_skills_configure_commands_work_as_written(
             r"skills\.handoff\.preferences\.omitFromIssueOffers takes .*, not a blank\.",
         ),
         (
+            "skills.handoff.preferences.offerUpdates=stoping",
+            r"skills\.handoff\.preferences\.offerUpdates takes work-done, stopping, never, or "
+            r"default, not stoping\. Did you mean stopping\?",
+        ),
+        (
+            "skills.handoff.preferences.offerUpdates=stopping,never",
+            r"skills\.handoff\.preferences\.offerUpdates takes .*, not stopping,never\.",
+        ),
+        (
+            "skills.handoff.preferences.offerUpdates=",
+            r"skills\.handoff\.preferences\.offerUpdates takes .*, not a blank\.",
+        ),
+        (
             "skills.handoff.preferences.omitFromIssueOffers=bug,none",
             r"skills\.handoff\.preferences\.omitFromIssueOffers takes .*, not bug,none: none goes "
             r"alone\.",
@@ -4532,6 +4548,68 @@ def test_a_multi_select_is_set_checked_and_read(box: Sandbox, settings_kept: Pat
     assert checked("bug").has_line(pattern)
 
 
+def test_a_single_select_is_set_checked_and_read(box: Sandbox, settings_kept: Path) -> None:
+    name = "skills.handoff.preferences.offerUpdates"
+    before = read(settings_kept)
+
+    def saved() -> object:
+        return json.loads(read(settings_kept))["skills"]["handoff"]["preferences"]["offerUpdates"]
+
+    # In any case, saved as declared.
+    assert setup_configure(box, f"{name}=Stopping").code == 0 and saved() == "stopping"
+    shown = run_python(box, "setup.py", "--configure")
+    pattern = (
+        r"^\s+When to offer a handoff update \(handoff skill\): stopping\. To change it: "
+        rf"{re.escape(name)}=<option>\|default, where <option> is one of work-done, stopping, "
+        r"never$"
+    )
+    assert shown.has_line(pattern), str(shown)
+    assert setup_configure(box, f"{name}=default").code == 0 and saved() == {"$state": "default"}
+
+    def checked(value: object) -> Run:
+        edited = json.loads(before)
+        edited["skills"]["handoff"]["preferences"] = {"offerUpdates": value}
+        write_text(settings_kept, json.dumps(edited, indent=2) + "\n")
+        result = setup(box)
+        assert result.code == 1 and saved() == value, str(result)
+        return result
+
+    # One that isn't an option counts as the default, with the option it's closest to, if any.
+    counts = r"which isn't work-done, stopping, or never, so it counts as work-done, its default\."
+    start = rf"^PROBLEM\s+{re.escape(name)} in local-settings\.json is"
+    typo = checked("stoping")
+    assert typo.has_line(rf'{start} "stoping", {counts} Did you mean "stopping"\? Fix it there\.$')
+    assert checked(["never"]).has_line(rf'{start} \["never"\], {counts} Fix it there\.$')
+
+
+def test_the_option_picked_chooses_the_handoff_skills_rule_for_offering_an_update(
+    box: Sandbox, settings_kept: Path
+) -> None:
+    # Each level's text and no other, whose words come from the template, since the checks a
+    # change to them gets don't run this file (docs/development/testing.md).
+    name = "skills.handoff.preferences.offerUpdates"
+    template = read(box.toolkit / "templates" / "skills" / "handoff" / "SKILL.md")
+    found = re.findall(r"\{\{IF offerUpdates:([\w-]+)\}\}\n(.+?)\{\{END\}\}\n", template, re.DOTALL)
+    levels = dict(found)
+    assert list(levels) == ["work-done", "stopping", "never"] and len(found) == 3, found
+    skill = box.generated / "skills" / "handoff" / "SKILL.md"
+    texts = {"work-done": read(skill)}
+    try:
+        for level in ("stopping", "never"):
+            result = setup_configure(box, f"{name}={level}")
+            assert result.code == 0, str(result)
+            texts[level] = read(skill)
+    finally:
+        setup_configure(box, f"{name}=default")
+    assert read(skill) == texts["work-done"]
+    for level, text in texts.items():
+        assert [other for other, words in levels.items() if words in text] == [level], level
+        # Its bullet follows the one before with no line between, as the template has it.
+        before, after = text.split(levels[level])
+        assert before.endswith("\n") and not before.endswith("\n\n"), level
+        assert after.startswith("- "), level
+
+
 def test_a_mistake_in_a_multi_selects_declaration_says_how_to_fix_it(box: Sandbox) -> None:
     settings = shared_module(box, "settings")
     good = {"type": "multi-select", "default": [], "options": {"a": {}}, "label": "Pick"}
@@ -4545,11 +4623,12 @@ def test_a_mistake_in_a_multi_selects_declaration_says_how_to_fix_it(box: Sandbo
         "otherDefault": ({**good, "default": ["b"]}, needs),
         "noType": (
             {"default": [], "options": {"a": {}}, "label": "Pick"},
-            'was skipped: it has options but no type. Add "type": "multi-select".',
+            'was skipped: it has options but no type. Add "type": "multi-select", or '
+            '"single-select" for one that takes exactly one of them.',
         ),
         "yesNo": (
             {**good, "type": "yes-no"},
-            "was skipped: only a multi-select takes options.",
+            "was skipped: only a multi-select or a single-select takes options.",
         ),
         "closeType": (
             {**good, "type": "multiselect"},
@@ -4560,7 +4639,13 @@ def test_a_mistake_in_a_multi_selects_declaration_says_how_to_fix_it(box: Sandbo
         "otherType": (
             {**good, "type": "color"},
             'was skipped: "color" is a type of preference this dev-home-toolkit doesn\'t know. '
-            "Use yes-no or multi-select, or update dev-home-toolkit to a newer version.",
+            "Use yes-no, multi-select, or single-select, or update dev-home-toolkit to a newer "
+            "version.",
+        ),
+        "listForOne": (
+            {**good, "type": "single-select"},
+            "was skipped: a single-select needs options, and a default that's the name of one of "
+            "them.",
         ),
         "badName": (
             {**good, "options": {"None": {}}},

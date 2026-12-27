@@ -210,11 +210,12 @@ each, by its name, with this PC's value from local-settings.json in dev-home-too
 
     omitFromIssueOffers: security, feature
 
-A yes-or-no preference saved as true or false prints that, and a multi-select prints the options
-its saved list names, or none. Anything else, such as one that's missing, saved to follow its
-default, or saved as a value that can't be used, prints the default, as setup's code reads it (a
-test checks the two agree); setup says when a value can't be used. A skill that declares no
-preferences gets no lines. It runs anywhere: no project folder is needed.
+A yes-or-no preference saved as true or false prints that, a multi-select prints the options its
+saved list names, or none, and a single-select prints the option saved. Anything else, such as one
+that's missing, saved to follow its default, or saved as a value that can't be used, prints the
+default, as setup's code reads it (a test checks the two agree); setup says when a value can't be
+used. A skill that declares no preferences gets no lines. It runs anywhere: no project folder is
+needed.
 
 THE LOCAL-WORK TOPIC
 
@@ -363,7 +364,7 @@ LOCAL_SETTINGS = "{{TOOLKIT_DIR}}/local-settings.json"
 
 # The file in a skill's folder that declares its preferences.
 SKILL_SETTINGS = "dev-home-skill.json"
-# What a multi-select preference's option may be named, as setup's settings.py has it.
+# What a preference's option may be named, as setup's settings.py has it.
 OPTION_NAME = r"[A-Za-z][A-Za-z0-9-]*"
 
 # The generated skills, beside the _shared folder that setup writes this script's own folder in, so
@@ -1605,23 +1606,27 @@ def missing_needs(entry: dict[str, Any]) -> list[str]:
     return found
 
 
-def preference_value(saved: object, entry: dict[str, Any]) -> bool | list[str]:
-    """What a saved preference counts as, by its declaration: true or false as saved, or, for a
+def preference_value(saved: object, entry: dict[str, Any]) -> bool | list[str] | str:
+    """What a saved preference counts as, by its declaration: true or false as saved; for a
     multi-select, the options the saved list names, in the order declared, leaving out any other
-    name. Anything else, such as nothing or a state like {"$state": "default"}, counts as its
-    default, as setup's read_value has it."""
-    default: bool | list[str] = entry["default"]
+    name; or for a single-select, the option saved. Anything else, such as nothing or a state like
+    {"$state": "default"}, counts as its default, as setup's read_value has it."""
+    default: bool | list[str] | str = entry["default"]
     if isinstance(default, list):
         if isinstance(saved, list):
             return [option for option in entry["options"] if option in saved]
         return default
+    if isinstance(default, str):
+        return saved if isinstance(saved, str) and saved in entry["options"] else default
     return saved if isinstance(saved, bool) else default
 
 
-def preference_text(value: bool | list[str]) -> str:
-    """A preference's value as its line says it: true, false, or the options, or none."""
+def preference_text(value: bool | list[str] | str) -> str:
+    """A preference's value as its line says it: true, false, or the options picked, or none."""
     if isinstance(value, list):
         return ", ".join(value) or "none"
+    if isinstance(value, str):
+        return value
     return json.dumps(value)
 
 
@@ -1629,8 +1634,8 @@ def usable_preference(name: str, entry: object) -> bool:
     """Whether setup uses a declared preference, by the same rules as its preference_mistake (a
     test checks the two agree): a name with no dots, a label, help if any as text, and
     formerNames if any as a list of names; then a default of true or false, or, for a
-    multi-select, options, each with a name --configure takes and its help if any as text, and a
-    default that lists only their names."""
+    multi-select or a single-select, options, each with a name --configure takes and its help if
+    any as text, and a default that lists only their names, or is one of them."""
     if not isinstance(entry, dict) or not name.strip() or "." in name:
         return False
     label = entry.get("label")
@@ -1648,12 +1653,17 @@ def usable_preference(name: str, entry: object) -> bool:
     if kind == "yes-no":
         return isinstance(default, bool) and "options" not in entry
     options = entry.get("options")
+    if kind == "multi-select":
+        listed = default
+    elif kind == "single-select" and isinstance(default, str):
+        listed = [default]
+    else:
+        return False
     return (
-        kind == "multi-select"
-        and isinstance(options, dict)
+        isinstance(options, dict)
         and bool(options)
-        and isinstance(default, list)
-        and all(option in list(options) for option in default)
+        and isinstance(listed, list)
+        and all(option in list(options) for option in listed)
         and all(
             re.fullmatch(OPTION_NAME, option) is not None
             and option.lower() not in ("none", "default")

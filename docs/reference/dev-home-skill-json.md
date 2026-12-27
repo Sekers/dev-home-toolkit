@@ -157,16 +157,17 @@ compatibility: Needs the office VPN to reach the tracker.
 
 ## preferences
 
-Settings of the skill's own, which `/dev-home configure` changes on each PC. Each is yes-or-no, or
-a multi-select, which lets you pick any number of the options it lists. Each has a name with no
-dots, and these fields:
+Settings of the skill's own, which `/dev-home configure` changes on each PC. Each is yes-or-no; a
+multi-select, which lets you pick any number of the options it lists; or a single-select, which
+lets you pick exactly one. Each has a name with no dots, and these fields:
 
-- `type`, optional: `"yes-no"`, which is what leaving it out means, or `"multi-select"`.
+- `type`, optional: `"yes-no"`, which is what leaving it out means, `"multi-select"`, or
+  `"single-select"`.
 - `default`: `true` or `false`. For a multi-select, a list of its options' names, such as
-  `["duplicate"]`, or `[]` for none.
-- `options`, for a multi-select only: each option, by its name, with an optional `help` that says
-  what picking it does. A name starts with a letter, has only letters, digits, and hyphens, and
-  can't be `none` or `default`.
+  `["duplicate"]`, or `[]` for none. For a single-select, the name of one of its options.
+- `options`, for a multi-select or a single-select only: each option, by its name, with an optional
+  `help` that says what picking it does. A name starts with a letter, has only letters, digits, and
+  hyphens, and can't be `none` or `default`.
 - `label`: what a yes turns on, or what the options you pick are for, such as "Include closed
   issues", so it reads as a question.
 - `help`, optional: what it does.
@@ -211,6 +212,30 @@ Numbers such as '2' or '2,3', 'n' for none, or 'd' for the default (none) [D]:
 
 Each PC saves the names you pick, in its `local-settings.json`. A name there that isn't one of the
 options gets a `PROBLEM` line and is ignored, and the others still count.
+
+A single-select lists its options the same way, and takes one number:
+
+```json
+"sortBy": {
+  "type": "single-select",
+  "default": "newest",
+  "options": {
+    "newest": { "help": "the issue opened last comes first" },
+    "oldest": { "help": "the issue opened first comes first" }
+  },
+  "label": "Sort issues by"
+}
+```
+
+```text
+  1  newest   the issue opened last comes first
+  2  oldest   the issue opened first comes first
+
+tracker skill: Sort issues by? A number from 1 to 2, or 'd' for the default (newest) [D]:
+```
+
+It's saved as that option's name. Any other value there gets a `PROBLEM` line, and the default
+counts.
 
 ## The skill's name
 

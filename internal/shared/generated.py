@@ -16,15 +16,16 @@ from .settings import frontmatter_value
 # Files whose placeholders setup fills in. Any other file is copied as it is.
 TEXT_EXTENSIONS = {".md", ".txt", ".json", ".toml", ".yml", ".yaml", ".ps1", ".py", ".sh"}
 
-PLACEHOLDER = re.compile(r"\{\{(?:IF (?:NOT )?\w+|[A-Z_]+)\}\}")
+PLACEHOLDER = re.compile(r"\{\{(?:IF (?:NOT )?[\w:-]+|[A-Z_]+)\}\}")
 # The same, with its name, and the blank line after one that ends a paragraph.
 FILLED_IN = re.compile(r"\{\{([A-Z_]+)\}\}(\n\n)?")
 # Text that depends on this PC's answer to a yes-or-no preference of the skill's, by its name:
 # {{IF offerCandidates}}, the text for a yes, {{ELSE}} and the text for a no, if any, and {{END}}.
-# {{IF NOT offerCandidates}} starts with the text for a no. It can sit inside a line, or with each
+# {{IF NOT offerCandidates}} starts with the text for a no, and {{IF offerUpdates:stopping}} asks
+# whether an option of a single-select is the one picked. It can sit inside a line, or with each
 # of its placeholders on a line of its own, which goes too.
 CHOICE = re.compile(
-    r"\{\{(IF (?:NOT )?\w+)\}\}(\n?)(.*?)(?:\{\{ELSE\}\}\2(.*?))?\{\{END\}\}\2", re.DOTALL
+    r"\{\{(IF (?:NOT )?[\w:-]+)\}\}(\n?)(.*?)(?:\{\{ELSE\}\}\2(.*?))?\{\{END\}\}\2", re.DOTALL
 )
 # A command in a skill's allowed-tools, for either of Claude Code's shell tools, and one that's
 # approved with any arguments: plain words, then the only wildcard.
@@ -70,8 +71,8 @@ def fill(text: str, values: Mapping[str, str]) -> str:
 
 
 def choices(answers: Mapping[str, bool]) -> dict[str, str]:
-    """What fill needs for the choices in a skill's text, from this PC's answer to each of the
-    skill's yes-or-no preferences, by its name."""
+    """What fill needs for the choices in a skill's text, from this PC's answers for the skill, by
+    what each IF names (see text_answers in setup.py)."""
     found: dict[str, str] = {}
     for name, answer in answers.items():
         found[f"IF {name}"] = "yes" if answer else ""

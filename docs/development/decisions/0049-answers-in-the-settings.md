@@ -39,7 +39,7 @@ A form a setting doesn't accept, or a plain value of the wrong type, is a `PROBL
 setting counts as missing.
 
 - A question about a setting with a default takes yes, no, or default, or, for a preference with
-  options, any of them, none, or default
+  options, any of them, none, or default, or exactly one of them or default
   ([0109: Preferences with options](0109-preferences-with-options.md)). Yes, no, and the options
   picked are saved as plain values, and default saves `{"$state": "default"}`.
   `--configure '<name>=default'` does the same.

@@ -66,6 +66,7 @@ def test_each_list_holds_exactly_what_the_code_writes(
         "updates.installAutomatically=default",
         "skills.handoff.preferences.omitFromIssueOffers=security,feature",
         "skills.handoff.preferences.omitFromIssueOffers=default",
+        "skills.handoff.preferences.offerUpdates=stopping",
         "skills.knowledge.addToAgents=true",
         f"claudeCode.folders?={second.as_posix()}@3",
         "claudeCode.recommendedSettings.feedback-survey-off-=~/.claude",

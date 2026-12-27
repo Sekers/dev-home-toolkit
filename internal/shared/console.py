@@ -229,6 +229,32 @@ def choose_options(
         )
 
 
+def choose_option(question: str, options: Sequence[str], default: str, enter: str) -> str | None:
+    """The one option picked, by the number the list above the question gives it, from 1, or
+    DEFAULT to follow the setting's default, which the question names. enter is what Enter gives,
+    as for choose_or_default: the option saved, which the hint shows by its number, or DEFAULT,
+    shown as D. None when input ends without an answer."""
+    numbers = {str(number): option for number, option in enumerate(options, 1)}
+    hint = next((number for number, option in numbers.items() if option == enter), "D")
+    offered = f"A number from 1 to {len(options)}, or {key('d')} for the default ({default})"
+    *above, last = prompt_lines(question, f"{offered} [{hint}]: ")
+    while True:
+        for line in above:
+            print(line, flush=True)
+        try:
+            answer = input(last)
+        except EOFError:
+            return None
+        text = answer.strip().lower()
+        if not text:
+            return enter
+        if text in ("d", "default"):
+            return DEFAULT
+        if text in numbers:
+            return numbers[text]
+        print(f"Type a number from 1 to {len(options)}, or {key('d')}.", flush=True)
+
+
 def choose(question: str, default: bool | None = None) -> bool | None:
     """True for yes and False for no. Enter gives the default, shown as the capital letter; with
     no default, Enter says to type y or n and asks again, as any other answer does. None when

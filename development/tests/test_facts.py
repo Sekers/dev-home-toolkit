@@ -435,7 +435,22 @@ def test_the_preferences_topic_prints_each_preference_or_its_default(
         data["skills"] = {"Handoff": {"preferences": {LEFT_OUT: value}}}
     result = preference_facts(box, json.dumps(data, indent=2) + "\n")
     assert result.code == 0, str(result)
-    assert result.lines == [f"{LEFT_OUT}: {printed}"], str(result)
+    assert result.lines == [f"{LEFT_OUT}: {printed}", "offerUpdates: work-done"], str(result)
+
+
+@pytest.mark.parametrize(
+    ("value", "printed"),
+    [("never", "never"), ({"$state": "default"}, "work-done"), ("Never", "work-done")],
+    ids=["one", "following the default", "a name it doesn't have"],
+)
+def test_the_preferences_topic_prints_the_one_option_picked(
+    box: Sandbox, value: object, printed: str
+) -> None:
+    data = json.loads((box.toolkit / "local-settings.json").read_text(encoding="utf-8"))
+    data["skills"] = {"handoff": {"preferences": {"offerUpdates": value}}}
+    result = preference_facts(box, json.dumps(data, indent=2) + "\n")
+    assert result.code == 0, str(result)
+    assert result.lines == [f"{LEFT_OUT}: none", f"offerUpdates: {printed}"], str(result)
 
 
 def test_the_preferences_topic_with_settings_it_cant_read_prints_the_defaults(
@@ -444,7 +459,7 @@ def test_the_preferences_topic_with_settings_it_cant_read_prints_the_defaults(
     for text in ("{ not json", "[]"):
         result = preference_facts(box, text)
         assert result.code == 0, str(result)
-        assert result.lines == [f"{LEFT_OUT}: none"], str(result)
+        assert result.lines == [f"{LEFT_OUT}: none", "offerUpdates: work-done"], str(result)
 
 
 def test_the_preferences_topic_needs_a_skill(box: Sandbox) -> None:
@@ -461,11 +476,12 @@ def test_the_preferences_topic_reads_saved_values_as_setup_does(box: Sandbox) ->
     settings = shared_module(box, "settings")
     options = (settings.Option("a"), settings.Option("b"))
     entries: dict[str, Any] = {}
-    defaults: tuple[object, ...] = (True, False, [], ["b"])
+    defaults: tuple[object, ...] = (True, False, [], ["b"], "a")
     for default in defaults:
         entry: dict[str, Any] = {"default": default}
-        several = isinstance(default, list)
-        if several:
+        kinds = {bool: "yes-no", list: "multi-select", str: "single-select"}
+        kind = kinds[type(default)]
+        if kind != "yes-no":
             entry["options"] = {"a": {}, "b": {}}
         setting = settings.Preference(
             "handoff",
@@ -473,8 +489,8 @@ def test_the_preferences_topic_reads_saved_values_as_setup_does(box: Sandbox) ->
             default,
             "X",
             "",
-            type="multi-select" if several else "yes-no",
-            options=options if several else (),
+            type=kind,
+            options=options if kind != "yes-no" else (),
         ).setting
         for saved in (
             None,
@@ -483,6 +499,7 @@ def test_the_preferences_topic_reads_saved_values_as_setup_does(box: Sandbox) ->
             {"$state": "default"},
             {"$state": "unanswered"},
             "no",
+            "b",
             1,
             [],
             ["b", "a", "c", 1],
@@ -516,7 +533,18 @@ def test_the_preferences_topic_reads_saved_values_as_setup_does(box: Sandbox) ->
         "badFormer": {**good, "formerNames": "old"},
         "with.dot": good,
         "notAnObject": True,
-        "otherType": {**good, "type": "single-select"},
+        "one": {**several_good, "type": "single-select", "default": "a"},
+        "oneListDefault": {**several_good, "type": "single-select"},
+        "oneOtherDefault": {**several_good, "type": "single-select", "default": "c"},
+        "oneNoOptions": {"type": "single-select", "default": "a", "label": "X"},
+        "oneEmptyOptions": {**several_good, "type": "single-select", "default": "", "options": {}},
+        "oneNamedDefault": {
+            "type": "single-select",
+            "default": "default",
+            "options": {"default": {}},
+            "label": "X",
+        },
+        "otherType": {**good, "type": "color"},
         "listType": {**good, "type": ["yes-no"]},
         "optionsNoType": {"default": [], "options": {"a": {}}, "label": "X"},
         "optionsYesNo": {**good, "type": "yes-no", "options": {"a": {}}},
@@ -532,7 +560,7 @@ def test_the_preferences_topic_reads_saved_values_as_setup_does(box: Sandbox) ->
         "severalTextOption": {**several_good, "options": {"a": "The first."}},
         "severalNumberHelp": {**several_good, "options": {"a": {"help": 1}}},
     }
-    usable = {"good", "withHelp", "renamed", "typed", "several", "severalNone"}
+    usable = {"good", "withHelp", "renamed", "typed", "several", "severalNone", "one"}
     skill = box.content / "skills" / "mine" / "dev-home-skill.json"
     write_text(skill, json.dumps({"preferences": entries}) + "\n")
     try:

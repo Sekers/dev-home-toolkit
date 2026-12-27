@@ -11,7 +11,20 @@
         "all": { "help": "nothing is offered" }
       },
       "label": "Leave out of GitHub issue offers",
-      "help": "Kinds of items the handoff skill doesn't suggest filing as GitHub issues after an update. /handoff issue still lists and files them, and nothing is filed without your yes."
+      "help": "Kinds of items agents don't offer to file as GitHub issues after an update. /handoff issue still lists and files them, and nothing is filed without your yes."
+    },
+    "offerUpdates": {
+      "type": "single-select",
+      "default": "work-done",
+      "options": {
+        "work-done": { "help": "when the work is done, or you're stopping" },
+        "stopping": {
+          "help": "only when you say you're stopping, or moving to another session or PC"
+        },
+        "never": { "help": "not at all; you can still type /handoff update" }
+      },
+      "label": "When to offer a handoff update",
+      "help": "When agents offer to bring the handoff up to date. \"stopping\" needs you to say so: closing the window doesn't count. Nothing is updated without your yes."
     }
   }
 }

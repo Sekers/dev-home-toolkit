@@ -383,19 +383,27 @@ def test_a_skill_that_names_a_skill_command_says_how_each_agent_writes_one(skill
     assert not named or f"/{skill.name} or ${skill.name}" in description
 
 
-CHOICE = re.compile(r"\{\{IF (?:NOT )?(\w+)\}\}|\{\{(ELSE|END)\}\}")
+CHOICE = re.compile(r"\{\{IF (?:NOT )?([\w:-]+)\}\}|\{\{(ELSE|END)\}\}")
 
 
 @pytest.mark.parametrize("skill", skills(), ids=lambda p: p.name)
-def test_each_choice_in_a_skill_is_whole_and_names_a_yes_or_no_preference_of_its_own(
+def test_each_choice_in_a_skill_is_whole_and_names_a_preference_of_its_own(
     skill: Path,
 ) -> None:
-    # Setup reports one it can't fill in only on an end user's PC (decision 0117).
+    # Setup reports one it can't fill in only on an end user's PC (decision 0117). It names a
+    # yes-or-no preference, or one option of a single-select, as offerUpdates:stopping.
     declared = {
         name
         for name, entry in preferences(skill).items()
         if entry.get("type", "yes-no") == "yes-no"
     }
+    one_of = {
+        name: {f"{name}:{option}" for option in entry["options"]}
+        for name, entry in preferences(skill).items()
+        if entry.get("type") == "single-select"
+    }
+    declared = declared.union(*one_of.values())
+    every: set[str] = set()
     for file in sorted(skill.rglob("*.md")):
         parts = [
             "IF" if name else part
@@ -404,6 +412,10 @@ def test_each_choice_in_a_skill_is_whole_and_names_a_yes_or_no_preference_of_its
         assert re.fullmatch(r"(IF (ELSE )?END )*", "".join(f"{part} " for part in parts)), file
         named = {name for name, _ in CHOICE.findall(file.read_text(encoding="utf-8")) if name}
         assert named <= declared, (file, named)
+        every |= named
+    # One whose text depends on an option has text for each, so none leaves a gap.
+    for options in one_of.values():
+        assert not every & options or options <= every, options - every
 
 
 def test_knowledge_says_how_to_stop_its_candidates_by_the_settings_label() -> None:

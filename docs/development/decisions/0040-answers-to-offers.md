@@ -63,8 +63,9 @@ loads in every session, so it never applies without a yes, and a line in every s
 attention for something optional ([0067: Built-in rules](0067-built-in-rules.md)).
 
 **Departure:** an agent's offer to update the handoff, made outside the handoff skill's commands, can
-come more than once in a session, and has no reminders and no lasting no. Each covers the work done by
-then, and one passed over waits for the next point where the agent may offer
+come more than once in a session, and has no reminders. Its lasting no is the preference
+`offerUpdates`. Each covers the work done by then, and one passed over waits for the next point
+where the agent may offer
 ([0116: When agents offer a handoff update](0116-when-agents-offer-a-handoff-update.md)).
 
 **Why:** the offers grew one at a time, with different words for the same idea ("decide later",

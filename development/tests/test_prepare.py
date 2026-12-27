@@ -38,6 +38,7 @@ FACT_KEYS = [
     "newer",
     "behind",
     "omitFromIssueOffers",
+    "offerUpdates",
 ]
 
 

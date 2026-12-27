@@ -263,6 +263,7 @@ from .settings import (
     RULES_WARN_ABOVE,
     SCHEMA_VERSION,
     SETTINGS_PATH,
+    SINGLE_SELECT,
     STATE,
     TOOLKIT_ROOT,
     YES_NO,
@@ -840,6 +841,19 @@ class Setup:
         )
         names = [option.name for option in setting.options]
         answer = console.choose_options(question, names, picked_text(setting.default), enter)
+        return MISSING if answer is None else saved_answer(answer)
+
+    def choose_option(self, question: str, setting: Setting, data: dict[str, Any]) -> object:
+        """Asks about a single-select setting, saved in data: one of its options, by the number
+        the list above the question gives it, or follow the default. Returns the answer as
+        choose_or_default does. Enter keeps the option saved, and otherwise follows the
+        default."""
+        if not self.can_ask:
+            return MISSING
+        saved = get(data, setting.path, MISSING)
+        names = [option.name for option in setting.options]
+        enter = saved if isinstance(saved, str) and saved in names else console.DEFAULT
+        answer = console.choose_option(question, names, setting.default, enter)
         return MISSING if answer is None else saved_answer(answer)
 
     def explain(self, *paragraphs: str) -> None:
@@ -2519,7 +2533,7 @@ class Setup:
         folders = self.skills_folders(agent_folders, declared)
         plans = self.plan_skills(settings.data, declared, folders)
         rendered = generated.render(OPERATING_TEMPLATE, template_values(content_root))
-        answers = yes_no_answers(settings.data, declared)
+        answers = text_answers(settings.data, declared)
         operating = operating_by_agent(
             rendered.data.decode("utf-8"), targets, plans, folders, answers
         )
@@ -3995,7 +4009,7 @@ class Setup:
         skill_sources = skill_templates()
         generated_skills = GENERATED_ROOT / "skills"
         forms = generated.command_forms(each.agent for each in agent_folders if each.set_up)
-        answers = yes_no_answers(settings.data, self.skills_declared(settings))
+        answers = text_answers(settings.data, self.skills_declared(settings))
         commands: set[tuple[str, ...]] = set()
         for skill in skill_sources:
             destination = generated_skills / skill.name
@@ -4885,20 +4899,23 @@ def skills_by_agent(
     return added
 
 
-def yes_no_answers(data: dict[str, Any], declared: SkillDeclarations) -> dict[str, dict[str, bool]]:
-    """This PC's answer to each yes-or-no preference the skills declare, from the settings in data,
-    or its default: by the skill's name in lowercase, then the preference's. Setup writes a skill's
-    always-on lines, and the choices in its text, by these (decision 0117)."""
-    return {
-        name.lower(): {
-            preference.name: read_value(
-                get(data, preference.setting.path, MISSING), preference.setting
-            )[0]
-            for preference in skill.preferences.values()
-            if preference.type == YES_NO
-        }
-        for name, skill in declared.skills.items()
-    }
+def text_answers(data: dict[str, Any], declared: SkillDeclarations) -> dict[str, dict[str, bool]]:
+    """What a skill's always-on lines, and the choices in its text, can depend on (decision 0117),
+    from this PC's settings in data, or the defaults: by the skill's name in lowercase, whether
+    each yes-or-no preference is yes, by its name, and whether each option of a single-select is
+    the one picked, as offerUpdates:stopping."""
+    found: dict[str, dict[str, bool]] = {}
+    for name, skill in declared.skills.items():
+        answers = found.setdefault(name.lower(), {})
+        for preference in skill.preferences.values():
+            setting = preference.setting
+            value = read_value(get(data, setting.path, MISSING), setting)[0]
+            if preference.type == YES_NO:
+                answers[preference.name] = value
+            elif preference.type == SINGLE_SELECT:
+                for option in preference.options:
+                    answers[f"{preference.name}:{option.name}"] = option.name == value
+    return found
 
 
 def operating_by_agent(
@@ -4911,7 +4928,7 @@ def operating_by_agent(
     """The operating rules for each agent with a rules file in targets, by its name in rules/:
     operating, their template with this PC's paths filled in, with the blocks of the skills added
     for that agent whose preference, if they have one, is yes in answers (see skills_by_agent,
-    yes_no_answers, and rules.operating_for)."""
+    text_answers, and rules.operating_for)."""
     added = skills_by_agent(plans, folders)
     return {
         agent: rules.operating_for(operating, added.get(agent, set()), answers)

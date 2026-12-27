@@ -52,10 +52,13 @@ SKILL_FIELDS = (
 )
 PREFERENCE_FIELDS = ("type", "default", "options", "label", "help", "formerNames")
 # The types a preference can have, by what its type field says. One with no type is yes-or-no.
-# A multi-select is saved as a list of the options picked, by name.
+# A multi-select is saved as a list of the options picked, by name, and a single-select as the name
+# of the one picked.
 YES_NO = "yes-no"
 MULTI_SELECT = "multi-select"
-PREFERENCE_TYPES = (YES_NO, MULTI_SELECT)
+SINGLE_SELECT = "single-select"
+PREFERENCE_TYPES = (YES_NO, MULTI_SELECT, SINGLE_SELECT)
+WITH_OPTIONS = (MULTI_SELECT, SINGLE_SELECT)
 OPTION_FIELDS = ("help",)
 # An option's name: a letter first, so it's never taken for the number setup's question gives it,
 # then only what --configure takes in a command. None is called one of the other two answers.
@@ -87,6 +90,7 @@ TYPE_TEXT = {
     "hours": "a whole number of hours, 0 or more",
     "kib": "a whole number of KiB, 0 or more",
     MULTI_SELECT: "a list of its options' names",
+    SINGLE_SELECT: "one of its options' names",
 }
 # The unit of each kind of setting that holds a whole number, 0 or more.
 UNITS = {"hours": "hours", "kib": "KiB"}
@@ -98,8 +102,8 @@ KeyPath = tuple[str, ...]
 
 @dataclass(frozen=True)
 class Option:
-    """One of the options a multi-select setting offers: its name, which is what's saved, and its
-    help, one line saying what picking it does, or "" for none."""
+    """One of the options a multi-select or single-select setting offers: its name, which is what's
+    saved, and its help, one line saying what picking it does, or "" for none."""
 
     name: str
     help: str = ""
@@ -110,9 +114,9 @@ class Setting:
     """A setting with a single value: one of dev-home-toolkit's own, or a skill's preference. type
     is "folder", "yes-no", "hours" (a whole number of hours, 0 or more, where 0 means every time),
     "kib" (a whole number of KiB, 0 or more, whose help says what 0 means), or, for a preference
-    only, "multi-select" (a list naming any of options, or none). has_default says whether default
-    means anything; asked, whether setup asks about it. former_names are the names it was saved
-    under before."""
+    only, "multi-select" (a list naming any of options, or none) or "single-select" (the name of
+    one of options). has_default says whether default means anything; asked, whether setup asks
+    about it. former_names are the names it was saved under before."""
 
     path: str
     type: str
@@ -133,6 +137,9 @@ def is_valid(kind: str, value: object) -> bool:
     if kind == MULTI_SELECT:
         # Whether each name in it is one of the options is checked on its own (see picked).
         return isinstance(value, list)
+    if kind == SINGLE_SELECT:
+        # Whether it's one of the options is checked where they're known (see read_value).
+        return isinstance(value, str)
     # In Python, true and false are numbers too.
     return isinstance(value, int) and not isinstance(value, bool) and value >= 0
 
@@ -268,6 +275,8 @@ def read_value(value: object, setting: Setting) -> tuple[Any, bool, bool]:
         return fallback, False, False
     if setting.type == MULTI_SELECT and isinstance(value, list):
         return picked(value, setting), True, True
+    if setting.type == SINGLE_SELECT and value not in [option.name for option in setting.options]:
+        return fallback, False, False
     if is_valid(setting.type, value):
         return value, True, True
     return fallback, False, False
@@ -280,9 +289,9 @@ def picked(names: Sequence[object], setting: Setting) -> list[str]:
 
 
 def saved_answer(answer: bool | str | list[str]) -> object:
-    """How the answer to a question about a setting with a default is saved: yes, no, or the
-    options picked as the plain value, and "default" as the default state, so it follows the
-    default."""
+    """How the answer to a question about a setting with a default is saved: yes, no, or what was
+    picked of its options as the plain value, and "default" as the default state, so it follows
+    the default. No option is called default."""
     return {STATE: "default"} if answer == "default" else answer
 
 
@@ -327,6 +336,8 @@ def counts_as_text(setting: Setting) -> str:
         return f"{setting.default} KiB, its default"
     if setting.type == MULTI_SELECT:
         return f"{picked_text(setting.default)}, its default"
+    if setting.type == SINGLE_SELECT:
+        return f"{setting.default}, its default"
     return f"{json.dumps(setting.default)}, its default"
 
 
@@ -535,12 +546,12 @@ def remove_folder_entry(data: dict[str, Any], path: str, entry: str) -> None:
 @dataclass(frozen=True)
 class Preference:
     """A preference a skill declares in its dev-home-skill.json, saved at
-    skills.<skill>.preferences.<name>: yes-or-no, or a multi-select, with its options, whose
-    default is a list of their names."""
+    skills.<skill>.preferences.<name>: yes-or-no; a multi-select, with its options, whose default
+    is a list of their names; or a single-select, whose default is the name of one of them."""
 
     skill: str
     name: str
-    default: bool | list[str]
+    default: bool | list[str] | str
     label: str
     help: str
     former_names: tuple[str, ...] = ()
@@ -645,10 +656,13 @@ def preference_mistake(name: str, entry: object) -> str:
         )
         update = "update dev-home-toolkit to a newer version."
         return advice(said, meant, update, f"use {one_of(PREFERENCE_TYPES)}, or {update}")
-    if "options" in fields and kind != MULTI_SELECT:
+    if "options" in fields and kind not in WITH_OPTIONS:
         if "type" in fields:
-            return f"was skipped: only a {MULTI_SELECT} takes options."
-        return f'was skipped: it has options but no type. Add "type": "{MULTI_SELECT}".'
+            return f"was skipped: only a {MULTI_SELECT} or a {SINGLE_SELECT} takes options."
+        return (
+            f'was skipped: it has options but no type. Add "type": "{MULTI_SELECT}", or '
+            f'"{SINGLE_SELECT}" for one that takes exactly one of them.'
+        )
     label, former = fields.get("label"), fields.get("formerNames", [])
     named = (
         bool(name.strip())
@@ -673,12 +687,20 @@ def preference_mistake(name: str, entry: object) -> str:
             "it was skipped."
         )
     options = fields.get("options")
+    single = kind == SINGLE_SELECT
+    listed = [default] if single and isinstance(default, str) else default
     if (
         not isinstance(options, dict)
         or not options
-        or not isinstance(default, list)
-        or any(option not in list(options) for option in default)
+        or not isinstance(listed, list)
+        or (single and listed is default)
+        or any(option not in list(options) for option in listed)
     ):
+        if single:
+            return (
+                f"was skipped: a {SINGLE_SELECT} needs options, and a default that's the name of "
+                "one of them."
+            )
         return (
             f"was skipped: a {MULTI_SELECT} needs options, and a default that's a list of their "
             "names, such as [] for none."
@@ -1098,7 +1120,16 @@ def check_settings(
         )
 
     def check_value(path: str, value: object, setting: Setting) -> None:
-        if not read_value(value, setting)[2]:
+        if setting.type == SINGLE_SELECT and not read_value(value, setting)[2]:
+            names = [option.name for option in setting.options]
+            meant = closest(value, names) if isinstance(value, str) else ""
+            problems.append(
+                f"{path} in {file} is {json.dumps(value)}, which isn't {one_of(names)}, so it "
+                f"counts as {counts_as_text(setting)}. "
+                + (f'Did you mean "{meant}"? ' if meant else "")
+                + "Fix it there."
+            )
+        elif not read_value(value, setting)[2]:
             wrong(path, value, TYPE_TEXT[setting.type], counts_as_text(setting))
         elif isinstance(value, list):
             names = [option.name for option in setting.options]

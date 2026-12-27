@@ -2,23 +2,29 @@
 
 **Built:** yes.
 
-**Decision:** a skill's preference is yes-or-no, or a multi-select, which takes any number of the
-options it lists, or none. Decided by the developer on 2026-12-22.
+**Decision:** a skill's preference is yes-or-no; a multi-select, which takes any number of the
+options it lists, or none; or a single-select, which takes exactly one. Decided by the developer on
+2026-12-22, and changed on 2026-12-26 (single-select).
 
-- `dev-home-skill.json` says which with `type`: `"yes-no"`, which is what leaving it out means, or
-  `"multi-select"`. A multi-select has `options`, an object with each option's name and, in an
-  object of its own, its `help`, if any; and its `default` is a list of their names.
+- `dev-home-skill.json` says which with `type`: `"yes-no"`, which is what leaving it out means,
+  `"multi-select"`, or `"single-select"`. The last two have `options`, an object with each option's
+  name and, in an object of its own, its `help`, if any. A multi-select's `default` is a list of
+  their names, and a single-select's is one name.
+- A multi-select is for kinds of things people may want any mix of, and a single-select for levels,
+  where each takes in the one after it, or for choices that rule each other out.
 - An option's name starts with a letter and has only letters, digits, and hyphens, and can't be
   `none` or `default`, the other two answers.
-- It's saved as a list of names, in the order the skill declares them, `[]` for none. A name in the
-  file that isn't one of the options is a `PROBLEM`, with the option it's closest to, and is
-  ignored alone. Anything but a list counts as the default, as any value of the wrong type does
-  ([0049: Answers in the settings](0049-answers-in-the-settings.md)).
+- A multi-select is saved as a list of names, in the order the skill declares them, `[]` for none.
+  A name in the file that isn't one of the options is a `PROBLEM`, with the option it's closest to,
+  and is ignored alone. Anything but a list counts as the default, as any value of the wrong type
+  does ([0049: Answers in the settings](0049-answers-in-the-settings.md)).
+- A single-select is saved as the option's name. Anything else is a `PROBLEM`, with the option it's
+  closest to, and counts as the default.
 - The settings menu lists the options, each with a number and its help, between the preference's
-  help and its question, which takes numbers, `n` for none, or `d` for the default. Enter keeps
-  what's saved. `--configure` takes names separated by commas, `none`, or `default`, and what it's
-  given replaces what was saved, which the list for an agent says. `facts.py` prints the names, or
-  `none`.
+  help and its question, which takes numbers, `n` for none, or `d` for the default, or for a
+  single-select, one number or `d`. Enter keeps what's saved. `--configure` takes names separated by
+  commas, `none`, or `default`, and what it's given replaces what was saved, which the list for an
+  agent says; for a single-select, one name or `default`. `facts.py` prints the names, or `none`.
 - A declaration setup can't use is a `PROBLEM` that says how to fix it, such as adding the missing
   `type`, and the preference is skipped.
 
@@ -47,9 +53,12 @@ options it lists, or none. Decided by the developer on 2026-12-22.
   have: no help for each option, and their options don't go with `multiple`.
 - Each option's help as plain text beside its name: anything more about an option would need another
   list, as VS Code has for values, descriptions, and labels.
-- A type that takes exactly one option, `"single-select"`: nothing uses it yet. Whether automatic
-  updates should stop before a major version, open in
-  [0051: Automatic updates](0051-automatic-updates.md), may.
+- For levels such as when to offer a handoff update
+  ([0116](0116-when-agents-offer-a-handoff-update.md)), a multi-select of the points: someone who
+  types `1` for the first level would turn off the offer when they're stopping. A yes-or-no
+  preference for each point makes the same mix possible, and is one more setting.
 
-**Look again if:** a setting needs exactly one of several values, an option is renamed, or the Agent
-Skills standard adds a format for a skill's settings.
+**Look again if:** an option is renamed, or the Agent Skills standard adds a format for a skill's
+settings. Whether automatic updates should stop before a major version, open in
+[0051: Automatic updates](0051-automatic-updates.md), may need a single-select among
+dev-home-toolkit's own settings, which can't have options yet.

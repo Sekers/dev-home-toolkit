@@ -103,13 +103,30 @@ For the handoff:
 - When you offer a change yourself that would be its own commit, such as creating or moving the
   handoff, or marking an item, say in the same question that it will be committed and pushed:
   "Create it, commit, and push?".
+{{IF offerUpdates:work-done}}
 - Outside this skill's commands, bring up an update only when the work the user asked for is done
   and nothing related to it is left for this session, or when the user is stopping or moving to
   another session or PC. Until then, suggest the related work instead, and leave out that the
   handoff is behind, even after a commit: the next update covers it. When other work could come
   next, end with `Say "update" and I'll first bring the handoff up to date, commit, and push. Go on
   with <that work>?` When none could, or the user is stopping, ask `Update the handoff, commit, and
-  push?` Once the user passes over it, leave it until the next such point.
+  push?` Once the user passes over it, leave it until the next such point. Just before either
+  question, put this line: `You can stop handoff update offers, or limit them to when you're
+  leaving, with /dev-home configure (the "When to offer a handoff update" setting).`
+{{END}}
+{{IF offerUpdates:stopping}}
+- Outside this skill's commands, bring up an update only when the user is stopping or moving to
+  another session or PC. Until then, suggest the next work instead, and leave out that the handoff
+  is behind, even after a commit: the next update covers it. When they are, ask `Update the
+  handoff, commit, and push?` Once the user passes over it, leave it until the next such point.
+  Just before the question, put this line: `You can stop handoff update offers with /dev-home
+  configure (the "When to offer a handoff update" setting).`
+{{END}}
+{{IF offerUpdates:never}}
+- Outside this skill's commands, never bring up an update yourself, or that the handoff is behind,
+  even after a commit or when the user is stopping: they run `/handoff update` when they want one.
+  Suggest the next work instead.
+{{END}}
 - One command or one yes covers only the change it was given for, never a later one, even in the
   same session or for the same file. An earlier "commit everything" doesn't cover changes made
   after it.
@@ -228,6 +245,7 @@ is. Next up follows its own section's rules instead.
    - `newer-commit`: one line for each newer commit, newest first and at most ten, with its short
      hash and subject.
    - `omitFromIssueOffers`: see "Issue candidates".
+   - `offerUpdates`: see "When to change, commit, and push", which already follows it.
    - `decision`: one line for each decision draft beside the handoff that names its file in the
      project, saying whether that file is on the project's default branch, as this checkout last
      fetched it; no lines when no draft does (see "Decisions not in the project yet").

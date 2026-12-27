@@ -55,6 +55,7 @@ from .settings import (
     RULES_WARN_ABOVE,
     SETTINGS,
     SETTINGS_PATH,
+    SINGLE_SELECT,
     STATE,
     TOOLKIT_ROOT,
     TYPE_TEXT,
@@ -201,6 +202,10 @@ def usage() -> str:
             f"skills.<skill>.preferences.<name>=<names>|{NONE}",
             "The same, for one with options: the names of one or more of them, separated by "
             "commas, or none.",
+        ),
+        (
+            "skills.<skill>.preferences.<name>=<option>",
+            "The same, for one that takes exactly one of its options: that option's name.",
         ),
         (
             "multiMachine=true|false",
@@ -783,6 +788,9 @@ def skills_overview(settings: LocalSettings) -> list[str]:
                     f"<names>|{NONE}|default, where <names> is one or more of {names}, separated "
                     "by commas, which replace any set now"
                 )
+            elif setting.type == SINGLE_SELECT:
+                names = ", ".join(option.name for option in setting.options)
+                takes = f"<option>|default, where <option> is one of {names}"
             preferences.append(
                 f"  {preference.label} ({name} skill): {shown}. To change it: "
                 f"{setting.path}={takes}"
@@ -1047,7 +1055,7 @@ def go_through_skills(
 
 
 def option_lines(options: Sequence[Option]) -> list[str]:
-    """A multi-select's options, each with the number its question takes, and its help in a
+    """A setting's options, each with the number its question takes, and its help in a
     column of its own, wrapped under it."""
     numbers = len(str(len(options)))
     names = max(len(option.name) for option in options) + 3
@@ -1063,9 +1071,10 @@ def option_lines(options: Sequence[Option]) -> list[str]:
 
 def change_skills_row(run: "Setup", settings: LocalSettings, row: SkillsRow) -> bool | None:
     """Asks about one row of the Skills section: its help, if any, after a blank line, then its
-    question, which takes yes, no, or default, or for a multi-select, whose options are listed
-    first, their numbers, none, or default. Returns whether the answer changed, or None for a row
-    with nothing to ask, such as dev-home's, after a line saying so (see browse_skills)."""
+    question, which takes yes, no, or default. For a setting with options, it lists them first,
+    and takes their numbers, none, or default for a multi-select, and one number or default for a
+    single-select. Returns whether the answer changed, or None for a row with nothing to ask, such
+    as dev-home's, after a line saying so (see browse_skills)."""
     if row.setting is None:
         run.line(f"{row.name} is always added to your agents, so there's nothing to change.")
         return None
@@ -1074,11 +1083,13 @@ def change_skills_row(run: "Setup", settings: LocalSettings, row: SkillsRow) -> 
         for text in console.wrap(row.help):
             run.line(text)
     run.line()
-    if row.setting.type == MULTI_SELECT:
+    if row.setting.options:
         for text in option_lines(row.setting.options):
             run.line(text)
         run.line()
-        answer = run.choose_options(row.question, row.setting, settings.data)
+        several = row.setting.type == MULTI_SELECT
+        choose = run.choose_options if several else run.choose_option
+        answer = choose(row.question, row.setting, settings.data)
     else:
         answer = run.choose_or_default(row.question, row.setting, settings.data)
     saved = get(settings.data, row.setting.path, MISSING)
@@ -1561,6 +1572,8 @@ def assign(run: "Setup", settings: LocalSettings, text: str) -> None:
         and (chosen := declared_setting(settings, name)).type == MULTI_SELECT
     ):
         put(settings.data, chosen.path, named_options(name, chosen, value))
+    elif name.startswith("skills.") and chosen.type == SINGLE_SELECT:
+        put(settings.data, chosen.path, named_option(name, chosen, value))
     elif name in (AUTO_UPDATE, "multiMachine") or name.startswith("skills."):
         if value.lower() not in ("true", "false"):
             raise SettingError(f"{name} is true or false, not {value}.")
@@ -1715,6 +1728,20 @@ def named_options(name: str, setting: Setting, value: str) -> list[str]:
     meant = closest(wrong, names)
     guess = f" Did you mean {meant}?" if meant else ""
     raise SettingError(f"{takes}, not {wrong or 'a blank'}.{guess}")
+
+
+def named_option(name: str, setting: Setting, value: str) -> str:
+    """The option a value for a single-select names, in any case. Raises SettingError for a name
+    that isn't one of them."""
+    names = [option.name for option in setting.options]
+    for option in names:
+        if option.lower() == value.lower():
+            return option
+    meant = closest(value, names)
+    guess = f" Did you mean {meant}?" if meant else ""
+    raise SettingError(
+        f"{name} takes {one_of([*names, 'default'])}, not {value or 'a blank'}.{guess}"
+    )
 
 
 def declared_setting(settings: LocalSettings, name: str) -> Setting:

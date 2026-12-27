@@ -41,11 +41,14 @@ AGENTS.md points here; its rules apply too.
   - `{{COMMAND_FORMS}}`: how to write a skill command in each agent set up on that PC that doesn't
     take `/` (skills only). See "Skills" below.
   - `{{IF <preference>}}`, `{{ELSE}}`, and `{{END}}`: text that depends on that PC's answer to one
-    of the skill's own yes-or-no preferences, such as `{{IF offerCandidates}}` (skills only). The
-    text before `{{ELSE}}` is for a yes and the text after it for a no, and `{{ELSE}}` can be left
-    out. `{{IF NOT <preference>}}` swaps the two. They go inside a line, or each on a line of its own, and never one inside another. Use them
-    only where the skill's text would go against the answer. A test checks that each is whole and
-    names a preference of that skill's.
+    of the skill's own preferences (skills only). They go inside a line, or each on a line of its
+    own, and never one inside another. Use them only where the skill's text would go against the
+    answer. A test checks that each is whole and names a preference of that skill's.
+    - For a yes-or-no one, such as `{{IF offerCandidates}}`, the text before `{{ELSE}}` is for a yes
+      and the text after it for a no, and `{{ELSE}}` can be left out. `{{IF NOT <preference>}}`
+      swaps the two.
+    - For a single-select, `{{IF <preference>:<option>}}`, such as `{{IF offerUpdates:stopping}}`,
+      asks whether that option is the one picked. A skill that uses it has text for every option.
 - The skills in `templates/skills/`, and the scripts they share in its `_shared/scripts/`, are
   filled in on every setup run and written to `internal/.generated/`, at the same paths. The skills
   there are what gets linked into the agents, and the skills run the shared scripts from there.

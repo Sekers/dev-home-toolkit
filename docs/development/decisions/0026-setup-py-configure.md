@@ -15,8 +15,8 @@ settings), 2026-11-09 (the Skills section, skills' summaries, and the state of o
 operating system can't run, in the list for agents), 2026-11-10 (that skill's preferences,
 and the Skills section's questions, row, and words for an answer), 2026-11-11 (a pick that asks
 nothing, and yellow for each value that differs from its answer), and by the developer on
-2026-11-18 (`setup.py` pre-approved by name), 2026-12-22 (a preference with options), and
-2026-12-24 (what a skill's state shows after a yes).
+2026-11-18 (`setup.py` pre-approved by name), 2026-12-22 (a preference with options), 2026-12-24
+(what a skill's state shows after a yes), and 2026-12-26 (a single-select).
 
 - At a console, it shows a menu: every setting with its current value, under "This PC" and
   "Shared by every copy of dev-home", in aligned columns, with headings and setup's colors, in
@@ -68,7 +68,7 @@ nothing, and yellow for each value that differs from its answer), and by the dev
     line, then its label: "Add the handoff skill to your agents?". A preference's is its help, if
     it has one, then the skill's name and its label, such as "tracker skill: Include closed
     issues?". Both take yes, no, or default, but a preference with options lists them first, and
-    takes their numbers, none, or default
+    takes their numbers, none, or default, or for a single-select, one number or default
     ([0109: Preferences with options](0109-preferences-with-options.md)). A prompt wider than the
     console breaks at a space, with the answers kept whole, on its last line or a line of their
     own.

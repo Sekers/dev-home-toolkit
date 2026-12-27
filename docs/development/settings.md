@@ -25,7 +25,9 @@ AGENTS.md's rules apply too.
   ([0055: Keys and answers in prompts](decisions/0055-keys-and-answers-in-prompts.md)).
 - When people may want any mix of several things, give a skill's preference options, as a
   `multi-select`, rather than a yes-or-no preference for each. Setup's `choose_options` asks about
-  it ([0109: Preferences with options](decisions/0109-preferences-with-options.md)).
+  it ([0109: Preferences with options](decisions/0109-preferences-with-options.md)). For levels, or
+  choices that rule each other out, use a `single-select`, which takes exactly one, asked about by
+  `choose_option`.
 - Decide what Enter does at its question when nothing is answered yet, apart from its default:
   for a setting with a default, Enter means default; a folder's question, and Codex's, takes
   Enter as yes, though a folder nobody has answered for isn't set up; and `multiMachine`'s
