@@ -483,10 +483,15 @@ def test_the_pre_commit_change_check_runs_when_asked_or_set_to_and_reports_in_fi
     # "full" can't mean the code was only reread.
     assert "- The change: compared each statement with <what>" in text
     assert "- Code run: <" in text and '"only read, because <why>"' in text
+    # The second look at the wording comes after the code's fixes, and covers more than them, so
+    # the line that limits what's checked after a fix leaves it out.
+    assert "4. **The wording again, last.** When the change includes code, first fix" in text
+    assert "apart from step 4, check only the fixes" in " ".join(text.split())
+    assert "- Wording again, after any code fixes: every statement in <which files" in text
     page = (REPO_ROOT / "docs" / "skills" / f"{name}.md").read_text(encoding="utf-8")
     for word in ("full", "fixes only", "skipped"):
         assert f"**{report}: {word}**" in page, word
-    assert '"Code run" line' in page
+    assert '"Code run" line' in page and '"Wording again" line' in page
 
 
 @pytest.mark.parametrize("skill", skills_that_sync(), ids=lambda p: p.name)

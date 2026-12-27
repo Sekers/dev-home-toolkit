@@ -19,7 +19,9 @@ your own words, such as "check these files for bugs, and for issues these change
   It also runs changed code on a few cases its tests leave out, such as empty or malformed input,
   unless the code can't run there or could touch something real, such as a live system. Then the
   rest of the project, for what the change breaks there, leaves wrong, or leaves out, such as help
-  text and docs. The agent fixes what it can confirm and reports the rest.
+  text and docs. The agent fixes what it can confirm and reports the rest. When the change includes
+  code, it goes over the wording once more at the end, since a fix can make a comment or a docs page
+  wrong.
 - **The report tells you whether it ran.** It comes right before the question about the commit, and
   starts with one of these:
 
@@ -31,9 +33,10 @@ your own words, such as "check these files for bugs, and for issues these change
 
   Below that, it says what it compared the statements with, what it fixed, what it left and why,
   what it searched for, and what it didn't check. Its "Code run" line says which cases it ran the
-  changed code on, or that it only read the code, and why. With no line from the table, take it that
-  no check was done. The report is the agent's own word, so when it matters, repeat a search it
-  names.
+  changed code on, or that it only read the code, and why. For a change with code, its
+  "Wording again" line names the files whose wording it went over a second time, and what it found
+  there. With no line from the table, take it that no check was done. The report is the agent's own
+  word, so when it matters, repeat a search it names.
 - **It doesn't find everything.** A second check often finds something the first one missed. For a
   big or risky change, ask for a second agent too, or for Claude Code's `/code-review` or Codex's
   `/review`, which look for bugs in code. The skill starts none of those unless you ask, since they

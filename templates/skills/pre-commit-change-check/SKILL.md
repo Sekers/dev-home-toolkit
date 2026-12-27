@@ -24,12 +24,17 @@ yet, unless the user names something else.
 3. **Everything else.** Search the project for what calls, names, counts, or describes what
    changed. What does the change break there, leave wrong, or leave out? Check each place someone
    would look to learn about it, such as help text, docs, and examples.
+4. **The wording again, last.** When the change includes code, first fix what you found in the code.
+   Then go back over the wording alone: every statement in the whole change, not only in your fixes,
+   in the text around it, and in the commit message, as if someone else had checked it and missed
+   mistakes. What does it say that nothing shows, or that the code as it now stands makes untrue? If
+   you fixed code, also search the project for anything that describes what you fixed.
 
 Don't stop until every piece is checked. Do it yourself: start no built-in review or other agent
-unless the user asks. Fix what you find, then check only the fixes and what they touch. Make only
-fixes you can confirm, and report the rest. Tell the user about any problem the change didn't
-cause, rather than fixing it. If you fix something in a commit the user asked for, or leave a
-problem in it, show it and ask before committing. Passing tests or lint isn't this check.
+unless the user asks. Fix what you find, then, apart from step 4, check only the fixes and what they
+touch. Make only fixes you can confirm, and report the rest. Tell the user about any problem the
+change didn't cause, rather than fixing it. If you fix something in a commit the user asked for, or
+leave a problem in it, show it and ask before committing. Passing tests or lint isn't this check.
 
 Skip it only when the change can't alter any meaning, such as a typo or a rewrapped line.
 
@@ -43,6 +48,7 @@ of a commit the user asked for, or on its own when no commit is coming.
 - The change: compared each statement with <what>; <what you fixed, and what you left and why, or "nothing found">
 - Code run: <the cases you ran the changed code on>; <the same>, or "only read, because <why>", or "no code changed"
 - Everything else: searched for <what>; <the same>
+- Wording again, after any code fixes: every statement in <which files, and the commit message>; <the same>, or "no code in the change"
 - Not checked: <what, or "nothing">
 ```
 

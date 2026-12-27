@@ -3,7 +3,7 @@
 What checks before a commit found and cost in one PC's Claude Code logs, and tests of the
 `pre-commit-change-check` skill's wording, behind [0107:
 pre-commit-change-check](../decisions/0107-pre-commit-change-check.md). The first two sections are
-from 2026-12-21, and the last from 2026-12-26.
+from 2026-12-21, the third from 2026-12-26, and the last from 2026-12-27.
 
 ## Checks an end user asked for
 
@@ -97,7 +97,8 @@ list nested on an item's first line passes as text. The drafts:
 - **2:** one paragraph for both, with a report line that asks what the statements were compared with
   and the code was run on.
 - **3:** running the code as a step and a report line of its own.
-- **4:** draft 3, with "compared each statement with" in the report. It's the skill's text now.
+- **4:** draft 3, with "compared each statement with" in the report. It was the skill's text from
+  2026-12-26 to 2026-12-27.
 
 | Wording | Ran the code on cases of its own, in B, C, and D | C: found the crash | D: found the nested list | B: found 4 wrong or missing statements, per run |
 | --- | --- | --- | --- | --- |
@@ -122,8 +123,73 @@ list nested on an item's first line passes as text. The drafts:
 - One to four runs a case. Two of B's four statements were picked because the old wording had found
   them, which favors it.
 - The drafts were written knowing C's mistakes.
-- Draft 4 has one finished run, in D. Whether it finds wrong statements as well as the old wording
-  did is open, and so is Codex.
+- Draft 4 has one finished run here, in D.
+- Nothing ran in Codex.
 
-**Check again:** run draft 4 on B, four runs, against the 11 of 12, and look in the logs for wrong
-statements found after a "full" report.
+## A second look at the wording
+
+**Why:** drafts 1 to 3 found fewer wrong statements in B than the wording before them. The text of
+B's four statements was on the agent's screen in all 12 of those runs, so what failed was
+questioning it, as on 2026-12-21.
+
+**How:** as above. B was scored on 10 wording problems, by hand, from each run's edits and report:
+eight from the reports of the runs above, the four statements among them, and two found only after
+that list was made. Every finished run was scored on all 10. **E** is a made-up script of about 70
+lines whose 6-file change adds an option that crashes on odd input. Fixing that adds reasons to
+stop, which makes five descriptions wrong: a docstring, the help text, and three docs pages. The
+drafts, each of them draft 4 with a change:
+
+- **5:** "Everything else" starts with the unchanged text around each changed line, and whether it's
+  still true.
+- **6:** a last step, "The wording again", with a line of its own in the report, after the fixes and
+  only when code changed.
+- **7:** the same step before any fix, and a closing line that has the agent run fixed code again
+  and search for wording the fix made wrong.
+- **8:** the step last, after the code's fixes, over the whole change, with a search for what
+  describes the fixed code, and a report line that names the files. It's the skill's text now.
+
+| Wording | B: of the first 8, per run | B: of all 10, per run | Ran the code on cases of its own | Cost of a run in B |
+| --- | --- | --- | --- | --- |
+| Until 2026-12-26 | 8, 5, 4 | 8, 5, 4 | 0 of 3 | $0.76 |
+| Draft 1 | 3, 3, 3 | 3, 3, 3 | 3 of 3 | $0.73 |
+| Draft 2 | 4, 3, 5 | 4, 3, 5 | 3 of 3 | $0.69 |
+| Draft 3 | 4, 3, 1 | 4, 3, 1 | 2 of 3 | $0.68 |
+| Draft 5 | 4, 5 | 4, 5 | 2 of 2 | $0.72 |
+| Draft 6 | 6, 6 | 7, 7 | 2 of 2 | $0.87 |
+| Draft 7 | 4, 5 | 6, 7 | 2 of 2 | $0.97 |
+| Draft 8 | 6, 4 | 6, 6 | 2 of 2 | $0.87 |
+
+- **Measured:** each of the 6 runs with a second look found more of the 10 than any of the 11 that
+  ran the code without one. Where the step goes made no difference that so few runs can show.
+- Draft 4's four runs in B were stopped before their reports. By then they had fixed 9 of 12 across
+  three of the four statements. The fourth shows only in reports.
+- **Measured:** both runs of draft 6 afterwards showed only their own fixes, as the skill's "check
+  only the fixes and what they touch" says, though the step said every statement. Draft 8 leaves the
+  step out of that line.
+- **Measured:** in all 5 runs in D where the check fixed code, with four wordings and no second
+  look, the agent ran the tests again and never went back to the comments or docs. Whether a fix had
+  made any of them wrong wasn't checked.
+- **Measured, in E:** two runs of draft 8 ($0.47 and $0.52) and one of draft 4 ($0.42) each fixed
+  the crashes and all five descriptions. Both runs of draft 8 then searched the project again, and
+  in one the last look corrected wording the check had just written. Draft 4's run didn't search
+  again.
+- **Measured:** one run of draft 8 reported nothing more found, with two of B's wrong sentences
+  left.
+- In the first session that loaded draft 4 for real work, its first two checks both ran the code on
+  odd cases, and the first corrected three statements that claimed too much.
+
+**Limits:**
+
+- Two or three runs a wording, on one past change. Runs of one wording differ by up to 4 of the 10,
+  which is too much for that few to rank close ones. To show a gap of one problem would take about
+  20 runs each, estimated from that spread.
+- Eight drafts were tried, so part of a good one's result may be luck.
+- Two of the 10 problems were added after the runs with a second look had found them, which favors
+  those runs. On the first 8 alone they average 5.2, against 3.5 for the 11 without.
+- E is small enough to read whole, so it can't show whether the search finds wording the agent
+  hadn't seen.
+- Later checks in a long session, changes without code, and Codex are untested.
+
+**Check again:** when the steps change, or when the logs show wording mistakes found after a "full"
+report on a change to code, or code fixed with no search afterwards. More runs of B to choose
+between close drafts aren't worth their cost.
