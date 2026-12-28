@@ -1,6 +1,6 @@
 ---
 name: pre-commit-change-check
-description: Check a project change for problems in the change itself and for anything elsewhere in the project that it breaks or leaves wrong. Use when the user, or a rule of theirs, asks for this check before a commit, or when the user asks to check a change for bugs or for issues it causes elsewhere.
+description: Check a project change for bugs, for untrue comments, docs, or help text, and for anything it breaks elsewhere in the project, and fix what can be confirmed. Use when the user, or a rule of theirs, asks for this check before a commit, or when the user asks to check a change for bugs or for issues it causes elsewhere.
 ---
 
 # Pre-commit change check

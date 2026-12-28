@@ -1,5 +1,5 @@
 {
-  "summary": "Check a change, and what it affects elsewhere, before asking you to commit",
+  "summary": "Check a change for bugs and text it makes wrong before asking you to commit",
   "preferences": {
     "runBeforeCommit": {
       "default": false,

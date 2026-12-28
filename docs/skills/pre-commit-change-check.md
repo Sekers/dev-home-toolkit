@@ -1,8 +1,17 @@
 # Pre-commit change check
 
-This makes your agent check a change before it's committed: the change itself, and everything else
-in the project that it breaks or leaves wrong. The exact steps agents follow are in the skill
-itself: [`SKILL.md`](../../templates/skills/pre-commit-change-check/SKILL.md).
+This skill starts a quick and cost-effective review of a change before you commit it. It reviews the
+code, the comments and the docs.
+
+The code review looks for bugs in the changed code and for other code that the change breaks. It
+isn't meant to be as comprehensive as Claude Code's `/code-review` or Codex's `/review`.
+
+The review of comments and docs looks for anything that is wrong or out of date. It covers the text
+in the change and any text elsewhere in the project that describes what changed.
+
+Your agent fixes the problems it can confirm. Then it reports what it fixed, what it left and what
+it checked. The exact steps agents follow are in the skill itself:
+[`SKILL.md`](../../templates/skills/pre-commit-change-check/SKILL.md).
 
 Type `/pre-commit-change-check` in Claude Code, or `$pre-commit-change-check` in Codex, or ask in
 your own words, such as "check these files for bugs, and for issues these changes cause elsewhere".

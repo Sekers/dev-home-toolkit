@@ -38,8 +38,8 @@ code).
   commit, so having the skill doesn't decide it.
 - The built-in reviews look for bugs in code. Neither Claude Code's `/code-review` nor Codex's
   `/review` is documented to check what docs and commit messages claim, or docs elsewhere that a
-  change made wrong (read 2026-12-21). In the same sessions they, and second agents, cost four to
-  six times what a check by the same agent did.
+  change made wrong (read 2026-12-21, and again 2026-12-27). In the same sessions they, and second
+  agents, cost four to six times what a check by the same agent did.
 - Its wording starts from the sentence that end user typed. A first wording asked for "as few turns
   as you can", to save the conversation being read again, and what breaks. It found none of the
   known mistakes in its tests, with the lines on screen, so the steps now go piece by piece and ask
@@ -75,7 +75,7 @@ code).
 
 **Costs:**
 
-- The description's 56 words, in every session where the skill is added; the skill's 707 words, each
+- The description's 61 words, in every session where the skill is added; the skill's 707 words, each
   time it loads; the check itself; and, with the preference on, about 28 words in every session.
 - The second look added about $0.16 to a test run's $0.70. In a long session it costs more, since
   each extra turn reads the conversation again: about $0.25 a check with code, estimated for one
