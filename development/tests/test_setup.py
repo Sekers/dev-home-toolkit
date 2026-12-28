@@ -1034,6 +1034,98 @@ def test_a_skills_stamp_follows_its_markdown_files_only(box: Sandbox) -> None:
     )
 
 
+def test_a_template_saved_while_setup_runs_never_gets_the_older_texts_stamp(
+    box: Sandbox, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    # The stamp and the generated copy come from one read of each template. With a read for each,
+    # a save in between puts the new text on disk with the old text's stamp, so a session that
+    # loads it is later told to load the same text again (decision 0013).
+    code = shared_module(box, "generated")
+    template = box.toolkit / "templates" / "skills" / "handoff" / "SKILL.md"
+    copy = box.generated / "skills" / "handoff" / "SKILL.md"
+    original, stamp = template.read_bytes(), stamps(box, "handoff")
+    real_read = code.read_text
+
+    def read_then_save(path: Path) -> str:
+        found: str = real_read(path)
+        if path == template and template.read_bytes() == original:
+            append(template, "A line saved while setup runs.")
+        return found
+
+    monkeypatch.setattr(code, "read_text", read_then_save)
+    try:
+        with layouts_checked(box):
+            returned = shared_module(box, "setup").main(["--quiet"])
+        out = capsys.readouterr().out
+        saved_meanwhile = template.read_bytes() != original
+        during, stamp_during = read(copy), stamps(box, "handoff")
+        result = setup(box)
+        after, stamp_after = read(copy), stamps(box, "handoff")
+    finally:
+        template.write_bytes(original)
+        setup(box)
+    assert returned == 0 and saved_meanwhile, out
+    assert "saved while setup runs" not in during and stamp_during == stamp
+    assert result.code == 0 and "saved while setup runs" in after, str(result)
+    assert len(stamp_after) == 1 and stamp_after != stamp
+
+
+def test_a_text_setup_cant_read_leaves_the_whole_generated_copy_as_it_was(
+    box: Sandbox, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    # As when another program holds one of a skill's templates for a moment. Setup reads all of
+    # a skill's text before it writes any file, so it doesn't stop with only some of them new.
+    code = shared_module(box, "generated")
+    folder = box.toolkit / "templates" / "skills" / "handoff"
+    skill, held = folder / "SKILL.md", folder / "issue_status.py"
+    copy = box.generated / "skills" / "handoff"
+    original = skill.read_bytes()
+    real_read = code.read_text
+
+    def refuse(path: Path) -> str:
+        if path == held:
+            raise PermissionError(13, "The process cannot access the file", str(path))
+        found: str = real_read(path)
+        return found
+
+    def files() -> dict[str, bytes]:
+        return {path.name: path.read_bytes() for path in copy.iterdir() if path.is_file()}
+
+    before = files()
+    monkeypatch.setattr(code, "read_text", refuse)
+    try:
+        append(skill, "A line added to the skill.")
+        with layouts_checked(box):
+            returned = shared_module(box, "setup").main(["--quiet"])
+        out = capsys.readouterr().out
+        after = files()
+    finally:
+        skill.write_bytes(original)
+        setup(box)
+    assert returned == 1 and held.name in out, out
+    assert after == before
+
+
+def test_copies_a_file_that_isnt_text_byte_for_byte(box: Sandbox) -> None:
+    # Only text has placeholders to fill in, or line breaks to change, and only Markdown counts
+    # toward the stamp.
+    image = box.toolkit / "templates" / "skills" / "handoff" / "images" / "logo.png"
+    copy = box.generated / "skills" / "handoff" / "images" / "logo.png"
+    data = b"\x89PNG\r\n\x1a\n{{PYTHON}}\r\n\xff"
+    stamp = stamps(box, "handoff")
+    try:
+        image.parent.mkdir()
+        image.write_bytes(data)
+        result = setup(box)
+        copied, stamp_with_it = copy.read_bytes(), stamps(box, "handoff")
+    finally:
+        shutil.rmtree(image.parent, ignore_errors=True)
+        setup(box)
+    assert result.code == 0 and copied == data, str(result)
+    assert stamp_with_it == stamp
+    assert not copy.parent.exists()
+
+
 def test_the_python_link(box: Sandbox) -> None:
     link = box.toolkit / "internal" / ".python"
     # Re-pointed once its python.exe is gone.

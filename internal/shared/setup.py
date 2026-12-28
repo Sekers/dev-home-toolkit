@@ -1624,10 +1624,10 @@ class Setup:
     # Generated files
 
     def sync_generated_folder(
-        self, destination: Path, values: dict[str, str], source: Path | None = None
+        self, destination: Path, files: generated.FolderFiles | None = None
     ) -> None:
-        """Makes destination hold exactly the files in source, with the placeholders filled in.
-        With no source, empties destination and removes it."""
+        """Makes destination hold exactly these files, from a template folder, already filled in.
+        With none, empties destination and removes it."""
         # Something else made a link here, or in a folder above here, and it may point anywhere,
         # so setup neither writes through it nor empties it.
         linked = linked_folder(destination)
@@ -1639,14 +1639,15 @@ class Setup:
             )
             return
 
-        source_files = list(generated.generated_items(source)) if source else []
-        wanted = {os.path.normcase(os.path.relpath(f, source)) for f in source_files if source}
+        names = [*files.texts, *files.others] if files else []
+        wanted = {os.path.normcase(name) for name in names}
 
         # Old files and empty folders go first, so that a path that was a folder can become a
         # file, and the other way around. Python's bytecode cache stays while the folder has
         # templates.
         if destination.exists():
-            for file in list(generated.generated_items(destination, with_cache=source is None)):
+            old_files, folders = generated.generated_items(destination, with_cache=files is None)
+            for file in old_files:
                 if os.path.normcase(os.path.relpath(file, destination)) in wanted:
                     continue
                 if not self.should(file, "Remove a generated file whose template is gone"):
@@ -1658,12 +1659,8 @@ class Setup:
                     continue
                 self.generated_changes += 1
             # Empty folders, deepest first.
-            folders = sorted(
-                generated.generated_items(destination, directories=True, with_cache=source is None),
-                key=lambda folder: len(str(folder)),
-                reverse=True,
-            )
-            if source is None:
+            folders.sort(key=lambda folder: len(str(folder)), reverse=True)
+            if files is None:
                 folders.append(destination)
             for folder in folders:
                 if any(folder.iterdir()):
@@ -1677,11 +1674,18 @@ class Setup:
                             f"Could not remove the empty generated folder {folder}. {error}",
                         )
 
-        for file in source_files:
-            assert source is not None
-            target = destination / os.path.relpath(file, source)
-            rendered = generated.render(file, values)
-            self.unknown_placeholders.extend(rendered.unknown)
+        if files is None:
+            return
+        for name in names:
+            target = destination / name
+            text = files.texts.get(name)
+            if text is None:
+                data = files.others[name].read_bytes()
+            else:
+                data = text.encode("utf-8")
+                self.unknown_placeholders.extend(
+                    generated.unknown_placeholders(files.folder / name, text)
+                )
             # A link to a file may point anywhere, so setup doesn't write through it.
             if is_link(target):
                 self.status(
@@ -1690,7 +1694,7 @@ class Setup:
                     "remove the link, then run setup.py again.",
                 )
                 continue
-            if target.is_file() and target.read_bytes() == rendered.data:
+            if target.is_file() and target.read_bytes() == data:
                 continue
             if not self.should(target, "Write a generated file"):
                 continue
@@ -1698,7 +1702,7 @@ class Setup:
                 target.parent.mkdir(parents=True, exist_ok=True)
                 if target.is_file():
                     make_writable(target)
-                target.write_bytes(rendered.data)
+                target.write_bytes(data)
             except OSError as error:
                 self.status("PROBLEM", f"Could not write the generated file {target}. {error}")
                 continue
@@ -4016,25 +4020,21 @@ class Setup:
             skill_values = {**values, "COMMAND_FORMS": forms}
             skill_values |= generated.choices(answers.get(skill.name.lower(), {}))
             skill_values["SKILL_DIR"] = forward(destination)
-            skill_file = skill / "SKILL.md"
-            skill_text = generated.read_text(skill_file)
-            stamp = generated.skill_stamp(skill_file, skill_text, skill_values)
-            skill_values["SKILL_STAMP"] = stamp
-            commands |= generated.approved_commands(skill_text, skill_values)
-            self.sync_generated_folder(destination, skill_values, skill)
+            files = generated.read_folder(skill)
+            commands |= generated.approved_commands(files.texts["SKILL.md"], skill_values)
+            self.sync_generated_folder(destination, generated.fill_skill(files, skill_values))
         expected = {os.path.normcase(skill.name) for skill in skill_sources}
         expected.add(SHARED_WITH_SKILLS)
         if generated_skills.exists():
             for folder in sorted(generated_skills.iterdir()):
                 stale = os.path.normcase(folder.name) not in expected
                 if folder.is_dir() and not is_link(folder) and stale:
-                    self.sync_generated_folder(folder, values)
+                    self.sync_generated_folder(folder)
         # The scripts the skills share. The skills run them from here, at the path
         # SHARED_SKILL_SCRIPTS_DIR gives.
+        scripts = generated.read_folder(TOOLKIT_ROOT / "templates" / SHARED_SKILL_SCRIPTS)
         self.sync_generated_folder(
-            GENERATED_ROOT / SHARED_SKILL_SCRIPTS,
-            values,
-            TOOLKIT_ROOT / "templates" / SHARED_SKILL_SCRIPTS,
+            GENERATED_ROOT / SHARED_SKILL_SCRIPTS, generated.fill_folder(scripts, values)
         )
         # The operating rules, filled in here so a placeholder they don't know is reported with
         # the others, below; step 5 writes them into each agent's rules file.
@@ -4052,7 +4052,7 @@ class Setup:
             for folder in sorted(GENERATED_ROOT.iterdir()):
                 stale = folder.name.lower() not in GENERATED_FOLDERS
                 if folder.is_dir() and not is_link(folder) and stale:
-                    self.sync_generated_folder(folder, values)
+                    self.sync_generated_folder(folder)
         note_path = GENERATED_ROOT / "README.txt"
         note_differs = not note_path.exists() or note_path.read_bytes() != FOLDER_NOTE.encode(
             "utf-8"

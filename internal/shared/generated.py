@@ -5,8 +5,8 @@ edit it (decision 0064, "Each agent's rules file")."""
 import hashlib
 import os
 import re
-from collections.abc import Iterable, Iterator, Mapping
-from dataclasses import dataclass
+from collections.abc import Iterable, Mapping
+from dataclasses import dataclass, replace
 from pathlib import Path
 
 from .agents import Agent
@@ -39,6 +39,18 @@ class Rendered:
 
     data: bytes
     unknown: list[str]
+
+
+@dataclass(frozen=True)
+class FolderFiles:
+    """The files in a template folder, each by its path from there, with forward slashes: the text
+    of each file whose type is in TEXT_EXTENSIONS, and where every other file is. Setup reads
+    those one at a time, as it comes to each one's copy, since one can be large, such as an
+    image."""
+
+    folder: Path
+    texts: dict[str, str]
+    others: dict[str, Path]
 
 
 def read_text(path: Path) -> str:
@@ -104,30 +116,56 @@ def render(path: Path, values: Mapping[str, str]) -> Rendered:
     if path.suffix.lower() not in TEXT_EXTENSIONS:
         return Rendered(path.read_bytes(), [])
     text = fill(read_text(path), values)
-    unknown = [f"{path} ({match.group(0)})" for match in PLACEHOLDER.finditer(text)]
-    return Rendered(text.encode("utf-8"), unknown)
+    return Rendered(text.encode("utf-8"), unknown_placeholders(path, text))
 
 
-def skill_stamp(path: Path, text: str, values: Mapping[str, str]) -> str:
+def unknown_placeholders(path: Path, text: str) -> list[str]:
+    """Each placeholder left in the text of the template at path once it's filled in, as setup
+    reports it."""
+    return [f"{path} ({match.group(0)})" for match in PLACEHOLDER.finditer(text)]
+
+
+def read_folder(folder: Path) -> FolderFiles:
+    """The files in a template folder, listed once, with each text read once. Setup reads all
+    of a folder's text before it writes any of its generated copy: a skill's stamp is then always
+    that of the text it writes, even when a template is saved meanwhile, and a text that can't be
+    read leaves the whole copy as it was (decision 0013)."""
+    files = FolderFiles(folder, {}, {})
+    for path in generated_items(folder)[0]:
+        name = path.relative_to(folder).as_posix()
+        if path.suffix.lower() in TEXT_EXTENSIONS:
+            files.texts[name] = read_text(path)
+        else:
+            files.others[name] = path
+    return files
+
+
+def fill_folder(files: FolderFiles, values: Mapping[str, str]) -> FolderFiles:
+    """A template folder's files with each text filled in."""
+    return replace(files, texts={name: fill(text, values) for name, text in files.texts.items()})
+
+
+def fill_skill(files: FolderFiles, values: Mapping[str, str]) -> FolderFiles:
+    """The same for a skill's folder, with the skill's stamp filled in too."""
+    filled = fill_folder(files, values)
+    return fill_folder(filled, {"SKILL_STAMP": skill_stamp(filled.texts)})
+
+
+def skill_stamp(texts: Mapping[str, str]) -> str:
     """A skill's stamp: s, then the start of a SHA-256 of the text agents read from the skill,
-    with this PC's paths filled in: its SKILL.md, which is at path and holds text, then each other
-    Markdown file in its folder, by its path from there, such as the handoff skill's steps for
-    update, audit, and issue. So it changes whenever any of that text does, and a session that
-    read the earlier text is told to load the skill again, while a change to a script or a
-    settings file leaves it alone. A skill with no other Markdown file has the stamp of its
-    SKILL.md alone. The skill's commands carry it, and the skill scripts compare it with the
-    stamp in the SKILL.md on disk (see facts.py). The stamp is hashed as its placeholder, so it
-    can't change its own value. The s keeps a stamp from starting with a digit, which would stop
-    Codex's command rules from matching the command on Windows (decision 0013)."""
-    folder = path.parent
-    digest = hashlib.sha256(fill(text, values).encode("utf-8"))
-    others = sorted(
-        (other for other in folder.rglob("*.md") if other != path),
-        key=lambda other: other.relative_to(folder).as_posix(),
-    )
-    for other in others:
-        name = other.relative_to(folder).as_posix()
-        digest.update(f"\0{name}\0{fill(read_text(other), values)}".encode())
+    from its texts (see FolderFiles) with everything but the stamp filled in: its SKILL.md, then
+    each other Markdown file, by its path, such as the handoff skill's steps for update, audit,
+    and issue. So it changes whenever any of that text does, and a session that read the earlier
+    text is told to load the skill again, while a change to a script or a settings file leaves it
+    alone. A skill with no other Markdown file has the stamp of its SKILL.md alone. The skill's
+    commands carry it, and the skill scripts compare it with the stamp in the SKILL.md on disk (see
+    facts.py). The stamp is hashed as its placeholder, so it can't change its own value. The s
+    keeps a stamp from starting with a digit, which would stop Codex's command rules from matching
+    the command on Windows (decision 0013)."""
+    digest = hashlib.sha256(texts["SKILL.md"].encode("utf-8"))
+    for name in sorted(texts):
+        if name != "SKILL.md" and name.lower().endswith(".md"):
+            digest.update(f"\0{name}\0{texts[name]}".encode())
     return "s" + digest.hexdigest()[:12]
 
 
@@ -147,24 +185,24 @@ def approved_commands(text: str, values: Mapping[str, str]) -> set[tuple[str, ..
     return {tuple(fill(word, values) for word in m.group(1).split(" ")) for m in found if m}
 
 
-def generated_items(
-    folder: Path, *, directories: bool = False, with_cache: bool = False
-) -> Iterator[Path]:
-    """Every file under folder that setup may write or remove, or with directories every folder.
-    It never looks inside a link, which may point anywhere, such as at a Python install. Without
-    with_cache it also leaves out Python's bytecode cache folders (__pycache__), which Python
-    writes beside the scripts when they run, so they aren't removed and rebuilt on every run."""
+def generated_items(folder: Path, *, with_cache: bool = False) -> tuple[list[Path], list[Path]]:
+    """Every file under folder that setup may write or remove, and every folder, from one look
+    through it. It never looks inside a link, which may point anywhere, such as at a Python
+    install. Without with_cache it also leaves out Python's bytecode cache folders (__pycache__),
+    which Python writes beside the scripts when they run, so they aren't removed and rebuilt on
+    every run."""
+    files: list[Path] = []
+    folders: list[Path] = []
     with os.scandir(folder) as entries:
         found = sorted(entries, key=lambda entry: entry.name)
     for entry in found:
-        if is_link(Path(entry.path)):
+        path = Path(entry.path)
+        if is_link(path):
             continue
         if not entry.is_dir():
-            if not directories:
-                yield Path(entry.path)
-            continue
-        if entry.name == "__pycache__" and not with_cache:
-            continue
-        if directories:
-            yield Path(entry.path)
-        yield from generated_items(Path(entry.path), directories=directories, with_cache=with_cache)
+            files.append(path)
+        elif entry.name != "__pycache__" or with_cache:
+            inner_files, inner_folders = generated_items(path, with_cache=with_cache)
+            files += inner_files
+            folders += [path, *inner_folders]
+    return files, folders
