@@ -17,7 +17,8 @@ There are two roles, and you work for a developer:
   on their own PCs.
 
 Design for end users. Weigh each decision by what they would want and expect, not by a
-developer's own setup.
+developer's own setup. Settings for development tools, such as the tests', likewise have to suit
+any PC that meets the README's requirements, not one developer's.
 
 Never assume an end user has the developer's own rules or skills, even though your session likely
 has them loaded. When you weigh options for anything dev-home-toolkit ships, such as a skill, an
