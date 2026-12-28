@@ -67,8 +67,10 @@ copy of each skill for each agent, decided on 2026-10-23 and never built.
   followed it in 3 runs out of 3, and Claude Code skipped it in 4 out of 4.
 - **The wording** was chosen by tests on Claude Haiku told it was Codex. Without "In files, keep
   `/`", it also changed the commands inside the handoff, which every agent shares, in 5 runs out of
-  5. A line passed on from a script was the one missed most, so the paragraph names it. The chosen
-  wording hasn't run in Codex yet.
+  5. A line passed on from a script was the one missed most, so the paragraph names it. In Codex,
+  the chosen wording was right in 6 runs out of 6: all 15 commands in messages and in a table of
+  the skills began with `$`, one of them in a line passed on in each of 3 runs, and all 4 in the
+  handoff's own text kept `/` (2026-12-28, 0.180.0-alpha.5.1 through `codex exec`, low effort).
 
 **Costs:**
 

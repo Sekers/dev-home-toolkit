@@ -66,7 +66,10 @@ an offer just passed over in 2 of 2. With this wording, all 20 runs did as the s
 So did 4 more with an end user's own rules loaded. After `offerUpdates` was added, so did 9 more
 like the first, one for each level with the work half done, finished, and the end user stopping:
 each offered only where its level says to, with the line on how to change it that offers had until
-2026-12-27, and with `never` none mentioned the handoff. Long real sessions and Codex are untested.
+2026-12-27, and with `never` none mentioned the handoff. In Codex, 4 runs at the default level did as
+it says on 2026-12-28, with 0.180.0-alpha.5.1 through `codex exec`: with work half done, with it
+finished, with the end user stopping, and with an offer passed over. Long real sessions are
+untested.
 
 **Costs:** about 120 words in `SKILL.md`, read on every handoff command, or 70 with `stopping` and
 40 with `never`. `stopping` can't catch someone who closes the window. In a long session an update

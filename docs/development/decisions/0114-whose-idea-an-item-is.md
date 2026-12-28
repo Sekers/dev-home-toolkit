@@ -65,7 +65,9 @@ with the limit lowered to force it, it fixed the item and saved on the second tr
 after the change to letters, two runs of one message each, on Opus 5.6 with no tools, ended an
 update as it says: one lettered its three ideas, and one gave its only idea with no letter. In a
 third, answered "add 2" on a lettered list of two, the agent took the second, and said how to add
-the first. Codex is untested.
+the first. In Codex, three runs of one message each did as it says on 2026-12-28, with
+0.180.0-alpha.5.1 through `codex exec`: one lettered its three ideas, one gave its only idea with
+no letter, and one saved the idea picked by "add B" with no second question.
 
 **Costs:** about 20 ms for each save of the largest handoff, on a fast PC, and a call or two when
 a save is refused. An idea the end user doesn't pick is gone, though a later session can have it

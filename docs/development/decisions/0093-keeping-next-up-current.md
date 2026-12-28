@@ -73,7 +73,9 @@ a suggestion isn't recorded, so a later session can raise it again when new work
 the two points above. This wording, before its last changes, changed no plan without asking in the 7
 cases of 24 meant to tempt it, and suggested in each case that called for one. In two others, where
 the end user had decided an order, the agent also narrowed a step and dropped a waiting one, so "and
-no more" was added. The wording after those last changes, Codex, and real updates are untested.
+no more" was added. The final wording was right in one real update in Claude Code, on 2026-12-24,
+and in one run in Codex, on 2026-12-28 (0.180.0-alpha.5.1 through `codex exec`): each took out
+what was finished without asking, and asked before saving a new order.
 
 **Look again if:** end users often turn suggestions down or undo upkeep, or agents make plan changes
 as upkeep.
