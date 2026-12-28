@@ -49,8 +49,8 @@ as "both tools" for Claude Code and Codex.
   mypy, pinned in `development/`, and uv, which installs and runs them. Always written
   out in full.\
   _Avoid_: the tools, dev tools, test tools.
-- **Development task**: a job that only developers run on dev-home-toolkit itself, such as making
-  each skill's **built copy** (not built yet).\
+- **Development task**: a job that only developers run on dev-home-toolkit itself, through
+  `development/tasks.py`, such as running the checks a change needs.\
   _Avoid_: dev task, script, command (a skill's word).
 - **Tool**: not a word of its own here: write agent, program, or development tools. "Tool" stays
   only inside names: an agent's own tools, such as Claude Code's Bash tool; fields and sections,

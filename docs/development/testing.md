@@ -13,8 +13,10 @@ before proposing a commit, and points here; its rules apply too.
   share `helpers.py`. `conftest.py` gives every test process the environment the scripts get
   in the sandbox, for the tests that run the scripts' code in that process, and checks after
   each worker's tests that nothing in the real profile points into a sandbox.
-- `development/which_checks.py` picks the checks a change needs from what changed since the last
-  commit, so a change that can't affect most tests skips them: seconds instead of minutes.
+- `tasks.py run-checks` picks the checks a change needs from what changed since the last commit, so
+  a change that can't affect most tests skips them: seconds instead of minutes. Then it runs them
+  all at once. It prints the last line of each that passes, such as how many tests ran, and
+  everything from one that fails.
   - Only `test_docs.py` reads `README.md` and the pages under `docs/`, and ruff and mypy check
     only Python, so a change only to those runs `test_docs.py` alone.
   - Of a skill's `SKILL.md`, setup and the skill scripts act only on its frontmatter, its

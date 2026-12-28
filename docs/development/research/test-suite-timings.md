@@ -85,8 +85,8 @@ Windows Defender's real-time protection on:
   into them: the same 195 files in 0.004 s.
 - `test_docs.py` and `test_skill_scripts.py`, the tests for a change only to skills' prose, took
   19 s together on one worker, with `test_which_checks.py`. Of the 33 commits from 2026-12-01 to
-  2026-12-19, `which_checks.py`, replayed on each, picks the docs tests for 17, those two files
-  for 8, and the four checks for 8.
+  2026-12-19, `run-checks` (then a script, `which_checks.py`), replayed on each, picks the docs
+  tests for 17, those two files for 8, and the four checks for 8.
 
 ## Limits
 
@@ -99,7 +99,7 @@ Windows Defender's real-time protection on:
 
 ## What would shorten it
 
-- Running only the tests a change can affect: `development/which_checks.py` picks them
+- Running only the tests a change can affect: `tasks.py run-checks` picks them
   ([Testing](../testing.md)), seconds in place of minutes for 25 of the 33 commits above.
 - A faster PC, or a Dev Drive, where Defender, in its performance mode, scans a file after it
   opens instead of while it opens: another PC ran the whole suite in 91 s on 2026-12-06. Creating

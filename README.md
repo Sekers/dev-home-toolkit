@@ -380,7 +380,7 @@ Everything beyond getting started is in the `docs/` folder:
 | `templates/dev-home/` | The files dev-home-toolkit owns in each dev-home. A new dev-home starts with them, filled in, apart from `AGENTS.md` and `CLAUDE.md`, which every setup run fills in for that PC. |
 | `internal/` | dev-home-toolkit's own machinery, which nobody runs directly. |
 | `internal/shared/` | The code the scripts load, one file per job: `setup.py`, `sync.py`, and `update.py`, and the modules they share, such as `git.py` and `output.py`. Its `agents/` holds the table of agents and each agent's own code, and `hosts/` the same for the hosts dev-home can be on, so far only GitHub. The skills' `prepare.py` loads it too. |
-| `development/` | Only for changing dev-home-toolkit: the development tools' settings (`pyproject.toml`, `uv.lock`), the tests (`tests/`, run with pytest), and `which_checks.py`, which picks the checks a change needs. People who only use dev-home-toolkit never need it. |
+| `development/` | Only for changing dev-home-toolkit: the development tools' settings (`pyproject.toml`, `uv.lock`), the tests (`tests/`, run with pytest), and `tasks.py`, which runs the jobs only developers run, such as the checks a change needs. People who only use dev-home-toolkit never need it. |
 | `docs/` | Everything this README leaves out (see [Documentation](#documentation)). |
 
 [AGENTS.md](AGENTS.md) has the rules for changing this repo, for developers and agents alike, and
@@ -389,8 +389,9 @@ points to a page in `docs/development/` for each area's own rules.
 
 Changing dev-home-toolkit takes [uv](https://docs.astral.sh/uv/), which installs the pinned
 development tools (pytest, ruff, and mypy) the first time you run them. Before committing, run
-`uv run --directory development python which_checks.py` from this folder, then the commands it
-prints. For a change only to the docs or to skills' prose it prints fewer; otherwise, these four:
+`uv run --directory development tasks.py run-checks` from this folder. For a change only to the
+docs or to skills' prose, it runs only the tests that can catch a mistake there; otherwise, all
+four checks. To run one yourself:
 
 ```powershell
 uv run --directory development pytest

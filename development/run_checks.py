@@ -1,6 +1,6 @@
-"""Prints which of the checks a change needs, from what changed since the last commit, as
-AGENTS.md's "Testing" section says: a line saying why, then each command to run from the repo's
-root.
+"""The development task run-checks: picks the checks a change needs, from what changed since the
+last commit, as AGENTS.md's "Testing" section says, then runs them all at once and says how each
+went. With --what-if it only says which it would run. The exit code is 0 when every check passed.
 
 - A change only to README.md or pages under docs/ runs the docs tests alone: only test_docs.py
   reads those files, and ruff and mypy check only Python.
@@ -16,22 +16,30 @@ What changed is the working tree, staged or not, and any file git doesn't ignore
 track yet, against the last commit. docs/development/testing.md says why, and what keeps the
 smaller sets enough."""
 
+import argparse
 import re
 import subprocess
 import sys
+import time
 from collections.abc import Callable, Sequence
 from pathlib import Path
 
-REPO_ROOT = Path(__file__).resolve().parent.parent
+DEVELOPMENT = Path(__file__).resolve().parent
+REPO_ROOT = DEVELOPMENT.parent
+# Each check as it's run from development/, and what runs one by hand from the repo's root.
 RUN = "uv run --directory development"
 FOUR_CHECKS = (
-    f"{RUN} pytest",
-    f"{RUN} ruff check --config pyproject.toml ..",
-    f"{RUN} ruff format --check --config pyproject.toml ..",
-    f"{RUN} mypy",
+    "pytest",
+    "ruff check --config pyproject.toml ..",
+    "ruff format --check --config pyproject.toml ..",
+    "mypy",
 )
-DOCS_TESTS = (f"{RUN} pytest tests/test_docs.py",)
-PROSE_TESTS = (f"{RUN} pytest tests/test_docs.py tests/test_skill_scripts.py",)
+DOCS_TESTS = ("pytest tests/test_docs.py",)
+PROSE_TESTS = ("pytest tests/test_docs.py tests/test_skill_scripts.py",)
+# How long the checks may take in all, in seconds, before one still running counts as failed: the
+# slowest run recorded, on a laptop's battery, took 386 (docs/development/research/
+# test-suite-timings.md).
+DEADLINE = 1800
 SKILL_FILE = re.compile(r"templates/skills/[^/]+/SKILL\.md")
 # Text in backticks, from a single backtick to a fenced block, which may span lines.
 IN_BACKTICKS = re.compile(r"(`+)(.+?)\1", re.DOTALL)
@@ -78,10 +86,10 @@ def only_prose_changed(before: str | None, after: str | None) -> bool:
 
 
 def choose(paths: Sequence[str], texts: Texts) -> tuple[str, tuple[str, ...]]:
-    """The line saying why, and the commands to run, when these paths changed. It reads the
+    """The line saying why, and the checks to run, when these paths changed. It reads the
     texts of SKILL.md files only, and stops at the first path that needs the four checks."""
     if not paths:
-        return "Nothing changed since the last commit, so run the four checks:", FOUR_CHECKS
+        return "Nothing changed since the last commit, so this takes the four checks:", FOUR_CHECKS
     prose = False
     for path in paths:
         if is_docs(path):
@@ -92,16 +100,16 @@ def choose(paths: Sequence[str], texts: Texts) -> tuple[str, tuple[str, ...]]:
                 continue
             return (
                 f"{path} changed its frontmatter, a placeholder, or text in backticks, or was"
-                " added or deleted, so run the four checks:",
+                " added or deleted, so this takes the four checks:",
                 FOUR_CHECKS,
             )
-        return f"{path} changed, so run the four checks:", FOUR_CHECKS
+        return f"{path} changed, so this takes the four checks:", FOUR_CHECKS
     if prose:
         return (
-            "Only docs and the prose of skills changed, so run the tests that read them:",
+            "Only docs and the prose of skills changed, so this takes the tests that read them:",
             PROSE_TESTS,
         )
-    return "Only README.md or pages under docs/ changed, so run the docs tests alone:", DOCS_TESTS
+    return "Only README.md or pages under docs/ changed, so this takes the docs tests:", DOCS_TESTS
 
 
 def git(root: Path, *args: str) -> subprocess.CompletedProcess[str]:
@@ -145,16 +153,69 @@ def texts_in(root: Path) -> Texts:
     return texts
 
 
-def main() -> int:
+def run(checks: Sequence[str], folder: Path, deadline: float = DEADLINE) -> bool:
+    """Runs the checks from folder, all at once, each as a module of the Python that runs this,
+    whose environment holds the development tools. Prints how each went: a check that passed with
+    the last line it printed, such as how many tests ran, and one that failed with everything it
+    printed. Returns whether they all passed."""
+    ends = time.monotonic() + deadline
+    started: list[tuple[str, subprocess.Popen[str]]] = []
+    failed: list[str] = []
     try:
-        why, commands = choose(changed_paths(REPO_ROOT), texts_in(REPO_ROOT))
+        for check in checks:
+            process = subprocess.Popen(
+                [sys.executable, "-m", *check.split()],
+                cwd=folder,
+                stdin=subprocess.DEVNULL,
+                stdout=subprocess.PIPE,
+                stderr=subprocess.STDOUT,
+                encoding="utf-8",
+                errors="replace",
+            )
+            started.append((check, process))
+        # From the last, since the tests, which take the longest, come first.
+        for check, process in reversed(started):
+            late = ""
+            try:
+                output, _ = process.communicate(timeout=max(0, ends - time.monotonic()))
+            except subprocess.TimeoutExpired:
+                process.kill()
+                output, _ = process.communicate()
+                late = f", still running after {deadline:g} seconds"
+            if process.returncode == 0 and not late:
+                last = output.rstrip().rpartition("\n")[2].strip("= ")
+                print(f"passed   {check}{f': {last}' if last else ''}", flush=True)
+            else:
+                failed.append(check)
+                print(f"FAILED   {check}{late}\n{output.rstrip()}", flush=True)
+    finally:
+        for _, process in started:
+            if process.poll() is None:
+                process.kill()
+    if failed:
+        print(f"{len(failed)} of {len(checks)} failed: {'; '.join(failed)}")
+    else:
+        print("Every check passed.")
+    return not failed
+
+
+def main(argv: Sequence[str]) -> int:
+    parser = argparse.ArgumentParser(
+        prog="tasks.py run-checks",
+        description="Picks the checks a change needs before a commit, and runs them.",
+        allow_abbrev=False,
+    )
+    parser.add_argument(
+        "--what-if", action="store_true", help="show which checks it would run, and run none"
+    )
+    options = parser.parse_args(argv)
+    try:
+        why, checks = choose(changed_paths(REPO_ROOT), texts_in(REPO_ROOT))
     except (RuntimeError, OSError) as error:
-        why, commands = f"{error}, so run the four checks:", FOUR_CHECKS
-    print(why)
-    for command in commands:
-        print(command)
-    return 0
-
-
-if __name__ == "__main__":
-    sys.exit(main())
+        why, checks = f"{error}, so this takes the four checks:", FOUR_CHECKS
+    print(why, flush=True)
+    if options.what_if:
+        for check in checks:
+            print(f"{RUN} {check}")
+        return 0
+    return 0 if run(checks, DEVELOPMENT) else 1

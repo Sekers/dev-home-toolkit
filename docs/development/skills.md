@@ -13,7 +13,7 @@ AGENTS.md points here; its rules apply too.
   skill has: one skill's in its own folder, and what several skills share in a folder for its kind
   in `templates/skills/_shared/`
   ([0011: Folders for shared skill files](decisions/0011-folders-for-shared-skill-files.md)). A
-  script only for working on dev-home-toolkit, such as `which_checks.py`, goes in `development/`.
+  script only for working on dev-home-toolkit, such as `run_checks.py`, goes in `development/`.
 - `templates/dev-home/` holds only files dev-home-toolkit owns in a dev-home: those a new one
   starts with, and `AGENTS.md` and `CLAUDE.md`, which setup writes on every run
   ([0070: Who owns each file in dev-home](decisions/0070-who-owns-each-file-in-dev-home.md)).

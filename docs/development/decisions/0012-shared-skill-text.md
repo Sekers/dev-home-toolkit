@@ -1,7 +1,7 @@
 # 0012: Shared skill text
 
-**Built:** yes, except: the passages, the phrases, `build-skills`, and the built copies. Only the
-shared scripts' move is built.
+**Built:** yes, except: the passages, the phrases, `build-skills`, and the built copies. The shared
+scripts' move is built, and so is `tasks.py`, with `run-checks`.
 
 **Decision:** text that several of dev-home-toolkit's skills need, word for word or apart from a
 few phrases, is written once, and a development task fills it into each skill before a commit.
@@ -23,8 +23,8 @@ few phrases, is written once, and a development task fills it into each skill be
   tests.
 - The task is `build-skills`, run as `uv run --directory development tasks.py build-skills`.
   `development/tasks.py` is the one entry point for development tasks, the jobs only developers run,
-  each a subcommand, listed by `--help`; the release step joins it later. Whether `which_checks.py`,
-  which came after this was decided, joins it too is settled when this is built.
+  each a subcommand, listed by `--help`. Another is `run-checks`, which picks the checks a change
+  needs before a commit and runs them. The release step joins them later.
 - `build-skills` writes each skill's built copy, such as `templates/skills/handoff/built/SKILL.md`:
   its `SKILL.md` with passages and phrases filled in, and PC placeholders left as written. One copy
   serves every agent ([0112: Text that differs between
@@ -56,7 +56,7 @@ few phrases, is written once, and a development task fills it into each skill be
   or any other template.
 
 Decided by the developer on 2026-10-10, changed on 2026-11-12, 2026-11-30, 2026-12-01,
-2026-12-02, 2026-12-03, 2026-12-17, and 2026-12-24.
+2026-12-02, 2026-12-03, 2026-12-17, 2026-12-24, and 2026-12-28.
 
 **Why:**
 
@@ -83,6 +83,11 @@ Decided by the developer on 2026-10-10, changed on 2026-11-12, 2026-11-30, 2026-
   machinery nobody runs ([0016: The root](0016-the-root.md)). `tasks.py` says what it holds, read
   with its folder as "development tasks" (the developer, 2026-12-02); `build-skills` says what it
   builds, and leaves room for another kind of build.
+- `run-checks` runs the checks, rather than printing their commands (the developer, 2026-12-28):
+  one command does it all, and the release step, which has to run the four checks, can use the
+  same code. In one PC's session logs from 2026-12-19 to 2026-12-28, agents started the checks in
+  a later step in 25 of 44 runs of the script that printed them, and about 38 of 45 full test runs
+  had `-n 4` added to the printed command.
 - The guard keeps the task from overwriting what isn't committed: a built copy is
   where the whole text reads, so a hand edit there is likely, and the test's message points to the
   task. The guard is dev-home-toolkit's own design; CPython's and rust-analyzer's generators simply
@@ -174,6 +179,9 @@ Decided by the developer on 2026-10-10, changed on 2026-11-12, 2026-11-30, 2026-
   two full runs.
 - A script per task, such as `build_skills.py` and later `release.py`: no listing of the tasks,
   and code they share needs a module of its own.
+- A task that only prints the checks to run, as a script did before `run-checks`: whoever reads
+  them runs each by hand. `uv check` (an experimental type checker) and uv as a task runner
+  ([not built](https://github.com/astral-sh/uv/issues/5903), read 2026-12-28) don't replace it.
 - Names for the entry point: `development.py` (doesn't say what it does), `devtasks.py` ("dev"
   reads like dev-home, and the glossary avoids "dev tools"), `commands.py` ("command" is a skill's
   word), `manage.py` (Django's). For the task: `build` (in Python, building a package).

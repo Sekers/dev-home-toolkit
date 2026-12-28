@@ -1,6 +1,6 @@
 # For people changing dev-home-toolkit only. Users never install anything from here: the scripts
 # use only Python's standard library. Paths here are relative to this folder, and the tools run
-# from it: which_checks.py prints the commands, as AGENTS.md's "Testing" section says.
+# from it, through tasks.py run-checks, as AGENTS.md's "Testing" section says.
 
 [project]
 name = "dev-home-toolkit"
@@ -17,7 +17,7 @@ python-downloads = "never"
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
-# The tests import their helpers from tests/, and which_checks.py from here.
+# The tests import their helpers from tests/, and the development tasks from here.
 pythonpath = ["tests", "."]
 # Each group of tests that shares a sandbox runs in one worker, and the groups run in parallel.
 addopts = ["-n", "auto", "--dist", "loadgroup"]
@@ -59,7 +59,8 @@ ignore = ["PTH100"]
 strict = true
 python_version = "3.12"
 files = [
-    "which_checks.py",
+    "tasks.py",
+    "run_checks.py",
     "tests",
     "../templates/skills",
     "../internal/shared",

@@ -7,7 +7,7 @@ import re
 from pathlib import Path
 
 from helpers import REPO_ROOT, make_junction, write_text
-from which_checks import FOUR_CHECKS
+from run_checks import FOUR_CHECKS, RUN
 
 DOCS = REPO_ROOT / "docs"
 SKILLS = REPO_ROOT / "templates" / "skills"
@@ -444,10 +444,10 @@ def test_every_skills_page_links_to_its_skill_file() -> None:
     assert unlinked == []
 
 
-def test_the_readmes_checks_are_the_four_which_checks_prints() -> None:
+def test_the_readmes_checks_are_the_four_run_checks_runs() -> None:
     text = (REPO_ROOT / "README.md").read_text(encoding="utf-8")
     heading = "\n## Working on dev-home-toolkit\n"
     assert heading in text, "The README has no Working on dev-home-toolkit section."
     block = re.search(r"```powershell\n(.*?)```", text.split(heading, 1)[1], re.DOTALL)
     assert block, "The README's Working on dev-home-toolkit section lists no commands."
-    assert tuple(block.group(1).splitlines()) == FOUR_CHECKS
+    assert block.group(1).splitlines() == [f"{RUN} {check}" for check in FOUR_CHECKS]

@@ -198,10 +198,10 @@ Each area's rules are on a page of their own. Read the page before changing that
 
 ## Testing
 
-- Before proposing a commit, run `uv run --directory development python which_checks.py` from
-  this repo's root, then each command it prints, from there too: the four checks (pytest, ruff's
-  check and format check, and mypy), or for a change only to the docs or to skills' prose, the
-  tests that can catch it ([why](docs/development/testing.md)).
+- Before proposing a commit, run `uv run --directory development tasks.py run-checks` from this
+  repo's root: the four checks (pytest, ruff's check and format check, and mypy), or for a
+  change only to the docs or to skills' prose, the tests that can catch it
+  ([why](docs/development/testing.md)). `--what-if` only shows which.
 
 - Test only through the tests, which run a copy of this repo in a sandbox. This folder may be
   someone's live setup: running its scripts against a test dev-home rewrites
