@@ -20,10 +20,10 @@ The skill's preference `offerUpdates` says when, saved per PC
 - `stopping`: only at the second, with the one question about the update.
 - `never`: not at all. The agent doesn't mention that the handoff is behind either.
 
-Each offer says, on the line before its question, how to change it. **Ask the developer before
-changing the default,** whatever a later count of the offers shows.
+**Ask the developer before changing the default,** whatever a later count of the offers shows.
 
-Decided by the developer on 2026-12-26, and changed the same day (the preference).
+Decided by the developer on 2026-12-26, and changed the same day (the preference) and on 2026-12-27
+(no line on how to change it, [0117](0117-settings-for-what-skills-do-unasked.md)).
 
 **Why:**
 
@@ -65,10 +65,10 @@ an offer just passed over in 2 of 2. With this wording, all 20 runs did as the s
 
 So did 4 more with an end user's own rules loaded. After `offerUpdates` was added, so did 9 more
 like the first, one for each level with the work half done, finished, and the end user stopping:
-each offered only where its level says to, with the line on how to change it, and with `never` none
-mentioned the handoff. Long real sessions and Codex are untested.
+each offered only where its level says to, with the line on how to change it that offers had until
+2026-12-27, and with `never` none mentioned the handoff. Long real sessions and Codex are untested.
 
-**Costs:** about 150 words in `SKILL.md`, read on every handoff command, or 95 with `stopping` and
+**Costs:** about 120 words in `SKILL.md`, read on every handoff command, or 70 with `stopping` and
 40 with `never`. `stopping` can't catch someone who closes the window. In a long session an update
 comes later, so it can miss more: one in a session summarized three times missed what three commits
 had settled ([0041](0041-what-a-handoff-update-reviews.md)). A session that ends in the middle of

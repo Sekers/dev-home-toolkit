@@ -110,17 +110,13 @@ For the handoff:
   handoff is behind, even after a commit: the next update covers it. When other work could come
   next, end with `Say "update" and I'll first bring the handoff up to date, commit, and push. Go on
   with <that work>?` When none could, or the user is stopping, ask `Update the handoff, commit, and
-  push?` Once the user passes over it, leave it until the next such point. Just before either
-  question, put this line: `You can stop handoff update offers, or limit them to when you're
-  leaving, with /dev-home configure (the "When to offer a handoff update" setting).`
+  push?` Once the user passes over it, leave it until the next such point.
 {{END}}
 {{IF offerUpdates:stopping}}
 - Outside this skill's commands, bring up an update only when the user is stopping or moving to
   another session or PC. Until then, suggest the next work instead, and leave out that the handoff
   is behind, even after a commit: the next update covers it. When they are, ask `Update the
   handoff, commit, and push?` Once the user passes over it, leave it until the next such point.
-  Just before the question, put this line: `You can stop handoff update offers with /dev-home
-  configure (the "When to offer a handoff update" setting).`
 {{END}}
 {{IF offerUpdates:never}}
 - Outside this skill's commands, never bring up an update yourself, or that the handoff is behind,

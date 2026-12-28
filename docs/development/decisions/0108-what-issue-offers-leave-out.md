@@ -7,7 +7,8 @@ stop the offers altogether, with the skill's preference `omitFromIssueOffers`: a
 `security`, `feature`, and `all`, and none unless set
 ([0109: Preferences with options](0109-preferences-with-options.md)). It takes the place of
 `includeSecurityBugsInIssueOffers`, which covered only security bugs. Decided by the developer on
-2026-12-22.
+2026-12-22, and changed on 2026-12-27 (no line on how to stop the offers,
+[0117](0117-settings-for-what-skills-do-unasked.md)).
 
 - `bug` leaves out every item from the handoff's Bugs, security bugs included, and `feature` every
   item from To do. `security` leaves out security bugs, wherever they are, but not an item that
@@ -16,9 +17,6 @@ stop the offers altogether, with the skill's preference `omitFromIssueOffers`: a
 - It covers only what an update or an audit suggests. `/handoff issue` lists every kind, whatever
   is left out, each security bug with its warning, and `/handoff issue <item>` files any item named.
   A reminder that's due for a kind left out stays as it is.
-- Each offer says how to stop it, just before its question: "You can stop issue offers for bugs, or
-  altogether, with /dev-home configure (the "Leave out of GitHub issue offers" setting)." It says
-  "security bugs", or "features and other to-dos", where that fits.
 - The skill's steps say what each value means once, in the steps file's tests for what qualifies.
   `SKILL.md`, which every handoff command reads, only points there.
 
@@ -36,10 +34,6 @@ stop the offers altogether, with the skill's preference `omitFromIssueOffers`: a
   without knowing.
 - `/handoff issue` is asked for, unlike an offer, and with `all` it would have nothing to list.
   Showing a security bug there makes nothing public.
-- The line beside each offer is how end users who never run setup by hand learn of the setting. It
-  says what they can do, then the command, since `/dev-home configure` takes a change in plain
-  words, and it never says "offers like this", since it comes before the offer. It isn't a question,
-  so the message has one.
 
 **Options set aside:**
 
@@ -56,8 +50,6 @@ stop the offers altogether, with the skill's preference `omitFromIssueOffers`: a
 - `/handoff issue` leaving out the same kinds, and saying so, as it did for security bugs.
 - `leaveOutOfIssueOffers`, which matches the label but runs "out of" together, and
   `excludeFromIssueOffers`: npm's `omit` is the same kind of setting, a list of types to leave out.
-- A line naming the value to pick, such as `the kind "bug"`: the reader has to learn a value and a
-  setting before reaching the command.
 
 **Look again if:** people want offers in some projects and not in others, or a kind is added that
 the handoff's sections don't tell apart.

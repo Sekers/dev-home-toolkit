@@ -418,12 +418,6 @@ def test_each_choice_in_a_skill_is_whole_and_names_a_preference_of_its_own(
         assert not every & options or options <= every, options - every
 
 
-def test_knowledge_says_how_to_stop_its_candidates_by_the_settings_label() -> None:
-    label = preferences(SKILLS / "knowledge")["offerCandidates"]["label"]
-    text = " ".join((SKILLS / "knowledge" / "SKILL.md").read_text(encoding="utf-8").split())
-    assert f'with /dev-home configure (the "{label}" setting).`' in text
-
-
 def test_finds_the_skills_that_sync() -> None:
     # So the tests that check only those can't pass by finding none.
     assert {"dev-home", "handoff", "knowledge"} <= {s.name for s in skills_that_sync()}

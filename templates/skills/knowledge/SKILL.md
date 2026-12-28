@@ -100,10 +100,6 @@ Offer it in one line at a natural stopping point, and wait for a yes:
 `Knowledge candidate: <folder>/<file>: <what we learned>. Evidence: <the test we ran or the page
 we read; for a pitfall, also how we know it recurs>. Add it, commit, and push?`
 If you can't fill in the evidence from this session, don't offer it.
-{{IF offerCandidates}}
-Just before the candidate, put this line: `You can stop knowledge candidates with /dev-home configure
-(the "Offer knowledge candidates" setting).`
-{{END}}
 
 Docs first: when the finding is about a project whose docs the user can change, such as their
 own or one they contribute to, and it's a normal docs item, end the line with

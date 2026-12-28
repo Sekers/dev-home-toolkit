@@ -49,8 +49,7 @@ is your go-ahead. Some examples:
   never, with [`/dev-home configure`](dev-home.md), such as
   `/dev-home configure stop offering handoff updates`. The setting is "When to offer a handoff
   update" (`skills.handoff.preferences.offerUpdates`), and takes `work-done`, the default,
-  `stopping`, or `never`. Each PC has its own, and each offer says how to change it. Restart your
-  agents after a change, so they load it.
+  `stopping`, or `never`. Each PC has its own. Restart your agents after a change, so they load it.
 - **Commits cover only the handoff.** If an update moves an item into your project's own files,
   such as a decision into its AGENTS.md, the agent checks the text, then shows it to you with
   anything it couldn't check, and edits nothing before your yes. Edits for the same commit come as
@@ -152,8 +151,7 @@ is your go-ahead. Some examples:
   setting is "Leave out of GitHub issue offers"
   (`skills.handoff.preferences.omitFromIssueOffers`), and takes any of these: `bug` for every item
   from Bugs, `security` for security bugs only, `feature` for every item from To do, and `all`.
-  Each PC has its own, and each offer says how to change it. `/handoff issue` still lists
-  every kind, and files any item you name.
+  Each PC has its own. `/handoff issue` still lists every kind, and files any item you name.
 - **Security bugs come with a warning,** when they're suggested and when you file one: a public
   issue tells everyone about the hole before it's fixed, and GitHub's draft security advisories
   keep it private instead. A security bug is one that could let someone else read, change, or do

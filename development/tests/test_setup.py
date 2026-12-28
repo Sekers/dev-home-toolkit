@@ -3479,7 +3479,7 @@ def test_configure_alone_shows_the_settings_and_how_to_change_them(
         r"to yes\)\. To change it: skills\.handoff\.addToAgents=true\|false\|default$"
     )
     assert result.has_line(pattern), str(result)
-    # A skill names a preference by its label, so the agent finds it here, with its name.
+    # Each preference, by its label, with the name to change it by.
     pattern = (
         r"^\s+Leave out of GitHub issue offers \(handoff skill\): not answered yet \(defaults to "
         r"none\)\. To change it: skills\.handoff\.preferences\.omitFromIssueOffers=<names>\|none\|"

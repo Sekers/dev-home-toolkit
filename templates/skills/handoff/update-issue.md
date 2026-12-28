@@ -347,10 +347,7 @@ none. Put each of these lines in your message in this order, so the question com
 2. For a security bug: `This is a security bug: a public issue tells everyone about the hole
    before it's fixed. GitHub's draft security advisories keep it private until a fix is out.`
    (When you're unsure, start it `This may be a security bug:` instead.)
-3. For every offer: `You can stop issue offers for bugs, or altogether, with /dev-home configure
-   (the "Leave out of GitHub issue offers" setting).` In place of `bugs`, say `features and other
-   to-dos` for an item from To do, but `security bugs` for any item you're sure is one.
-4. The question, as the last line: `Issue candidate: <section>: <item>. The item stays in the
+3. The question, as the last line: `Issue candidate: <section>: <item>. The item stays in the
    handoff either way, as a link to the issue if you create one, and I'll commit and push any
    change your answer makes. Create a GitHub issue for it, skip (no reminder), remind me next
    session (or in N days), or no (never ask again)?`
