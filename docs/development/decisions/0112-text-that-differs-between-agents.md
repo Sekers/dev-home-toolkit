@@ -60,8 +60,9 @@ copy of each skill for each agent, decided on 2026-10-23 and never built.
   those rules whenever it may ask the end user
   ([its source](https://github.com/openai/codex/blob/main/codex-rs/prompts/templates/permissions/approval_policy/on_request.md),
   read 2026-12-28). It ran the commands outside the sandbox on 2026-11-18 and 2026-11-19, before the
-  skills said so ([0094](0094-pre-approved-commands.md)). Whether it ever asks needlessly without
-  the sentence is untested.
+  skills said so ([0094](0094-pre-approved-commands.md)), and again once they no longer did: in a
+  real session on 2026-12-28, `$handoff` pulled commits from a private dev-home and asked for no
+  approval.
 - **Agents leave each other's files alone.** Told to read a file only Codex needs, Codex read and
   followed it in 3 runs out of 3, and Claude Code skipped it in 4 out of 4.
 - **The wording** was chosen by tests on Claude Haiku told it was Codex. Without "In files, keep
