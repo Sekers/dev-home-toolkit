@@ -73,6 +73,11 @@ doesn't settle it, ask which.
   ([scripts.md](docs/development/scripts.md) says what's in it). Never edit
   `internal/.generated/` or `local-settings.json`, or change `internal/.python/`. Setup
   rewrites them, and git ignores them.
+- Where `local-settings.json` is in the root, this folder is the developer's live setup: syncs from
+  any project run setup, which builds the skills and operating rules their agents use from the files
+  as they are, committed or not. So make and commit changes in a separate worktree, which
+  `git worktree list` shows, and bring them in by fast-forwarding `main`. If there's no worktree, ask
+  the developer before adding one.
 - Every script is Python, and nothing needs PowerShell.
 - Only the latest versions of Claude Code and Codex, in every current form that reads what
   dev-home-toolkit sets up: their CLIs, desktop apps, and editor extensions and integrations
