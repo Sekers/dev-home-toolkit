@@ -18,8 +18,9 @@ GitHub's draft security advisories keep it private until a fix is out. Filing on
   lists them, and filing by name still works.
 - The skill learns it from `facts.py`'s `preferences` topic, in its start-up call. The topic
   prints only the running skill's preferences, by name, with this PC's values.
-- The docs, not the offer, say how to change the preference, and a new preference gets no `NEW` line
-  ([0117](0117-settings-for-what-skills-do-unasked.md)).
+- The docs, not the offer, say how to change the preference
+  ([0117](0117-settings-for-what-skills-do-unasked.md)), and a new preference gets no `NEW` line
+  ([0036](0036-new-items.md)).
 
 **Why:**
 
@@ -31,7 +32,6 @@ GitHub's draft security advisories keep it private until a fix is out. Filing on
 - Treating an item the agent is unsure about as a security bug would hide it while security bugs
   are left out. Offering it with the warning, saying it may be one, leaves the end user to
   judge, and the offer is already the question, so there's no separate one.
-- A preference that's fine at its default would make a `NEW` line on every sync for nothing.
 - In `local-settings.json`, per PC, because the end user chose it: it sits with dev-home-toolkit's
   other settings, and a change commits nothing.
 - The skill learns the preference from a fact, since reading it takes no judgment
@@ -44,7 +44,8 @@ GitHub's draft security advisories keep it private until a fix is out. Filing on
 - `dev-home.json`, shared by every copy: it would follow the end user to every PC, at the cost of
   a commit for each change, and setup's `dev-home.json` code handling a second setting.
 - A question in setup's first run: the default suits most people, and the menu reaches it.
-- A `NEW` line for the new preference: it would come on every sync.
+- A `NEW` line for the new preference, even only once, as a new skill gets: the preference works at
+  its default, and the docs say how to change it.
 - The setting as a key of its own at the top of `local-settings.json`: a skill's preferences
   belong to the skill, declared beside it, and every skill's go through the same reader.
 - A topic named `settings`: it suggested settings in general, such as the check intervals, which

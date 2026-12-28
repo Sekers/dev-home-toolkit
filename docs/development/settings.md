@@ -47,8 +47,9 @@ AGENTS.md's rules apply too.
   copy shares in `dev-home.json`. A skill's preferences are always per PC.
 - Say how to change a skill's preference in the skill's page in `docs/skills/`: its label, its
   name, and an example for `/dev-home configure`. The skill never says it beside what the
-  preference shapes, such as an offer, and a new preference gets no `NEW` line
-  ([0117](decisions/0117-settings-for-what-skills-do-unasked.md)).
+  preference shapes, such as an offer
+  ([0117](decisions/0117-settings-for-what-skills-do-unasked.md)), and a new preference gets no
+  `NEW` line ([0036](decisions/0036-new-items.md)).
 - Test each form it accepts, one it doesn't, and a plain value of the wrong type.
 
 ## Reading and writing
