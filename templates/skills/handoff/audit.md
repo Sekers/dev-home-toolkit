@@ -19,17 +19,15 @@ and 2 run once, and these steps for the edit:
    and its ideas, which step 7 gives, and its questions, such as the exact text of an item to move
    into the project's own files, and their changes. Once step 4 has started the second agent, ask
    those questions as "Asking the questions waiting" says, adding that the audit may bring more,
-   and commit each answer's change; in Codex, whose chat waits, step 7 asks them.
+   and commit each answer's change; if this chat waits for that agent, step 7 asks them.
 3. Tell the user, word for word: "I'm having a fresh agent read the handoff the way a new session
    would, and list anything that's out of date, contradictory, missing a next step, or no longer
-   needed. This can
-   take several minutes and cost more than most commands, more for a long handoff." Then add, in
-   Claude Code, "You can keep working while it runs."; in Codex, "This chat waits until it's
-   done." When the command named a model or effort, put it after "a fresh agent", such as "a
-   fresh agent, on Sonnet at xhigh effort,".
-4. Start the second agent (a subagent) fresh, without this conversation: in Claude Code, a
-   general-purpose agent, never a fork. Start it in the background where your agent product
-   allows it.
+   needed. This can take several minutes and cost more than most commands, more for a long
+   handoff." Then add "You can keep working while it runs." if it will run in the background, or
+   else "This chat waits until it's done." When the command named a model or effort, put it after
+   "a fresh agent", such as "a fresh agent, on Sonnet at xhigh effort,".
+4. Start the second agent (a subagent) fresh, without this conversation, in the background where
+   your agent product allows it. In Claude Code, use a general-purpose agent, never a fork.
    - Neither named: name neither, so it runs on the session's model and effort.
    - A model named: that model, at the named effort, or at xhigh when none was named. Without an
      effort, the agent product would run another model at that model's own saved or default

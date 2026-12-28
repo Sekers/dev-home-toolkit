@@ -148,16 +148,16 @@ from a shell command.
 3. Before starting any, write in your reply what would change your pick, so the results can't
    move the bar. Then tell the user how many agents, each one's angle, about how long it takes
    (often 10 to 20 minutes), and that the agents' tokens come on top of this session's: roughly
-   75,000 each, and the total. Say whether they can keep working meanwhile: in Claude Code they
-   can, as long as they don't change the files the decision is about; in Codex, this chat waits
-   until the agents are done. When an agent will run something heavy, such as a build or a full
-   test suite, say so, since several at once can slow the PC. Then start them in the same reply:
-   the command was the go-ahead.
-4. Start each fresh, without this conversation: in Claude Code, a general-purpose agent, never
-   a fork. Start them together, in the background where your agent product allows it, and name
-   no model or effort, so they run on this session's. Give each the full paths of the files it
-   needs, tell it to change none of the user's files, settings, or accounts, and ask it for a
-   report under 500 words.
+   75,000 each, and the total. Say whether they can keep working meanwhile: they can while the
+   agents run in the background, as long as they don't change the files the decision is about;
+   otherwise this chat waits until they're done. When an agent will run something heavy, such as
+   a build or a full test suite, say so, since several at once can slow the PC. Then start them in
+   the same reply: the command was the go-ahead.
+4. Start each fresh, without this conversation, all together, in the background where your agent
+   product allows it, and name no model or effort, so they run on this session's. In Claude Code,
+   use a general-purpose agent, never a fork. Give each the full paths of the files it needs,
+   tell it to change none of the user's files, settings, or accounts, and ask it for a report
+   under 500 words.
 5. When they report, check each factual claim against the files or with a test, and drop only
    what that disproves. Weigh each option, case, or cause they raise on its merits, and say which
    you set aside and why.
