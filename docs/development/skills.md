@@ -171,7 +171,7 @@ AGENTS.md points here; its rules apply too.
   - Write each skill command with `/`, as in `/handoff next`, everywhere but in the description,
     which names every supported agent's form. A skill that names one holds `{{COMMAND_FORMS}}`
     once, as a paragraph of its own (a test checks). The paragraph's wording was picked by tests,
-    so test a new one before changing it.
+    so test a new one before changing it ([how](research/command-form-tests.md)).
   - Label a short difference where it applies, such as "In Codex, request escalation for it."
   - Put longer steps that only one agent needs in a Markdown file of their own in the skill's
     folder, and have the step that needs them tell that agent to read it.
