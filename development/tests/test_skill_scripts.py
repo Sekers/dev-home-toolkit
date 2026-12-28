@@ -14,6 +14,7 @@ from typing import Any
 
 import pytest
 
+import build_skills
 from helpers import (
     REPO_ROOT,
     SHARED_SKILL_SCRIPTS,
@@ -57,14 +58,80 @@ def skills() -> list[Path]:
     return sorted(folder for folder in SKILLS.iterdir() if (folder / "SKILL.md").is_file())
 
 
+def skill_text(skill: Path) -> str:
+    """The text agents get for a skill, before setup fills in this PC's part: its built copy."""
+    return (skill / "built" / "SKILL.md").read_text(encoding="utf-8")
+
+
+def markdown(skill: Path) -> dict[str, str]:
+    """The text of each Markdown file agents get for a skill, by name (see skill_text)."""
+    texts = {file.name: file.read_text(encoding="utf-8") for file in sorted(skill.glob("*.md"))}
+    return {**texts, "SKILL.md": skill_text(skill)}
+
+
 def skills_that_sync() -> list[Path]:
     """Each skill that works in dev-home, so starts with prepare.py's sync."""
-    return [s for s in skills() if "prepare.py" in (s / "SKILL.md").read_text(encoding="utf-8")]
+    return [s for s in skills() if "prepare.py" in skill_text(s)]
+
+
+@pytest.mark.parametrize("skill", skills(), ids=lambda p: p.name)
+def test_each_built_copy_is_what_build_skills_makes(skill: Path) -> None:
+    current = build_skills.built_text(REPO_ROOT, skill) == skill_text(skill)
+    assert current, (
+        f"{repo_path(skill)}/built/SKILL.md isn't what build-skills makes. If the skill's "
+        "SKILL.md, a passage, or a phrase changed, run: uv run --directory development tasks.py "
+        "build-skills. If the copy was edited by hand, move the change into one of those first, "
+        "then run it with --force."
+    )
+    built = [path.name for path in (skill / "built").iterdir()]
+    assert built == ["SKILL.md"], "only the built copy goes in built/"
+
+
+def passages_in(skill: Path) -> set[str]:
+    """The passages a skill's SKILL.md takes, by name."""
+    text = (skill / "SKILL.md").read_text(encoding="utf-8")
+    return {name for _, name in build_skills.PASSAGE.findall(text)}
+
+
+def test_every_passage_and_phrase_is_used() -> None:
+    folder = REPO_ROOT / build_skills.SHARED_TEXT
+    passages = {path.stem: path.read_text(encoding="utf-8") for path in folder.glob("*.md")}
+    assert set().union(*(passages_in(skill) for skill in skills())) == set(passages)
+    defaults = build_skills.phrases_in(folder / build_skills.PHRASES)
+    marked = {name for text in passages.values() for name in build_skills.PHRASE.findall(text)}
+    assert set(defaults) <= marked
+    for skill in skills():
+        own = build_skills.phrases_in(skill / build_skills.PHRASES)
+        text = "".join(passages[name] for name in passages_in(skill))
+        assert set(own) <= set(build_skills.PHRASE.findall(text)), f"{skill.name}: unused"
+        same = {name for name, words in own.items() if defaults.get(name) == words}
+        assert same == set(), f"{skill.name}: the same as the default"
+
+
+def test_each_skill_has_the_passages_its_kind_needs() -> None:
+    # So that a new skill can't leave out a rule the others keep: how to run commands in dev-home
+    # and what the lines of its start-up command mean, for one that syncs, and when it may commit,
+    # for one that takes any of those rules.
+    syncs = {
+        "running-commands",
+        "dev-home-sessions",
+        "missing-python",
+        "reload-line",
+        "repeating-lines",
+        "unsigned-commits",
+    }
+    commits = {"commit-rules-opening", "commit-rules", "sync-lines", "after-commit-lines"}
+    folder = REPO_ROOT / build_skills.SHARED_TEXT
+    assert {path.stem for path in folder.glob("*.md")} == syncs | commits
+    for skill in skills():
+        taken = passages_in(skill)
+        assert taken & syncs == (syncs if skill in skills_that_sync() else set()), skill.name
+        assert taken & commits in (set(), commits), skill.name
 
 
 def frontmatter(skill: Path) -> dict[str, str]:
     """A skill's frontmatter, field by field, each value as written."""
-    text = (skill / "SKILL.md").read_text(encoding="utf-8")
+    text = skill_text(skill)
     block = re.match(r"---\n(.*?)\n---\n", text, re.DOTALL)
     assert block, f"{skill.name} has no frontmatter"
     fields = [line.split(":", 1) for line in block.group(1).splitlines()]
@@ -108,7 +175,7 @@ def test_each_script_lists_exactly_the_skills_that_run_it(script: Path) -> None:
 def test_each_shared_script_command_is_stamped(skill: Path) -> None:
     # Each carries the skill's own name and stamp, which the scripts check against the skill on
     # disk. A skill that runs no shared script, such as think-it-through, has none to stamp.
-    text = (skill / "SKILL.md").read_text(encoding="utf-8")
+    text = skill_text(skill)
     prefix = "{{PYTHON}} -I {{SHARED_SKILL_SCRIPTS_DIR}}/"
     commands = set(re.findall(rf"`({re.escape(prefix)}[^`]*)`", text))
     assert commands or skill not in skills_that_sync(), f"{skill.name} runs no shared script"
@@ -349,10 +416,10 @@ def test_each_skill_pre_approves_each_script_it_runs_by_name_for_both_tools(skil
     # changes no pre-approval (decision 0094). And nothing else: no command's whole text, and no
     # script the skill doesn't run, so a skill that runs none pre-approves none. The commands may
     # be in any of the skill's files, as the handoff skill's update steps are.
-    text = (skill / "SKILL.md").read_text(encoding="utf-8")
+    text = skill_text(skill)
     allowed = re.search(r'^allowed-tools:\s*"(.*)"\s*$', text, re.MULTILINE)
     approvals = re.findall(r"(Bash|PowerShell)\(([^)]*)\)", allowed.group(1) if allowed else "")
-    steps = "\n".join(f.read_text(encoding="utf-8") for f in sorted(skill.rglob("*.md")))
+    steps = "\n".join(markdown(skill).values())
     commands = re.findall(r"`(\{\{PYTHON\}\}\s+-I\s[^`]*)`", steps)
     scripts = {" ".join(command.split()[:3]) for command in commands}
     expected = {
@@ -371,7 +438,7 @@ def test_a_skill_that_names_a_skill_command_says_how_each_agent_writes_one(skill
     # / the skills are written with. No other form is written anywhere but in the description,
     # which names every form (decision 0112).
     names = "|".join(re.escape(s.name) for s in skills())
-    texts = {f.name: f.read_text(encoding="utf-8") for f in sorted(skill.rglob("*.md"))}
+    texts = markdown(skill)
     texts["SKILL.md"] = re.sub(r"\A---\n.*?\n---\n", "", texts["SKILL.md"], flags=re.DOTALL)
     everything = "\n".join(texts.values())
     named = re.search(rf"(?<![\w./}}~-])/(?:{names})\b", everything)
@@ -464,7 +531,7 @@ def test_the_pre_commit_change_check_runs_when_asked_or_set_to_and_reports_in_fi
     # Having the skill doesn't decide that every commit gets a check: its preference does, off
     # unless the end user turns it on, whose always-on line names the report (decision 0107).
     name, report = "pre-commit-change-check", "Pre-commit change check"
-    text = (SKILLS / name / "SKILL.md").read_text(encoding="utf-8")
+    text = skill_text(SKILLS / name)
     description = frontmatter(SKILLS / name)["description"]
     assert "Use when the user, or a rule of theirs, asks for this check" in description
     rules = REPO_ROOT / "templates" / "operating-rules" / "operating-rules.md"
@@ -497,7 +564,7 @@ def test_the_pre_commit_change_check_runs_when_asked_or_set_to_and_reports_in_fi
 @pytest.mark.parametrize("skill", skills_that_sync(), ids=lambda p: p.name)
 def test_each_skill_that_syncs_pre_approves_its_sync_commands_for_both_tools(skill: Path) -> None:
     # A commit message differs every time, so these end in a wildcard.
-    text = (skill / "SKILL.md").read_text(encoding="utf-8")
+    text = skill_text(skill)
     allowed = re.search(r'^allowed-tools:\s*"(.*)"\s*$', text, re.MULTILINE)
     approvals = allowed.group(1) if allowed else ""
     prefix = "{{PYTHON}} -I {{TOOLKIT_DIR}}/sync.py"
@@ -575,15 +642,17 @@ def given_commands() -> list[str]:
     or with gh."""
     templates = REPO_ROOT / "templates"
     files = [
-        *sorted(SKILLS.rglob("*.md")),
         *sorted((templates / "operating-rules").glob("*.md")),
         *sorted((templates / "dev-home").rglob("*.md")),
     ]
+    texts = {repo_path(file): file.read_text(encoding="utf-8") for file in files}
+    for skill in skills():
+        texts |= {f"{skill.name}/{name}": text for name, text in markdown(skill).items()}
     pattern = r"`((?:\{\{PYTHON\}\}\s+-I|gh)\s[^`]*)`"
     return [
-        f"{repo_path(file)}: {command}"
-        for file in files
-        for command in re.findall(pattern, file.read_text(encoding="utf-8"))
+        f"{where}: {command}"
+        for where, text in texts.items()
+        for command in re.findall(pattern, text)
     ]
 
 
@@ -601,7 +670,7 @@ def test_each_skill_that_syncs_passes_repeating_lines_on_with_one_shared_bullet(
 ) -> None:
     # Word for word the same in every skill, and once per session, since an UPDATE, NEW, LARGE,
     # or LONG line can repeat on every sync (decisions 0036, 0065, and 0088).
-    words = " ".join((skill / "SKILL.md").read_text(encoding="utf-8").split())
+    words = " ".join(skill_text(skill).split())
     shared = (
         "- `UPDATE`, `NEW`, `LARGE`, and `LONG`: tell the user each such line once per session,"
         " as its own line, and continue."
@@ -614,7 +683,7 @@ def test_each_skill_that_syncs_passes_repeating_lines_on_with_one_shared_bullet(
 def test_dev_home_sync_names_what_is_still_waiting_even_if_told_earlier() -> None:
     # An end user who runs /dev-home sync asked where things stand, so it names what's still
     # waiting even when told earlier.
-    words = " ".join((SKILLS / "dev-home" / "SKILL.md").read_text(encoding="utf-8").split())
+    words = " ".join(skill_text(SKILLS / "dev-home").split())
     assert (
         "name what any `UPDATE` (dev-home-toolkit), `NEW` (this PC's setup), or `LARGE` (your"
         " rules' size) line says is still waiting, even if told earlier this session, without"
@@ -625,7 +694,7 @@ def test_dev_home_sync_names_what_is_still_waiting_even_if_told_earlier() -> Non
 def test_handoff_environment_edits_follow_evidence_not_session_location() -> None:
     # The current computer names the default subsection, but doesn't own it: reliable evidence
     # about another environment must be usable without permitting guesses across environments.
-    text = (SKILLS / "handoff" / "SKILL.md").read_text(encoding="utf-8")
+    text = skill_text(SKILLS / "handoff")
     words = " ".join(text.split())
     assert "Only edit the subsection for the environment you're in." not in words
     assert (
@@ -642,7 +711,7 @@ def test_an_update_writes_an_environments_steps_where_a_read_there_looks() -> No
     # the words an update writes, so the skill's two files must agree on both. Decision 0105 says
     # what each limit on what an update writes, changes, and keeps is for.
     folder = SKILLS / "handoff"
-    read = " ".join((folder / "SKILL.md").read_text(encoding="utf-8").split())
+    read = " ".join(skill_text(folder).split())
     update = " ".join((folder / "update-issue.md").read_text(encoding="utf-8").split())
     assert "its own bullet in that environment's subsection, starting `Before work here:`" in read
     assert (
@@ -698,7 +767,7 @@ def test_an_update_and_an_audit_number_their_questions_by_one_rule() -> None:
 
 def test_the_dev_home_skill_changes_settings_only_through_setup() -> None:
     # The person's yes in chat to the exact preview is the approval, as for a commit.
-    text = (SKILLS / "dev-home" / "SKILL.md").read_text(encoding="utf-8")
+    text = skill_text(SKILLS / "dev-home")
     configure = "{{PYTHON}} -I {{TOOLKIT_DIR}}/setup.py --configure"
     commands = re.findall(rf"`({re.escape(configure)}[^`]*)`", text)
     assert f"{configure} '<name>=<value>' --what-if" in commands, commands
@@ -712,7 +781,7 @@ def test_the_handoff_skill_checks_issue_links_with_its_script_alone() -> None:
     folder = SKILLS / "handoff"
     steps = (folder / "update-issue.md").read_text(encoding="utf-8")
     assert "`{{PYTHON}} -I {{SKILL_DIR}}/issue_status.py`" in steps
-    assert all("gh issue view" not in f.read_text(encoding="utf-8") for f in folder.glob("*.md"))
+    assert all("gh issue view" not in text for text in markdown(folder).values())
 
 
 def test_the_handoff_skill_adds_only_topics_facts_has_and_points_to_its_steps_file() -> None:
@@ -720,7 +789,7 @@ def test_the_handoff_skill_adds_only_topics_facts_has_and_points_to_its_steps_fi
     # and audit (decision 0103), and step 3 says when to read the steps file, which a read reuses
     # until a RELOAD (decision 0104).
     folder = SKILLS / "handoff"
-    words = " ".join((folder / "SKILL.md").read_text(encoding="utf-8").split())
+    words = " ".join(skill_text(folder).split())
     added = re.search(
         r"For `update` and `audit`, add `([a-z -]+)` to the end of step 2's command\.", words
     )
@@ -744,7 +813,7 @@ def test_the_handoff_skills_words_match_what_a_save_and_the_long_items_topic_rea
     # and at what length its details move, which the audit's list reads too (decision 0042).
     handoffs = runpy.run_path(str(SHARED / "handoffs.py"))
     folder = SKILLS / "handoff"
-    words = " ".join((folder / "SKILL.md").read_text(encoding="utf-8").split())
+    words = " ".join(skill_text(folder).split())
     steps = " ".join((folder / "update-issue.md").read_text(encoding="utf-8").split())
     audit = " ".join((folder / "audit.md").read_text(encoding="utf-8").split())
     for source in ("(the user)", "(agent, agreed)", "(agent)"):
@@ -764,7 +833,7 @@ def test_the_handoff_skills_leftover_files_bullet_is_the_one_facts_reads() -> No
     # The skill gives the bullet an update writes, and facts.py finds the folder by it (decision
     # 0115). Nothing is deleted without a yes to a plan that names it.
     folder = SKILLS / "handoff"
-    read = " ".join((folder / "SKILL.md").read_text(encoding="utf-8").split())
+    read = " ".join(skill_text(folder).split())
     steps = (folder / "update-issue.md").read_text(encoding="utf-8")
     pattern = next(
         ast.literal_eval(node.value.args[0])

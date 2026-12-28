@@ -49,8 +49,8 @@ setup.py, and sync.py) lives in my clone of dev-home-toolkit, at `{{TOOLKIT_DIR}
 
 ## Git
 
-- Sessions in several projects, and Codex, use this repo at the same time, so a file you didn't
-  change may be someone's work in progress. Without my yes, never stage, commit, stash, reset, or
+- Other sessions use this repo at the same time, so a file you didn't change may be someone's
+  work in progress. Without my yes, never stage, commit, stash, reset, or
   discard it.
 - Except for read-only commands, run git here only through
   `{{PYTHON}} -I {{TOOLKIT_DIR}}/sync.py`. It syncs with GitHub; add `--message "<area>: <what>"`

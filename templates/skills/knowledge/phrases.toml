@@ -1,0 +1,6 @@
+# This skill's own words for the phrases in the passages it uses, where they differ from the
+# defaults in ../_shared/text/phrases.toml.
+covered-files = "the knowledge base's notes and its index"
+example-offer = "adding a finding"
+example-request = '"add this to the knowledge base: ..."'
+what-it-keeps = "the knowledge base"

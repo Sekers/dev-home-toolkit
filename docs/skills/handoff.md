@@ -2,7 +2,7 @@
 
 These read and update the current project's handoff, which lives in your dev-home. The exact
 steps agents follow are in the skill itself:
-[`SKILL.md`](../../templates/skills/handoff/SKILL.md), with the steps for `update` and `issue` in
+[`SKILL.md`](../../templates/skills/handoff/built/SKILL.md), with the steps for `update` and `issue` in
 [`update-issue.md`](../../templates/skills/handoff/update-issue.md), and for `audit` in
 [`audit.md`](../../templates/skills/handoff/audit.md).
 

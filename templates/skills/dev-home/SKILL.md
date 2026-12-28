@@ -10,15 +10,10 @@ dev-home is the user's private repo, at `{{CONTENT_DIR}}`, which keeps their han
 base, own rules, and own skills on GitHub. dev-home-toolkit, at `{{TOOLKIT_DIR}}`, is the tooling
 that syncs it and sets it up on each PC. This skill syncs dev-home when the user asks, lists each
 skill and whether it's added to the user's agents, and shows and changes dev-home-toolkit's
-settings. Run the commands below exactly as written. Claude Code and Codex both run them without
-asking. In Claude Code they're pre-approved, and Codex runs them outside its sandbox, where git
-can use the user's sign-in. Keep double quotes, `$`, and backticks out of any text you fill in,
-such as a commit message, because shells and Codex read them as syntax.
+settings.
+{{passage:running-commands}}
 
-Sessions in other projects, and Codex, use dev-home at the same time, so a file there that you
-didn't change may be someone's work in progress. Except for read-only commands, run git in dev-home
-only through `{{TOOLKIT_DIR}}/sync.py`, which commits only the files you name and runs one sync at a
-time. Never stage, commit, stash, or discard a file yourself.
+{{passage:dev-home-sessions}}
 
 ## Commands
 
@@ -62,11 +57,10 @@ rule written for the user's project repos.
    `{{PYTHON}} -I {{SHARED_SKILL_SCRIPTS_DIR}}/prepare.py --skill dev-home --stamp {{SKILL_STAMP}} --fetch always`.
    It syncs dev-home with GitHub, checking GitHub every time, then checks dev-home-toolkit for
    updates as every sync does, runs setup, and checks that this skill hasn't changed since you
-   loaded it. If it can't start because `{{PYTHON}}` doesn't exist, tell the user that
-   dev-home-toolkit needs Python 3.12 or later: to install it if they have none, then run
-   `py {{TOOLKIT_DIR}}/setup.py` in a terminal. Then stop. Pass on anything it prints beyond `OK`:
-   - `RELOAD`: this skill has changed since you loaded it, so these steps are out of date. Show
-     the line, and stop: the user runs the command again to load the new steps.
+   loaded it.
+   {{passage:missing-python}}
+   Pass on anything it prints beyond `OK`:
+   {{passage:reload-line}}
    - `OFFLINE`: GitHub couldn't be reached. When the line is about dev-home, nothing was
      synced: pass on what it says, that dev-home may be behind, or, with one active copy, that
      nothing should be missing. When it's about dev-home-toolkit, say its updates weren't checked.
@@ -77,16 +71,14 @@ rule written for the user's project repos.
      `{{PYTHON}} -I {{TOOLKIT_DIR}}/sync.py --message "sync: <what changed>" "<path>"`, which
      commits only that file, then syncs. After it, `OFFLINE` or `PENDING` means the commit is
      safe on this PC, and a later sync pushes it.
-   - `UPDATE`, `NEW`, `LARGE`, and `LONG`: tell the user each such line once per session, as its
-     own line, and continue.
+   {{passage:repeating-lines}}
    - `PROBLEM`: show it.
 2. Tell the user in one line where dev-home stands: up to date, pulled, merged, pushed, or not
    synced and why. Then, each on its own line, name what any `UPDATE` (dev-home-toolkit), `NEW`
    (this PC's setup), or `LARGE` (your rules' size) line says is still waiting, even if told
    earlier this session, without asking again.
 
-Commits in dev-home are unsigned on purpose: setup turns signing off in that repo's own git
-config. That is not bypassing signing, and the project repos keep signing as usual.
+{{passage:unsigned-commits}}
 
 ## Configure
 

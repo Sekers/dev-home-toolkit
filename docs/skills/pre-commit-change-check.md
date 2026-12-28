@@ -11,7 +11,7 @@ in the change and any text elsewhere in the project that describes what changed.
 
 Your agent fixes the problems it can confirm. Then it reports what it fixed, what it left and what
 it checked. The exact steps agents follow are in the skill itself:
-[`SKILL.md`](../../templates/skills/pre-commit-change-check/SKILL.md).
+[`SKILL.md`](../../templates/skills/pre-commit-change-check/built/SKILL.md).
 
 Type `/pre-commit-change-check` in Claude Code, or `$pre-commit-change-check` in Codex, or ask in
 your own words, such as "check these files for bugs, and for issues these changes cause elsewhere".

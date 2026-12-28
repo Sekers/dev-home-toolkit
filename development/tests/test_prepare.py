@@ -203,7 +203,7 @@ def test_when_the_syncs_setup_changes_the_skill_says_reload_and_no_facts(
     box: Sandbox, project: Path
 ) -> None:
     command = skill_command(box, "handoff", "prepare.py")
-    skill = box.toolkit / "templates" / "skills" / "handoff" / "SKILL.md"
+    skill = box.toolkit / "templates" / "skills" / "handoff" / "built" / "SKILL.md"
     text = skill.read_text(encoding="utf-8")
     write_text(skill, text + "\nA line added to the skill.\n")
     try:

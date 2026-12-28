@@ -17,6 +17,7 @@ from collections.abc import Sequence
 
 # What each task does, as --help lists it.
 TASKS = {
+    "build-skills": "fill the shared passages into each skill, and write its built copy",
     "run-checks": "pick the checks a change needs before a commit, and run them",
 }
 

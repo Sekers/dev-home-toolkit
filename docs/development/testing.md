@@ -20,13 +20,13 @@ before proposing a commit, and points here; its rules apply too.
   everything from one that fails.
   - Only `test_docs.py` reads `README.md` and the pages under `docs/`, and ruff and mypy check
     only Python, so a change only to those runs `test_docs.py` alone.
-  - Of a skill's `SKILL.md`, setup and the skill scripts act only on its frontmatter, its
+  - Of a skill's built copy, setup and the skill scripts act only on its frontmatter, its
     placeholders, and its text in backticks, copying the rest as it is, but for the text a
     placeholder leaves out by the answer to a preference, and the tests of setup
     and sync check only those. So a change only to the rest of skills'
-    `SKILL.md` files, their prose, with or without the docs, runs `test_docs.py`, which checks
-    their links and words, and `test_skill_scripts.py`, some of whose tests check sentences in
-    them word for word.
+    built copies, their prose, and to what they're made from, with or without the docs, runs
+    `test_docs.py`, which checks their links and words, and `test_skill_scripts.py`, some of whose
+    tests check sentences in them word for word, and one that each is current.
   - Anything else, even another file in a skill's folder, runs the four checks.
 
   Keep it that way: put any new test that reads the docs in `test_docs.py`, and any that checks a

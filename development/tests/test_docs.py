@@ -439,7 +439,7 @@ def test_every_skills_page_links_to_its_skill_file() -> None:
         if not page.exists():
             continue
         linked = {file for _, file, _ in linked_files(page)}
-        if (skill / "SKILL.md").resolve() not in linked:
+        if (skill / "built" / "SKILL.md").resolve() not in linked:
             unlinked.append(skill.name)
     assert unlinked == []
 

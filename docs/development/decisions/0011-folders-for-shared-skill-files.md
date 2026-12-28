@@ -1,7 +1,6 @@
 # 0011: Folders for shared skill files
 
-**Built:** yes, except: `templates/skills/_shared/text/`, which comes with
-[0012: Shared skill text](0012-shared-skill-text.md).
+**Built:** yes.
 
 **Decision:** one skill's files live in its own folder under `templates/skills/`, and what
 several skills share lives beside those folders, in `templates/skills/_shared/`, in a folder for

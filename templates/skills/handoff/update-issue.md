@@ -300,7 +300,10 @@ It follows "Changing the handoff", with these steps before the edit:
    draft.
 5. Write the body to `{{CONTENT_DIR}}/<draft>`, which git ignores, then run `gh issue create
    --repo <owner>/<repo> --title "<title>" --body-file "{{CONTENT_DIR}}/<draft>" --label
-   "<label>"`, with one `--label` for each label. If it fails, show the error and change nothing.
+   "<label>"`, with one `--label` for each label. `gh issue create` is the one command this skill
+   runs that isn't pre-approved, since it publishes outside dev-home: your agent product handles it
+   as the user's permission settings say. In Codex, request escalation for it. If it fails, show
+   the error and change nothing.
 
 The edit, after reading the handoff again if step 4 waited for a yes: replace the item with
 `GitHub issue [#<number>](<issue URL>): <title>` in the same place, and keep under it only the

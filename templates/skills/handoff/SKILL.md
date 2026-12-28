@@ -9,18 +9,10 @@ allowed-tools: "Bash({{PYTHON}} -I {{SHARED_SKILL_SCRIPTS_DIR}}/prepare.py) Bash
 A handoff is a private note, one per project, of where the work stands: what's next up, work in
 progress, what's waiting on the user or on others, to-dos, and bugs, plus private notes the
 project's own files can't hold. Handoffs live in the user's private repo, dev-home, at
-`{{CONTENT_DIR}}`, never in the project itself. Run the commands below exactly as
-written. Claude Code and Codex both run them without asking. In Claude Code they're
-pre-approved, and Codex runs them outside its sandbox, where git and `gh` can use the user's
-sign-in. `gh issue create` is the one command this skill runs that isn't pre-approved, since it
-publishes outside dev-home: your agent product handles it as the user's permission settings say.
-In Codex, request escalation for it. Keep double quotes, `$`, and backticks out of any text you
-fill in, such as a commit message or search words, because shells and Codex read them as syntax.
+`{{CONTENT_DIR}}`, never in the project itself.
+{{passage:running-commands}}
 
-Sessions in other projects, and Codex, use dev-home at the same time, so a file there that you
-didn't change may be someone's work in progress. Except for read-only commands, run git in dev-home
-only through `{{TOOLKIT_DIR}}/sync.py`, which commits only the files you name and runs one sync at a
-time. Never stage, commit, stash, or discard a file yourself.
+{{passage:dev-home-sessions}}
 
 ## Commands
 
@@ -69,11 +61,8 @@ a link whose path has a drive letter. Some editors and terminals also can't open
 
 ## When to change, commit, and push
 
-These rules say when you may change a file, and when you may commit and push it. They apply to
-the files this skill works on in dev-home: the handoff, including moving it from an old path,
-and any file a sync lists as `STALE`. For those, follow these rules rather than any rule written
-for the user's project repos. Committing and pushing happen together, in one run of `sync.py`,
-so they're approved together. Other changes follow their own rules:
+{{passage:commit-rules-opening}}
+Other changes follow their own rules:
 
 - The project's own files, such as an item an update moves into them (see "Update"): edit them
   only after a yes to the exact text. This skill's commit rules never cover them; committing them
@@ -83,26 +72,9 @@ so they're approved together. Other changes follow their own rules:
 
 For the handoff:
 
-- A command the user typed is the go-ahead for that one change: make it, commit it, and push it.
-- A request in plain words works the same way only when it's a direct instruction to do exactly
-  what one command does, such as "update the handoff" or "set next up to release 1.2". Say which
-  command you're treating it as, then act. None of these is a direct instruction: hedged wording
-  ("we should", "maybe", "I wonder"), a question, several requests at once, or anything you're
-  unsure about.
-- Any other request for a change gets a draft first: the exact text you'd add, change, or remove,
-  and where, ending with one question: "Save, commit, and push this?". A plain yes covers all
-  three, for that draft only. If you change the draft, show it again and ask again.
+{{passage:commit-rules}}
 - A pick from the ideas you listed at the end of an update or audit, such as "add B" or "add it",
   is a yes to those as you worded them: save, commit, and push them without asking again.
-- If the reply names only some of the three, such as "save it", do only those, and say what you
-  left undone. `sync.py` pushes every commit it makes, so for "commit, but don't push", say so
-  and leave the change uncommitted.
-- When a request could be a read or a change, treat it as a read and ask.
-- Not a request at all, so change nothing: a remark, or a plan the user approved that mentions
-  the handoff. Say what you'd add, and name the command that would do it.
-- When you offer a change yourself that would be its own commit, such as creating or moving the
-  handoff, or marking an item, say in the same question that it will be committed and pushed:
-  "Create it, commit, and push?".
 {{IF offerUpdates:work-done}}
 - Outside this skill's commands, bring up an update only when the work the user asked for is done
   and nothing related to it is left for this session, or when the user is stopping or moving to
@@ -123,12 +95,6 @@ For the handoff:
   even after a commit or when the user is stopping: they run `/handoff update` when they want one.
   Suggest the next work instead.
 {{END}}
-- One command or one yes covers only the change it was given for, never a later one, even in the
-  same session or for the same file. An earlier "commit everything" doesn't cover changes made
-  after it.
-- A plain sync, `sync.py` with no `--message`, needs no yes, because it never commits a changed
-  file. It brings in other PCs' commits, merging them when both PCs have new ones, and pushes
-  commits already made on this PC.
 
 ## Sections
 
@@ -273,25 +239,12 @@ is. Next up follows its own section's rules instead.
    It syncs dev-home with GitHub and runs setup, checks that this skill hasn't changed since you
    loaded it, then prints the facts that "Find this project's handoff" uses. When dev-home is in
    active use on several copies, such as two PCs, the sync checks GitHub every time; with one,
-   only every few hours, since nothing else changes it. If it can't start because `{{PYTHON}}`
-   doesn't exist, tell the user that dev-home-toolkit needs Python 3.12 or later: to install it if
-   they have none, then run `py {{TOOLKIT_DIR}}/setup.py` in a terminal. Then stop. Pass on anything
-   it prints beyond `OK` and the facts:
-   - `RELOAD`: this skill has changed since you loaded it, so these steps are out of date. Show
-     the line, and stop: the user runs the command again to load the new steps.
-   - `OFFLINE`: GitHub couldn't be reached. When the line says dev-home may be behind, say the
-     handoff may be stale too. With one active copy, it says nothing should be missing instead,
-     so don't call the handoff stale. When the line is about dev-home-toolkit, say its updates
-     weren't checked. Then continue.
-   - `SETTING`: dev-home is set to one active copy, but the sync brought in commits from
-     another. Pass the line on, with its advice to run `/dev-home configure` if another copy is
-     in use, and never change the setting yourself. Then continue.
-   - `LEFT`: leave the file alone. Another session may be editing it.
-   - `STALE`: nobody has touched the file for 15 minutes. Say what changed in it, then ask "Commit
-     and push it?". On a yes, run
-     `{{PYTHON}} -I {{TOOLKIT_DIR}}/sync.py --message "sync: <what changed>" "<path>"`.
-   - `UPDATE`, `NEW`, `LARGE`, and `LONG`: tell the user each such line once per session, as its
-     own line, and continue.
+   only every few hours, since nothing else changes it.
+   {{passage:missing-python}}
+   Pass on anything it prints beyond `OK` and the facts:
+   {{passage:reload-line}}
+   {{passage:sync-lines}}
+   {{passage:repeating-lines}}
    - `PROBLEM`: show it. When it's about syncing dev-home, say the handoff may be behind. Then
      continue, unless it says `facts.py` stopped (see "Find this project's handoff").
 3. Find this project's handoff (see above), read it, and summarize where things stand. Start
@@ -334,11 +287,9 @@ is. Next up follows its own section's rules instead.
    adding the path, relative to dev-home, of each further file you added, changed, or deleted. It
    commits only those files, then syncs.
    - `FIX`: nothing was committed. Fix what each line names, then run the same command again.
-   - `OFFLINE` or `PENDING`: the commit is safe on this PC, and a later sync pushes it.
-   - `PROBLEM`: stop and show it. The handoff is safe on this PC.
+   {{passage:after-commit-lines}}
 
-Commits in dev-home are unsigned on purpose: setup turns signing off in that repo's own git
-config. That is not bypassing signing, and the project repos keep signing as usual.
+{{passage:unsigned-commits}}
 
 ## Next up
 

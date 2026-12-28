@@ -376,6 +376,7 @@ Everything beyond getting started is in the `docs/` folder:
 | `templates/` | Everything setup fills in with each PC's paths. |
 | `templates/operating-rules/` | The operating rules every session loads, before the end user's rules. Filled in on every setup run, into each agent's rules file. |
 | `templates/skills/` | The skills, one folder each. Filled in on every setup run, into `internal/.generated/`. |
+| `templates/skills/_shared/text/` | Text that several skills share, which `tasks.py build-skills` fills into each skill's built copy, the one setup installs. |
 | `templates/skills/_shared/scripts/` | Python scripts that the skills share and only agents run. Filled in on every setup run, into `internal/.generated/`. |
 | `templates/dev-home/` | The files dev-home-toolkit owns in each dev-home. A new dev-home starts with them, filled in, apart from `AGENTS.md` and `CLAUDE.md`, which every setup run fills in for that PC. |
 | `internal/` | dev-home-toolkit's own machinery, which nobody runs directly. |

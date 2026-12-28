@@ -111,16 +111,16 @@ as "both tools" for Claude Code and Codex.
   `{{PYTHON}}`.\
   _Avoid_: variable.
 - **Passage**: text that several of dev-home-toolkit's skills share, written once and put into each
-  of them by a `{{passage:<name>}}` placeholder (not built yet).\
+  of them by a `{{passage:<name>}}` placeholder.\
   _Avoid_: snippet, fragment, include, partial, block.
 - **Phrase**: the words in a **passage** that differ from skill to skill, marked by a
-  `{{phrase:<name>}}` placeholder (not built yet).\
+  `{{phrase:<name>}}` placeholder.\
   _Avoid_: variable, slot, key, value.
-- **Default wording**: the wording a **phrase** takes in any skill that isn't given one of its own
-  (not built yet).\
+- **Default wording**: the wording a **phrase** takes in any skill that isn't given one of its
+  own.\
   _Avoid_: usual wording, fallback (compatibility code's word), base wording.
 - **Built copy**: a skill's text with its **passages** and **phrases** filled in but not its **PC
-  placeholders**, as committed in the repo (not built yet).\
+  placeholders**, as committed in the repo.\
   _Avoid_: compiled copy, rendered copy, output, snapshot.
 - **Generated copy**: a file or folder that setup writes to `internal/.generated/` on each PC, made
   from what's in `templates/`, such as a skill's copy, which every **skills folder** links to.\

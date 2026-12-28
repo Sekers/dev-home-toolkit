@@ -25,8 +25,8 @@ apply too.
 - `docs/` is for reading, and `development/` for running: a script that produces research data
   goes in `development/`, never in `docs/`.
 - The README links to a skill's page in `docs/skills/`, never to its `SKILL.md`: the page is
-  written for people, and the `SKILL.md` for agents. Each skill's page links to its `SKILL.md`,
-  in its opening paragraph. Tests check both.
+  written for people, and the `SKILL.md` for agents. Each skill's page links to its built copy's
+  `SKILL.md`, in its opening paragraph. Tests check both.
 - Keep `docs/` ready to publish as a website: lowercase file names with hyphens, one `#` title
   per page, relative links between pages, and as few links out of `docs/` as possible, because
   those would break on a site, where each would have to become a full GitHub address.

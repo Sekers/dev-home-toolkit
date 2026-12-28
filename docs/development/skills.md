@@ -66,6 +66,26 @@ AGENTS.md points here; its rules apply too.
   command with a placeholder where the path goes, never a variable or `~`. After setup fills it
   in, each command in the steps starts with its pre-approval's text exactly.
 
+## Shared passages and built copies (templates/skills/)
+
+[0012: Shared skill text](decisions/0012-shared-skill-text.md) says why skills are written this way.
+
+- Text that several skills need, word for word or apart from a few phrases, is a passage: one
+  Markdown file in `templates/skills/_shared/text/`, named for what it says. A skill's `SKILL.md`
+  takes it with `{{passage:<name>}}` on a line of its own, whose indent each of its lines gets.
+- `{{phrase:<name>}}` in a passage stands for words that differ from skill to skill. A skill gives
+  its own in the `phrases.toml` beside its `SKILL.md`, only where they differ from the default in
+  `_shared/text/phrases.toml`. Start a long phrase on a new line in the passage, so that no
+  filled-in line passes 100 characters.
+- After changing a skill's `SKILL.md`, a passage, or a phrase, run
+  `uv run --directory development tasks.py build-skills`. It writes each skill's built copy,
+  `built/SKILL.md`, which is what setup installs, so commit the built copies in the same commit (a
+  test fails when one isn't current). Never edit a built copy: the task keeps one with an edit
+  that's nowhere else until it's run with `--force`.
+- Read the built copies to review a change to a passage: they show what it does to every skill.
+- A new skill that syncs dev-home, or saves changes there, takes the passages its kind needs (a
+  test says which). Rules of its own go after a passage, never in the middle of one.
+
 ## Skills (templates/skills/)
 
 - Frontmatter uses the standard fields, `name`, `description`, and `allowed-tools`, plus a field
@@ -157,8 +177,8 @@ AGENTS.md points here; its rules apply too.
     folder, and have the step that needs them tell that agent to read it.
 - A skill's rules for when it may change, commit, and push live in that skill, not in the
   operating rules or an end user's own rules.
-- Some skills have similar rules. When you change a rule in one skill, check whether another skill
-  has a similar rule that might need the same change. That it does is never a given: decide from
+- Some skills have similar rules that differ on purpose, so they aren't a passage. When you change
+  one in one skill, check whether another skill has a similar rule that might need the same change. That it does is never a given: decide from
   how each skill works.
 - After changing a skill, read it as AGENTS.md's "Clarity for agents" says, looking for anything
   an agent could misread or slip through: two rules that disagree, a question whose answer is
@@ -166,7 +186,7 @@ AGENTS.md points here; its rules apply too.
 - Every question that offers something a person can take or turn down uses the answers in
   [0040: Answers to offers](decisions/0040-answers-to-offers.md). To depart from them,
   ask the developer first, then add the departure and its reason to that decision.
-- When you propose a commit that changes a skill's `SKILL.md`, say in chat about how many words
+- When you propose a commit that changes a skill's built copy, say in chat about how many words
   it gained or lost.
 - A skill that starts a second agent, as `/handoff audit` does, tells the end user before it
   starts, since that agent's tokens come on top of the session's.

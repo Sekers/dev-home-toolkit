@@ -11,7 +11,7 @@ import run_checks
 import tasks
 from run_checks import DOCS_TESTS, FOUR_CHECKS, PROSE_TESTS
 
-SKILL = "templates/skills/handoff/SKILL.md"
+SKILL = "templates/skills/handoff/built/SKILL.md"
 TEXT = (
     "---\n"
     "name: handoff\n"
@@ -49,6 +49,26 @@ def test_a_change_to_a_skills_prose_runs_the_tests_that_read_it() -> None:
     assert checks_for({SKILL: (TEXT, reworded), "docs/skills/handoff.md": ("a", "b")}) == (
         PROSE_TESTS
     )
+
+
+@pytest.mark.parametrize(
+    "path",
+    [
+        "templates/skills/handoff/SKILL.md",
+        "templates/skills/handoff/phrases.toml",
+        "templates/skills/_shared/text/commit-rules.md",
+        "templates/skills/_shared/text/phrases.toml",
+    ],
+)
+def test_what_built_copies_are_made_from_counts_as_prose_unless_a_copy_changes_more(
+    path: str,
+) -> None:
+    # What it changes shows in a built copy, and a test fails when one isn't current.
+    reworded = TEXT.replace("then tell the user", "then say so")
+    command = TEXT.replace("--message <text>", "--message <what>")
+    assert checks_for({path: (TEXT, command)}) == PROSE_TESTS
+    assert checks_for({path: (TEXT, reworded), SKILL: (TEXT, reworded)}) == PROSE_TESTS
+    assert checks_for({path: (TEXT, command), SKILL: (TEXT, command)}) == FOUR_CHECKS
 
 
 def test_line_endings_alone_leave_a_skills_change_prose() -> None:

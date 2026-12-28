@@ -19,12 +19,14 @@ between agents is handled in four ways, the first that fits:
 4. **Longer steps that only one agent needs go in a Markdown file of their own** in the skill's
    folder. The step that needs them tells that agent to read it, so no other agent does.
 
+What an agent product already tells its own model is left out, since every agent would read it.
+
 A skill's description names every supported agent's form, such as "/handoff or $handoff", since
 agents read it to decide whether to load the skill. A line a person reads at a console names the
 forms of the agents set up on that PC.
 
-Decided by the developer on 2026-12-24. It replaces a copy of each skill for each agent, decided on
-2026-10-23 and never built.
+Decided by the developer on 2026-12-24, and changed on 2026-12-28 (what's left out). It replaces a
+copy of each skill for each agent, decided on 2026-10-23 and never built.
 
 **Why:**
 
@@ -53,6 +55,13 @@ Decided by the developer on 2026-12-24. It replaces a copy of each skill for eac
   lines that name an agent hold 0% to 1.5% of the words. gstack and spec-kit do build a version for
   each agent, but only 3 of gstack's 14 need any words changed, half of them about starting
   subagents (counted 2026-12-24).
+- **Codex needs no telling that the skills' commands run outside its sandbox,** as three skills said
+  until 2026-12-28. Its own instructions say that a command an `allow` rule matches does, and list
+  those rules whenever it may ask the end user
+  ([its source](https://github.com/openai/codex/blob/main/codex-rs/prompts/templates/permissions/approval_policy/on_request.md),
+  read 2026-12-28). It ran the commands outside the sandbox on 2026-11-18 and 2026-11-19, before the
+  skills said so ([0094](0094-pre-approved-commands.md)). Whether it ever asks needlessly without
+  the sentence is untested.
 - **Agents leave each other's files alone.** Told to read a file only Codex needs, Codex read and
   followed it in 3 runs out of 3, and Claude Code skipped it in 4 out of 4.
 - **The wording** was chosen by tests on Claude Haiku told it was Codex. Without "In files, keep

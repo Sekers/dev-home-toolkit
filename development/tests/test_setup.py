@@ -1008,7 +1008,7 @@ def test_a_skills_stamp_follows_its_markdown_files_only(box: Sandbox) -> None:
     # update, audit, and issue, which a session reuses until a RELOAD (decision 0104). A script
     # or a settings file isn't read as steps.
     folder = box.toolkit / "templates" / "skills" / "handoff"
-    skill, steps = folder / "SKILL.md", folder / "update-issue.md"
+    skill, steps = folder / "built" / "SKILL.md", folder / "update-issue.md"
     script = folder / "issue_status.py"
     files = (skill, steps, script)
     originals = {path: path.read_bytes() for path in files}
@@ -1042,7 +1042,7 @@ def test_a_template_saved_while_setup_runs_never_gets_the_older_texts_stamp(
     # a save in between puts the new text on disk with the old text's stamp, so a session that
     # loads it is later told to load the same text again (decision 0013).
     code = shared_module(box, "generated")
-    template = box.toolkit / "templates" / "skills" / "handoff" / "SKILL.md"
+    template = box.toolkit / "templates" / "skills" / "handoff" / "built" / "SKILL.md"
     copy = box.generated / "skills" / "handoff" / "SKILL.md"
     original, stamp = template.read_bytes(), stamps(box, "handoff")
     real_read = code.read_text
@@ -1072,7 +1072,7 @@ def test_a_template_saved_while_setup_runs_never_gets_the_older_texts_stamp(
 
 
 HELD_FILES = (
-    "templates/skills/knowledge/SKILL.md",
+    "templates/skills/knowledge/built/SKILL.md",
     "templates/skills/handoff/issue_status.py",
     "templates/skills/handoff/images/logo.png",
     "templates/skills/_shared/scripts/facts.py",
@@ -1088,7 +1088,8 @@ def test_a_skill_file_setup_cant_read_leaves_every_skill_as_it_was_and_the_rest_
     # setup can read every file (decision 0118). The end user's rules still arrive.
     templates = box.toolkit / "templates" / "skills"
     skills = box.generated / "skills"
-    changed = [templates / "dev-home" / "SKILL.md", templates / "handoff" / "SKILL.md"]
+    built = [templates / "dev-home" / "built", templates / "handoff" / "built"]
+    changed = [folder / "SKILL.md" for folder in built]
     changed.append(templates / "_shared" / "scripts" / "prepare.py")
     originals = {path: path.read_bytes() for path in changed}
     image = templates / "handoff" / "images" / "logo.png"
@@ -1135,7 +1136,8 @@ def test_a_skill_file_setup_cant_read_leaves_every_skill_as_it_was_and_the_rest_
     assert linked == skills / "handoff" and "A rule that still arrives." in rules_during
     assert after.code == 0 and not gone.exists() and not old_layout.exists(), str(after)
     updated = {path for path in before if landed.get(path) != before[path]} - {gone}
-    copies = {skills / path.relative_to(templates) for path in [*changed, image]}
+    copies = {skills / path.parent.name / "SKILL.md" for path in built}
+    copies |= {skills / path.relative_to(templates) for path in (changed[-1], image)}
     # Every file with the changed handoff skill's stamp changes along.
     assert copies <= updated <= copies | set((skills / "handoff").glob("*.md")), updated
     assert restored.code == 0 and not (skills / "handoff" / "images").exists(), str(restored)
@@ -1148,7 +1150,7 @@ def test_a_first_run_that_cant_read_a_skill_adds_none_until_it_can(box: Sandbox)
     shutil.rmtree(skills)
     (box.generated / "skill-states.json").unlink()
     remove_link(link)
-    with held(box.toolkit / "templates" / "skills" / "handoff" / "SKILL.md"):
+    with held(box.toolkit / "templates" / "skills" / "handoff" / "built" / "SKILL.md"):
         during = setup(box)
     linked, there = link.exists(follow_symlinks=False), skills.exists()
     after = setup(box)
@@ -1178,6 +1180,32 @@ def test_copies_a_file_that_isnt_text_byte_for_byte(box: Sandbox) -> None:
     assert result.code == 0 and copied == data, str(result)
     assert stamp_with_it == stamp
     assert not copy.parent.exists()
+
+
+def test_a_skills_built_copy_takes_the_place_of_its_skill_file(
+    box: Sandbox, settings_kept: Path
+) -> None:
+    # Only build-skills fills in passages, so agents get the copy it built, and nothing it builds
+    # from. Another skill can have a built/ folder or a phrases.toml of its own (decision 0012).
+    handoff = box.generated / "skills" / "handoff"
+    assert "{{passage:" in read(box.toolkit / "templates" / "skills" / "handoff" / "SKILL.md")
+    assert "{{passage:" not in read(handoff / "SKILL.md")
+    assert not (handoff / "built").exists() and not (handoff / "phrases.toml").exists()
+    other = box.toolkit / "templates" / "skills" / "other"
+    write_text(other / "SKILL.md", "---\nname: other\ndescription: A test.\n---\n{{passage:x}}\n")
+    write_text(other / "built" / "page.md", "Its own.\n")
+    write_text(other / "phrases.toml", "its = 'own'\n")
+    copy = box.generated / "skills" / "other"
+    try:
+        result = setup(box)
+        kept = {path.relative_to(copy).as_posix() for path in copy.rglob("*") if path.is_file()}
+    finally:
+        shutil.rmtree(other)
+        setup(box)
+    assert kept == {"SKILL.md", "built/page.md", "phrases.toml"}
+    # A passage nobody filled in is reported, as any placeholder setup doesn't know is.
+    unknown = r"^PROBLEM\s+A placeholder setup does not know.*SKILL\.md \(\{\{passage:x\}\}\)"
+    assert result.has_line(unknown), str(result)
 
 
 def test_the_python_link(box: Sandbox) -> None:
@@ -4750,10 +4778,11 @@ def test_the_option_picked_chooses_the_handoff_skills_rule_for_offering_an_updat
     assert read(skill) == texts["work-done"]
     for level, text in texts.items():
         assert [other for other, words in levels.items() if words in text] == [level], level
-        # Its bullet follows the one before with no line between, as the template has it.
+        # Its bullet, the list's last, follows the one before with no line between, as the template
+        # has it.
         before, after = text.split(levels[level])
         assert before.endswith("\n") and not before.endswith("\n\n"), level
-        assert after.startswith("- "), level
+        assert after.startswith("\n## "), level
 
 
 def test_a_mistake_in_a_multi_selects_declaration_says_how_to_fix_it(box: Sandbox) -> None:

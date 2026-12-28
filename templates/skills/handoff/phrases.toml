@@ -1,0 +1,8 @@
+# This skill's own words for the phrases in the passages it uses, where they differ from the
+# defaults in ../_shared/text/phrases.toml.
+covered-files = "the handoff, including moving it from an old path"
+example-offer = "creating or moving the handoff, or marking an item"
+example-request = '"update the handoff" or "set next up to release 1.2"'
+filled-in-text = "a commit message or search words"
+offer-question = "Create it, commit, and push?"
+what-it-keeps = "the handoff"

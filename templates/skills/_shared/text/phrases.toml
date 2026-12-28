@@ -1,0 +1,5 @@
+# The default wording of each phrase in the passages here, for a skill that doesn't give its own
+# in the phrases.toml beside its SKILL.md. A phrase with no default needs one from every skill whose
+# passages use it (docs/development/decisions/0012-shared-skill-text.md).
+filled-in-text = "a commit message"
+offer-question = "Add it, commit, and push?"

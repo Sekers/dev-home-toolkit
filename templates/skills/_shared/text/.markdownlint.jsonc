@@ -1,0 +1,5 @@
+// A passage is part of a skill, so it doesn't start with a heading. Otherwise the root's rules.
+{
+  "extends": "../../../../.markdownlint.jsonc",
+  "MD041": false
+}

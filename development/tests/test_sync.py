@@ -80,7 +80,7 @@ def generated_skill(box: Sandbox) -> str:
 
 def push_update(box: Sandbox, line: str) -> None:
     """The developer pushes a change to the handoff skill."""
-    append(box.upstream / "templates" / "skills" / "handoff" / "SKILL.md", line)
+    append(box.upstream / "templates" / "skills" / "handoff" / "built" / "SKILL.md", line)
     git("-C", str(box.upstream), "commit", "--quiet", "-am", f"handoff: {line}")
     git("-C", str(box.upstream), "push", "--quiet")
 
@@ -371,7 +371,7 @@ def test_with_auto_update_on_pulls_the_update_and_sets_it_up(box: Sandbox) -> No
 
 def test_with_auto_update_on_never_overwrites_a_local_edit(box: Sandbox) -> None:
     push_update(box, "Upstream change one-b.")
-    local = box.toolkit / "templates" / "skills" / "handoff" / "SKILL.md"
+    local = box.toolkit / "templates" / "skills" / "handoff" / "built" / "SKILL.md"
     before = local.read_bytes()
     append(local, "A local edit.")
     set_auto_update(box, True)
@@ -388,7 +388,7 @@ def test_with_auto_update_on_never_overwrites_a_local_edit(box: Sandbox) -> None
     assert result.code == 0, str(result)
     # Git names the file on a line of its own, below its reason, and the line names it too.
     pattern = r"^UPDATE\s.*not installed\. git: .*overwritten by merge: templates/skills/handoff/"
-    assert result.has_line(pattern + r"SKILL\.md$"), str(result)
+    assert result.has_line(pattern + r"built/SKILL\.md$"), str(result)
     assert "A local edit." in edited
     assert after.has_line(r"^PULLED\s"), str(after)
     assert "Upstream change one-b." in generated_skill(box)

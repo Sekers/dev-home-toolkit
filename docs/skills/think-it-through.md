@@ -3,7 +3,7 @@
 These make your agent think a decision through properly before recommending: how to fix a
 problem, which design to choose, or which way to go. With `fresh`, agents that have none of your
 conversation test the recommendation. The exact steps agents follow are in the skill itself:
-[`SKILL.md`](../../templates/skills/think-it-through/SKILL.md).
+[`SKILL.md`](../../templates/skills/think-it-through/built/SKILL.md).
 
 | Command | What it does |
 | --- | --- |

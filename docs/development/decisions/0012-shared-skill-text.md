@@ -1,7 +1,6 @@
 # 0012: Shared skill text
 
-**Built:** yes, except: the passages, the phrases, `build-skills`, and the built copies. The shared
-scripts' move is built, and so is `tasks.py`, with `run-checks`.
+**Built:** yes.
 
 **Decision:** text that several of dev-home-toolkit's skills need, word for word or apart from a
 few phrases, is written once, and a development task fills it into each skill before a commit.
@@ -11,7 +10,8 @@ few phrases, is written once, and a development task fills it into each skill be
   handles these start-up lines", not by where identical text happens to sit.
 - A skill's `SKILL.md` puts `{{passage:<name>}}` on a line of its own where a passage goes. The
   task puts the passage's lines there, each indented as that line was, so a list stays whole and
-  a command stays on one line.
+  a command stays on one line. A skill's own rules go after a passage, never in the middle of
+  one, so that a passage stays whole.
 - Inside a passage, `{{phrase:<name>}}` marks words that differ from skill to skill, such as "the
   handoff" or "the knowledge base". The task puts in the skill's own phrase, or else the phrase's
   default wording, or else reports it as a placeholder it doesn't know. A skill lists its phrases
@@ -33,7 +33,7 @@ few phrases, is written once, and a development task fills it into each skill be
   names both causes: a template edited without running the task, or a built copy edited by hand.
 - `build-skills` replaces a built copy only when its current text is the committed one (git's
   `HEAD`) or exactly what the task last wrote there, which it records for each checkout in git's
-  own folder (`git rev-parse --git-path build-skills.json`). Otherwise it changes nothing, names
+  own folder (`git rev-parse --git-path build-skills.json`). Otherwise it leaves that copy, names
   the file, and says to move the change into the template, a passage, or `phrases.toml`, or to run
   it again with `--force` to discard it, such as after a merge conflict or `git stash pop`.
 - Setup makes each skill's generated copy, `internal/.generated/skills/<name>/`, from the skill's
@@ -141,7 +141,7 @@ Decided by the developer on 2026-10-10, changed on 2026-11-12, 2026-11-30, 2026-
 - A change to a passage changes every skill that uses it at once, so its review reads each built
   copy.
 - The checks read the working tree, not the commit, so a commit that leaves out a rebuilt copy
-  passes them and ships the old text. `docs/development/skills.md` will say that a commit changing a
+  passes them and ships the old text. `docs/development/skills.md` says that a commit changing a
   skill's text includes its built copy, and the release step should run the four checks on a
   clean checkout of the commit it releases.
 - Phrases hold both kinds of quotation marks, so they need TOML's quoting. A passage line that
@@ -165,6 +165,9 @@ Decided by the developer on 2026-10-10, changed on 2026-11-12, 2026-11-30, 2026-
   file anyone would naturally edit is the generated one.
 - Keeping `templates/shared-skill-scripts/` and adding `templates/shared-skill-text/` beside it,
   as decision 0011 set: three skill folders at the top of `templates/`, and more as skills come.
+- Splitting a passage around rules only one skill has, as `handoff` has two among the commit
+  rules (2026-12-28): each skill would need every part, in order, and one left out would drop
+  rules for when to commit.
 - Passages cut where identical text happens to sit; sharing only identical text; shared passages
   in TOML; moving text every skill needs into the operating rules; a pointer to a
   shared file (an agent may act before reading it); building each skill from a list of fragments;

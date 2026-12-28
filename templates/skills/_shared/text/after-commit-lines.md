@@ -1,0 +1,2 @@
+- `OFFLINE` or `PENDING`: the commit is safe on this PC, and a later sync pushes it.
+- `PROBLEM`: stop and show it. The files are safe on this PC.

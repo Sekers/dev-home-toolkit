@@ -16,8 +16,8 @@ from .settings import frontmatter_value
 # Files whose placeholders setup fills in. Any other file is copied as it is.
 TEXT_EXTENSIONS = {".md", ".txt", ".json", ".toml", ".yml", ".yaml", ".ps1", ".py", ".sh"}
 
-PLACEHOLDER = re.compile(r"\{\{(?:IF (?:NOT )?[\w:-]+|[A-Z_]+)\}\}")
-# The same, with its name, and the blank line after one that ends a paragraph.
+PLACEHOLDER = re.compile(r"\{\{(?:IF (?:NOT )?[\w:-]+|[A-Z_]+|[a-z]+:[\w-]+)\}\}")
+# One in capitals, with its name, and the blank line after one that ends a paragraph.
 FILLED_IN = re.compile(r"\{\{([A-Z_]+)\}\}(\n\n)?")
 # Text that depends on this PC's answer to a yes-or-no preference of the skill's, by its name:
 # {{IF offerCandidates}}, the text for a yes, {{ELSE}} and the text for a no, if any, and {{END}}.
@@ -31,6 +31,12 @@ CHOICE = re.compile(
 # approved with any arguments: plain words, then the only wildcard.
 APPROVAL = re.compile(r"\b(?:Bash|PowerShell)\(([^()]*)\)")
 ANY_ARGUMENTS = re.compile(r"([^\s*\"'`$]+(?: [^\s*\"'`$]+)*) \*")
+
+
+# What the development task build-skills writes in a skill's template folder, and the words it fills
+# in there besides the passages (decision 0012).
+BUILT_COPY = "built/SKILL.md"
+PHRASES = "phrases.toml"
 
 
 @dataclass(frozen=True)
@@ -139,8 +145,7 @@ def read_folder(folder: Path) -> FolderFiles:
     that of the text it writes, even when a template is saved meanwhile (decision 0013). Raises
     CannotReadError for one it can't read."""
     files = FolderFiles(folder, {}, {})
-    for path in generated_items(folder)[0]:
-        name = path.relative_to(folder).as_posix()
+    for name, path in installed_files(folder).items():
         if path.suffix.lower() in TEXT_EXTENSIONS:
             try:
                 files.texts[name] = read_text(path)
@@ -149,6 +154,19 @@ def read_folder(folder: Path) -> FolderFiles:
         else:
             files.others[name] = path
     return files
+
+
+def installed_files(folder: Path) -> dict[str, Path]:
+    """Which files a generated copy is made from, by the path each gets there. A skill's built copy
+    takes the place of its SKILL.md, whose passages only the development task build-skills fills
+    in, and what the task builds from stays out (decision 0012)."""
+    found = {path.relative_to(folder).as_posix(): path for path in generated_items(folder)[0]}
+    built = found.get(BUILT_COPY)
+    if built is None:
+        return found
+    left_out = (BUILT_COPY.split("/")[0], PHRASES)
+    kept = {name: path for name, path in found.items() if name.split("/")[0] not in left_out}
+    return {**kept, "SKILL.md": built}
 
 
 def fill_folder(files: FolderFiles, values: Mapping[str, str]) -> FolderFiles:

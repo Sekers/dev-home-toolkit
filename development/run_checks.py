@@ -4,12 +4,15 @@ went. With --what-if it only says which it would run. The exit code is 0 when ev
 
 - A change only to README.md or pages under docs/ runs the docs tests alone: only test_docs.py
   reads those files, and ruff and mypy check only Python.
-- A change only to those and to the prose of skills' SKILL.md files runs test_docs.py and
-  test_skill_scripts.py. Of a SKILL.md, setup and the skill scripts act only on its frontmatter,
+- A change only to those and to the prose of skills' built copies runs test_docs.py and
+  test_skill_scripts.py. Of a built copy, setup and the skill scripts act only on its frontmatter,
   its placeholders, and its text in backticks, copying the rest as it is, but for the text a
   placeholder leaves out by the answer to a preference, and the tests of setup
-  and sync check only those, so a change anywhere else in the file is prose. A SKILL.md without
-  frontmatter setup can find, before or after, gets the four checks.
+  and sync check only those, so a change anywhere else in the file is prose. One without
+  frontmatter setup can find, before or after, gets the four checks. What a built copy is made
+  from, a skill's SKILL.md, the passages, and the phrases, counts as prose: all of it but the name
+  in a SKILL.md's frontmatter, which its built copy repeats, reaches setup only through the built
+  copies, and test_skill_scripts.py fails when one isn't current.
 - Anything else, or nothing at all, runs the four checks.
 
 What changed is the working tree, staged or not, and any file git doesn't ignore that it doesn't
@@ -40,7 +43,11 @@ PROSE_TESTS = ("pytest tests/test_docs.py tests/test_skill_scripts.py",)
 # slowest run recorded, on a laptop's battery, took 386 (docs/development/research/
 # test-suite-timings.md).
 DEADLINE = 1800
-SKILL_FILE = re.compile(r"templates/skills/[^/]+/SKILL\.md")
+BUILT_COPY = re.compile(r"templates/skills/[^/]+/built/SKILL\.md")
+# What build-skills makes the built copies from.
+SOURCE = re.compile(
+    r"templates/skills/(?:[^/]+/(?:SKILL\.md|phrases\.toml)|_shared/text/[^/]+\.(?:md|toml))"
+)
 # Text in backticks, from a single backtick to a fenced block, which may span lines.
 IN_BACKTICKS = re.compile(r"(`+)(.+?)\1", re.DOTALL)
 PLACEHOLDER = re.compile(r"\{\{[^}]*\}\}")
@@ -87,14 +94,17 @@ def only_prose_changed(before: str | None, after: str | None) -> bool:
 
 def choose(paths: Sequence[str], texts: Texts) -> tuple[str, tuple[str, ...]]:
     """The line saying why, and the checks to run, when these paths changed. It reads the
-    texts of SKILL.md files only, and stops at the first path that needs the four checks."""
+    texts of built copies only, and stops at the first path that needs the four checks."""
     if not paths:
         return "Nothing changed since the last commit, so this takes the four checks:", FOUR_CHECKS
     prose = False
     for path in paths:
         if is_docs(path):
             continue
-        if SKILL_FILE.fullmatch(path):
+        if SOURCE.fullmatch(path):
+            prose = True
+            continue
+        if BUILT_COPY.fullmatch(path):
             if only_prose_changed(*texts(path)):
                 prose = True
                 continue

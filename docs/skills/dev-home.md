@@ -2,7 +2,7 @@
 
 These sync your dev-home with GitHub when you ask, list each skill and whether it's added to your
 agents, and show and change dev-home-toolkit's settings. The exact steps agents follow are in the
-skill itself: [`SKILL.md`](../../templates/skills/dev-home/SKILL.md).
+skill itself: [`SKILL.md`](../../templates/skills/dev-home/built/SKILL.md).
 
 | Command | What it does |
 | --- | --- |
