@@ -41,12 +41,20 @@ class Rendered:
     unknown: list[str]
 
 
+class CannotReadError(Exception):
+    """A file or folder setup needs can't be read: which one, and the error that says why."""
+
+    def __init__(self, path: Path, error: OSError) -> None:
+        super().__init__(f"{path}: {error}")
+        self.path = path
+        self.error = error
+
+
 @dataclass(frozen=True)
 class FolderFiles:
     """The files in a template folder, each by its path from there, with forward slashes: the text
-    of each file whose type is in TEXT_EXTENSIONS, and where every other file is. Setup reads
-    those one at a time, as it comes to each one's copy, since one can be large, such as an
-    image."""
+    of each file whose type is in TEXT_EXTENSIONS, and where every other file is. Setup never
+    holds more than one of those at a time, since one can be large, such as an image."""
 
     folder: Path
     texts: dict[str, str]
@@ -128,13 +136,16 @@ def unknown_placeholders(path: Path, text: str) -> list[str]:
 def read_folder(folder: Path) -> FolderFiles:
     """The files in a template folder, listed once, with each text read once. Setup reads all
     of a folder's text before it writes any of its generated copy: a skill's stamp is then always
-    that of the text it writes, even when a template is saved meanwhile, and a text that can't be
-    read leaves the whole copy as it was (decision 0013)."""
+    that of the text it writes, even when a template is saved meanwhile (decision 0013). Raises
+    CannotReadError for one it can't read."""
     files = FolderFiles(folder, {}, {})
     for path in generated_items(folder)[0]:
         name = path.relative_to(folder).as_posix()
         if path.suffix.lower() in TEXT_EXTENSIONS:
-            files.texts[name] = read_text(path)
+            try:
+                files.texts[name] = read_text(path)
+            except OSError as error:
+                raise CannotReadError(path, error) from error
         else:
             files.others[name] = path
     return files
@@ -190,11 +201,14 @@ def generated_items(folder: Path, *, with_cache: bool = False) -> tuple[list[Pat
     through it. It never looks inside a link, which may point anywhere, such as at a Python
     install. Without with_cache it also leaves out Python's bytecode cache folders (__pycache__),
     which Python writes beside the scripts when they run, so they aren't removed and rebuilt on
-    every run."""
+    every run. Raises CannotReadError for a folder it can't list."""
     files: list[Path] = []
     folders: list[Path] = []
-    with os.scandir(folder) as entries:
-        found = sorted(entries, key=lambda entry: entry.name)
+    try:
+        with os.scandir(folder) as entries:
+            found = sorted(entries, key=lambda entry: entry.name)
+    except OSError as error:
+        raise CannotReadError(folder, error) from error
     for entry in found:
         path = Path(entry.path)
         if is_link(path):

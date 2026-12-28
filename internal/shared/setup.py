@@ -56,7 +56,9 @@ copy agrees.
 The templates in this repo hold placeholders where paths go. Setup writes copies of the skills
 and the scripts they share, with this PC's paths filled in, to internal/.generated/, at the same
 paths they have under templates/, and links the skills into the agents. A pre-approval must match
-the start of a command's text exactly, so the paths can't be variables.
+the start of a command's text exactly, so the paths can't be variables. When setup can't read one
+of those skills or scripts, or its copy, it leaves all the copies as they are, says so, and goes on
+with the rest.
 
 Each agent gets its always-on rules as one file setup writes in its folder: dev-home-rules.md in
 each Claude Code folder's rules/, which Claude Code loads with every other .md file there, and
@@ -386,6 +388,20 @@ MOVE_WAIT_SECONDS = 0.2
 
 class CannotGoOnError(Exception):
     """Ends the run early, after a problem that the rest of setup can't get past."""
+
+
+@dataclass(frozen=True)
+class GeneratedChanges:
+    """What setup is about to change in destination, a generated folder: the files whose templates
+    are gone, every folder there, deepest first, each of which goes once it's empty, and of the
+    files that belong there, from their template folder, those whose copy differs or is missing.
+    files is None when the whole folder goes."""
+
+    destination: Path
+    files: generated.FolderFiles | None
+    old: list[Path]
+    folders: list[Path]
+    changed: list[str]
 
 
 @dataclass(frozen=True)
@@ -1623,11 +1639,12 @@ class Setup:
 
     # Generated files
 
-    def sync_generated_folder(
+    def plan_generated_folder(
         self, destination: Path, files: generated.FolderFiles | None = None
-    ) -> None:
-        """Makes destination hold exactly these files, from a template folder, already filled in.
-        With none, empties destination and removes it."""
+    ) -> GeneratedChanges | None:
+        """What it takes for destination to hold exactly these files, from a template folder,
+        already filled in, or with none, to be empty and gone. It changes nothing, and raises
+        CannotReadError for a file it can't read. None where setup leaves the folder alone."""
         # Something else made a link here, or in a folder above here, and it may point anywhere,
         # so setup neither writes through it nor empties it.
         linked = linked_folder(destination)
@@ -1637,55 +1654,31 @@ class Setup:
                 f"{linked} is a link, so setup left it alone. Setup writes that folder "
                 "itself: remove the link with cmd /c rmdir, then run setup.py again.",
             )
-            return
+            return None
 
         names = [*files.texts, *files.others] if files else []
         wanted = {os.path.normcase(name) for name in names}
-
-        # Old files and empty folders go first, so that a path that was a folder can become a
-        # file, and the other way around. Python's bytecode cache stays while the folder has
-        # templates.
-        if destination.exists():
-            old_files, folders = generated.generated_items(destination, with_cache=files is None)
-            for file in old_files:
-                if os.path.normcase(os.path.relpath(file, destination)) in wanted:
-                    continue
-                if not self.should(file, "Remove a generated file whose template is gone"):
-                    continue
-                try:
-                    remove_generated_file(file)
-                except OSError as error:
-                    self.status("PROBLEM", f"Could not remove the generated file {file}. {error}")
-                    continue
-                self.generated_changes += 1
-            # Empty folders, deepest first.
-            folders.sort(key=lambda folder: len(str(folder)), reverse=True)
-            if files is None:
-                folders.append(destination)
-            for folder in folders:
-                if any(folder.iterdir()):
-                    continue
-                if self.should(folder, "Remove an empty generated folder"):
-                    try:
-                        folder.rmdir()
-                    except OSError as error:
-                        self.status(
-                            "PROBLEM",
-                            f"Could not remove the empty generated folder {folder}. {error}",
-                        )
-
+        # Python's bytecode cache stays while the folder has templates.
+        there, folders = (
+            generated.generated_items(destination, with_cache=files is None)
+            if destination.exists()
+            else ([], [])
+        )
+        old = [
+            file
+            for file in there
+            if os.path.normcase(os.path.relpath(file, destination)) not in wanted
+        ]
+        # Deepest first, so that a folder is empty once the ones in it are gone.
+        folders.sort(key=lambda folder: len(str(folder)), reverse=True)
         if files is None:
-            return
+            if destination.exists():
+                folders.append(destination)
+            return GeneratedChanges(destination, None, old, folders, [])
+
+        changed: list[str] = []
         for name in names:
             target = destination / name
-            text = files.texts.get(name)
-            if text is None:
-                data = files.others[name].read_bytes()
-            else:
-                data = text.encode("utf-8")
-                self.unknown_placeholders.extend(
-                    generated.unknown_placeholders(files.folder / name, text)
-                )
             # A link to a file may point anywhere, so setup doesn't write through it.
             if is_link(target):
                 self.status(
@@ -1693,20 +1686,110 @@ class Setup:
                     f"{target} is a link, so setup left it alone. Setup writes that file itself: "
                     "remove the link, then run setup.py again.",
                 )
+            elif not target.is_file() or read_bytes(target) != file_data(files, name):
+                changed.append(name)
+        return GeneratedChanges(destination, files, old, folders, changed)
+
+    def sync_generated_folder(self, changes: GeneratedChanges) -> None:
+        """Makes these changes in a generated folder."""
+        # Old files and empty folders go first, so that a path that was a folder can become a
+        # file, and the other way around.
+        for file in changes.old:
+            if not self.should(file, "Remove a generated file whose template is gone"):
                 continue
-            if target.is_file() and target.read_bytes() == data:
+            try:
+                remove_generated_file(file)
+            except OSError as error:
+                self.status("PROBLEM", f"Could not remove the generated file {file}. {error}")
                 continue
+            self.generated_changes += 1
+        for folder in changes.folders:
+            if any(folder.iterdir()):
+                continue
+            if self.should(folder, "Remove an empty generated folder"):
+                try:
+                    folder.rmdir()
+                except OSError as error:
+                    self.status(
+                        "PROBLEM",
+                        f"Could not remove the empty generated folder {folder}. {error}",
+                    )
+
+        files = changes.files
+        if files is None:
+            return
+        for name, text in files.texts.items():
+            self.unknown_placeholders.extend(
+                generated.unknown_placeholders(files.folder / name, text)
+            )
+        for name in changes.changed:
+            target = changes.destination / name
             if not self.should(target, "Write a generated file"):
                 continue
             try:
                 target.parent.mkdir(parents=True, exist_ok=True)
                 if target.is_file():
                     make_writable(target)
-                target.write_bytes(data)
-            except OSError as error:
+                target.write_bytes(file_data(files, name))
+            except (OSError, generated.CannotReadError) as error:
                 self.status("PROBLEM", f"Could not write the generated file {target}. {error}")
                 continue
             self.generated_changes += 1
+
+    def remove_generated_folder(self, folder: Path) -> None:
+        """Empties a generated folder whose templates are gone, and removes it."""
+        changes = self.plan_generated_folder(folder)
+        if changes is not None:
+            self.sync_generated_folder(changes)
+
+    def generate_skills(
+        self,
+        skill_sources: Sequence[Path],
+        values: Mapping[str, str],
+        answers: Mapping[str, Mapping[str, bool]],
+    ) -> set[tuple[str, ...]] | None:
+        """Writes the generated copies of dev-home-toolkit's skills and of the scripts they
+        share, and returns the commands the skills pre-approve. A skill can need the scripts of
+        its own version, so setup reads them all, and the copies there now, before it changes any.
+        When it can't read one, it changes none, says so, and returns None: the next run tries
+        again (decision 0118)."""
+        generated_skills = GENERATED_ROOT / "skills"
+        commands: set[tuple[str, ...]] = set()
+        plans: list[GeneratedChanges | None] = []
+        try:
+            for skill in skill_sources:
+                destination = generated_skills / skill.name
+                skill_values = {**values, **generated.choices(answers.get(skill.name.lower(), {}))}
+                skill_values["SKILL_DIR"] = forward(destination)
+                files = generated.read_folder(skill)
+                commands |= generated.approved_commands(files.texts["SKILL.md"], skill_values)
+                filled = generated.fill_skill(files, skill_values)
+                plans.append(self.plan_generated_folder(destination, filled))
+            # The scripts the skills share. The skills run them from here, at the path
+            # SHARED_SKILL_SCRIPTS_DIR gives.
+            scripts = generated.read_folder(TOOLKIT_ROOT / "templates" / SHARED_SKILL_SCRIPTS)
+            filled = generated.fill_folder(scripts, values)
+            plans.append(self.plan_generated_folder(GENERATED_ROOT / SHARED_SKILL_SCRIPTS, filled))
+            expected = {os.path.normcase(skill.name) for skill in skill_sources}
+            expected.add(SHARED_WITH_SKILLS)
+            if generated_skills.exists():
+                for folder in sorted(generated_skills.iterdir()):
+                    stale = os.path.normcase(folder.name) not in expected
+                    if folder.is_dir() and not is_link(folder) and stale:
+                        plans.append(self.plan_generated_folder(folder))
+        except generated.CannotReadError as unread:
+            some = any((generated_skills / skill.name).exists() for skill in skill_sources)
+            left = "stay as setup last wrote them" if some else "aren't set up yet"
+            self.status(
+                "PROBLEM",
+                f"Could not read {unread.path}, so the skills that come with dev-home-toolkit "
+                f"{left}. Setup tries again on its next run. {unread.error}",
+            )
+            return None
+        for changes in plans:
+            if changes is not None:
+                self.sync_generated_folder(changes)
+        return commands
 
     # dev-home itself
 
@@ -4014,45 +4097,27 @@ class Setup:
         generated_skills = GENERATED_ROOT / "skills"
         forms = generated.command_forms(each.agent for each in agent_folders if each.set_up)
         answers = text_answers(settings.data, self.skills_declared(settings))
-        commands: set[tuple[str, ...]] = set()
-        for skill in skill_sources:
-            destination = generated_skills / skill.name
-            skill_values = {**values, "COMMAND_FORMS": forms}
-            skill_values |= generated.choices(answers.get(skill.name.lower(), {}))
-            skill_values["SKILL_DIR"] = forward(destination)
-            files = generated.read_folder(skill)
-            commands |= generated.approved_commands(files.texts["SKILL.md"], skill_values)
-            self.sync_generated_folder(destination, generated.fill_skill(files, skill_values))
-        expected = {os.path.normcase(skill.name) for skill in skill_sources}
-        expected.add(SHARED_WITH_SKILLS)
-        if generated_skills.exists():
-            for folder in sorted(generated_skills.iterdir()):
-                stale = os.path.normcase(folder.name) not in expected
-                if folder.is_dir() and not is_link(folder) and stale:
-                    self.sync_generated_folder(folder)
-        # The scripts the skills share. The skills run them from here, at the path
-        # SHARED_SKILL_SCRIPTS_DIR gives.
-        scripts = generated.read_folder(TOOLKIT_ROOT / "templates" / SHARED_SKILL_SCRIPTS)
-        self.sync_generated_folder(
-            GENERATED_ROOT / SHARED_SKILL_SCRIPTS, generated.fill_folder(scripts, values)
-        )
+        commands = self.generate_skills(skill_sources, {**values, "COMMAND_FORMS": forms}, answers)
         # The operating rules, filled in here so a placeholder they don't know is reported with
         # the others, below; step 5 writes them into each agent's rules file.
         operating_rendered = generated.render(OPERATING_TEMPLATE, values)
         self.unknown_placeholders.extend(operating_rendered.unknown)
         # The files only one agent gets: step 6 writes them, and step 7 removes them from each
         # folder answered no. The commands go in order, so that moving one within a skill, or to
-        # another, changes no file.
-        agent_files = {
-            agent: code_for(agent).agent_files(self, sorted(commands)) for agent in AGENTS
+        # another, changes no file. Without the commands, these files stay as they are, as the
+        # skills do.
+        agent_files: dict[Agent, Mapping[Path, bytes]] = {
+            agent: {} if commands is None else code_for(agent).agent_files(self, sorted(commands))
+            for agent in AGENTS
         }
-        # A folder here with no templates, such as one left from an older layout, is removed.
-        # A link here isn't setup's, so it stays.
-        if GENERATED_ROOT.exists():
+        # A folder here with no templates, such as one left from an older layout, is removed,
+        # unless the skills stayed as they were, since they may still use it. A link here isn't
+        # setup's, so it stays.
+        if commands is not None and GENERATED_ROOT.exists():
             for folder in sorted(GENERATED_ROOT.iterdir()):
                 stale = folder.name.lower() not in GENERATED_FOLDERS
                 if folder.is_dir() and not is_link(folder) and stale:
-                    self.sync_generated_folder(folder)
+                    self.remove_generated_folder(folder)
         note_path = GENERATED_ROOT / "README.txt"
         note_differs = not note_path.exists() or note_path.read_bytes() != FOLDER_NOTE.encode(
             "utf-8"
@@ -4069,13 +4134,16 @@ class Setup:
 
         for unknown in dict.fromkeys(self.unknown_placeholders):
             self.status("PROBLEM", f"A placeholder setup does not know, left as it is: {unknown}")
-        label = "Skills and their shared scripts with this PC's paths"
-        if self.generated_changes > 0:
-            self.status(
-                "WROTE", f"{label}: {self.generated_changes} file(s) changed in {GENERATED_ROOT}"
-            )
-        else:
-            self.status("OK", label)
+        # When the skills stayed as they were, the PROBLEM line says so instead.
+        if commands is not None:
+            label = "Skills and their shared scripts with this PC's paths"
+            if self.generated_changes > 0:
+                self.status(
+                    "WROTE",
+                    f"{label}: {self.generated_changes} file(s) changed in {GENERATED_ROOT}",
+                )
+            else:
+                self.status("OK", label)
 
         # 4. Skills, linked into each agent's personal skills folder: the dev-home-toolkit skills,
         # then the personal skills in dev-home, each where its plan adds it.
@@ -4102,7 +4170,9 @@ class Setup:
                     continue
                 link = folder / name
                 if folder in plan.added_to:
-                    self.sync_link(link, target, f"Skill '{name}' in {folder}")
+                    # One with no generated copy yet, since setup couldn't read the skills, waits.
+                    if commands is not None or target.exists():
+                        self.sync_link(link, target, f"Skill '{name}' in {folder}")
                     continue
                 why = next((why for left, why in plan.left_out if left == folder), None)
                 if why is not None and setup_link_target(link, skill_targets) is not None:
@@ -4681,6 +4751,21 @@ def setup_link_target(entry: Path, targets: Sequence[Path]) -> str | None:
     if not any(is_inside(found.target, target) for target in targets):
         return None
     return found.target
+
+
+def read_bytes(path: Path) -> bytes:
+    """A file's bytes. Raises CannotReadError when it can't be read."""
+    try:
+        return path.read_bytes()
+    except OSError as error:
+        raise generated.CannotReadError(path, error) from error
+
+
+def file_data(files: generated.FolderFiles, name: str) -> bytes:
+    """What the generated copy of one of a template folder's files holds, once they're filled in.
+    Raises CannotReadError for a file that isn't text and can't be read."""
+    text = files.texts.get(name)
+    return read_bytes(files.others[name]) if text is None else text.encode("utf-8")
 
 
 def skill_templates() -> list[Path]:

@@ -41,6 +41,9 @@ import pytest
 import layouts
 from read_only_launcher import DLL_CALLS, FAILED, GIT_READS, GIT_WRITING_OPTION, PROGRAMS
 
+if sys.platform == "win32":
+    import _winapi
+
 # This file is in development/tests/, two folders below the repo's root.
 REPO_ROOT = Path(__file__).resolve().parents[2]
 SANDBOX_ROOT = REPO_ROOT / "development" / ".test-sandbox"
@@ -135,6 +138,18 @@ class Run:
 
     def __str__(self) -> str:
         return f"exit code {self.code}:\n" + "\n".join(self.lines)
+
+
+@contextlib.contextmanager
+def held(path: Path) -> Iterator[None]:
+    """Holds a file so that nothing else can open it meanwhile, as a program that locks it does."""
+    if sys.platform != "win32":
+        pytest.skip("only Windows lets a program keep others from opening a file")
+    handle = _winapi.CreateFile(str(path), _winapi.GENERIC_READ, 0, 0, _winapi.OPEN_EXISTING, 0, 0)
+    try:
+        yield
+    finally:
+        _winapi.CloseHandle(handle)
 
 
 def make_junction(link: Path, target: Path) -> None:

@@ -17,9 +17,11 @@ and your rules joined, which setup writes again at each sync.
     written out in full, because the commands a skill may run without asking you are matched by
     their text, paths included. When Codex is set up on this PC, the copy also says how to type a
     skill's commands there, such as `$handoff next`. Setup rewrites this folder whenever it runs,
-    so don't edit it; put skills of your own in your dev-home. Python adds `__pycache__` folders
-    beside the scripts
-    when they run, so they start faster next time; setup leaves those alone. Setup also writes
+    so don't edit it; put skills of your own in your dev-home. When setup can't read one of these
+    files or the file it's made from, such as one another program has locked, it leaves all of
+    these skills and scripts as they were, says so, and tries again on its next run. Python adds
+    `__pycache__` folders beside the scripts when they run, so they start faster next time; setup
+    leaves those alone. Setup also writes
     `skill-states.json` there: whether it added each skill to your agents on this PC, and if not,
     why, with each skill's summary, which `/dev-home skills` shows. In `last-written\`, it keeps a
     copy of the rules file it last wrote in each agent's folder, of `dev-home-toolkit.rules` in

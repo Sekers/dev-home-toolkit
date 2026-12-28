@@ -28,6 +28,7 @@ from helpers import (
     Run,
     Sandbox,
     git,
+    held,
     layouts_checked,
     link_target,
     make_junction,
@@ -1070,40 +1071,93 @@ def test_a_template_saved_while_setup_runs_never_gets_the_older_texts_stamp(
     assert len(stamp_after) == 1 and stamp_after != stamp
 
 
-def test_a_text_setup_cant_read_leaves_the_whole_generated_copy_as_it_was(
-    box: Sandbox, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+HELD_FILES = (
+    "templates/skills/knowledge/SKILL.md",
+    "templates/skills/handoff/issue_status.py",
+    "templates/skills/handoff/images/logo.png",
+    "templates/skills/_shared/scripts/facts.py",
+    "internal/.generated/skills/knowledge/filing-rules.md",
+)
+
+
+@pytest.mark.parametrize("name", HELD_FILES)
+def test_a_skill_file_setup_cant_read_leaves_every_skill_as_it_was_and_the_rest_goes_on(
+    box: Sandbox, name: str
 ) -> None:
-    # As when another program holds one of a skill's templates for a moment. Setup reads all of
-    # a skill's text before it writes any file, so it doesn't stop with only some of them new.
-    code = shared_module(box, "generated")
-    folder = box.toolkit / "templates" / "skills" / "handoff"
-    skill, held = folder / "SKILL.md", folder / "issue_status.py"
-    copy = box.generated / "skills" / "handoff"
-    original = skill.read_bytes()
-    real_read = code.read_text
+    # A skill can need the shared scripts of its own version, so an update to both waits until
+    # setup can read every file (decision 0118). The end user's rules still arrive.
+    templates = box.toolkit / "templates" / "skills"
+    skills = box.generated / "skills"
+    changed = [templates / "dev-home" / "SKILL.md", templates / "handoff" / "SKILL.md"]
+    changed.append(templates / "_shared" / "scripts" / "prepare.py")
+    originals = {path: path.read_bytes() for path in changed}
+    image = templates / "handoff" / "images" / "logo.png"
+    gone = skills / "gone-skill" / "SKILL.md"
+    old_layout = box.generated / "old-scripts" / "old.py"
+    link = box.profile / ".claude" / "skills" / "handoff"
+    rule = box.content / "rules" / "_all-agents" / "mine" / "held.md"
+    rules_file = box.profile / ".claude" / "rules" / "dev-home-rules.md"
 
-    def refuse(path: Path) -> str:
-        if path == held:
-            raise PermissionError(13, "The process cannot access the file", str(path))
-        found: str = real_read(path)
-        return found
+    def files() -> dict[Path, bytes]:
+        return {path: path.read_bytes() for path in skills.rglob("*") if path.is_file()}
 
-    def files() -> dict[str, bytes]:
-        return {path.name: path.read_bytes() for path in copy.iterdir() if path.is_file()}
-
-    before = files()
-    monkeypatch.setattr(code, "read_text", refuse)
     try:
-        append(skill, "A line added to the skill.")
-        with layouts_checked(box):
-            returned = shared_module(box, "setup").main(["--quiet"])
-        out = capsys.readouterr().out
-        after = files()
+        image.parent.mkdir()
+        image.write_bytes(b"first")
+        write_text(gone, "a skill whose template is gone\n")
+        write_text(old_layout, "pass\n")
+        # As if an earlier run had copied the first image.
+        shutil.copytree(image.parent, skills / "handoff" / "images")
+        before, codex_before = files(), codex_rules(box).read_bytes()
+        for path in changed:
+            append(path, "# An update.")
+        image.write_bytes(b"second")
+        remove_link(link)
+        write_text(rule, "# Held\n\nA rule that still arrives.\n")
+        with held(box.toolkit / name):
+            during = setup(box)
+        kept, codex_kept = files(), codex_rules(box).read_bytes()
+        linked, old_layout_kept = link_target(link), old_layout.exists()
+        rules_during = read(rules_file)
+        after = setup(box)
+        landed = files()
     finally:
-        skill.write_bytes(original)
-        setup(box)
-    assert returned == 1 and held.name in out, out
-    assert after == before
+        for path, data in originals.items():
+            path.write_bytes(data)
+        shutil.rmtree(image.parent, ignore_errors=True)
+        rule.unlink(missing_ok=True)
+        restored = setup(box)
+    problems = [line for line in during.lines if line.startswith("PROBLEM")]
+    assert during.code == 1 and len(problems) == 1, str(during)
+    assert "skills that come with dev-home-toolkit stay as setup last wrote them" in problems[0]
+    assert Path(name).name in problems[0], problems[0]
+    assert kept == before and codex_kept == codex_before and old_layout_kept
+    assert linked == skills / "handoff" and "A rule that still arrives." in rules_during
+    assert after.code == 0 and not gone.exists() and not old_layout.exists(), str(after)
+    updated = {path for path in before if landed.get(path) != before[path]} - {gone}
+    copies = {skills / path.relative_to(templates) for path in [*changed, image]}
+    # Every file with the changed handoff skill's stamp changes along.
+    assert copies <= updated <= copies | set((skills / "handoff").glob("*.md")), updated
+    assert restored.code == 0 and not (skills / "handoff" / "images").exists(), str(restored)
+
+
+def test_a_first_run_that_cant_read_a_skill_adds_none_until_it_can(box: Sandbox) -> None:
+    # Nothing is linked to a generated copy that isn't there.
+    skills = box.generated / "skills"
+    link = box.profile / ".claude" / "skills" / "handoff"
+    shutil.rmtree(skills)
+    (box.generated / "skill-states.json").unlink()
+    remove_link(link)
+    with held(box.toolkit / "templates" / "skills" / "handoff" / "SKILL.md"):
+        during = setup(box)
+    linked, there = link.exists(follow_symlinks=False), skills.exists()
+    after = setup(box)
+    problems = [line for line in during.lines if line.startswith("PROBLEM")]
+    assert during.code == 1 and len(problems) == 1, str(during)
+    assert "dev-home-toolkit aren't set up yet. Setup tries again" in problems[0], problems[0]
+    assert not during.has_line(r"^WROTE\s+Skills"), str(during)
+    assert not linked and not there
+    assert after.code == 0 and link_target(link) == skills / "handoff", str(after)
 
 
 def test_copies_a_file_that_isnt_text_byte_for_byte(box: Sandbox) -> None:

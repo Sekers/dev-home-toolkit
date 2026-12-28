@@ -41,13 +41,14 @@ keeps every stamp a plain word in every shell, so neither a command nor an agent
 
 **Why one read, before setup writes anything:** with one read for the stamp and another for the
 generated copy, a template saved in between puts the new text on disk with the old text's stamp,
-which later brings a needless `RELOAD`. Reading all the text first also means that a text setup
-can't read leaves the skill's generated copy as it was, rather than partly new. And it would let
-setup check a whole skill before it changes the skill's copy, such as an end user's own skill
-once one can opt in to being generated
+which later brings a needless `RELOAD`. Reading all the text first also lets setup leave every
+generated copy as it was when it can't read a file
+([0118: Skill files setup can't read](0118-skill-files-setup-cant-read.md)), and would let it
+check a whole skill before it changes the skill's copy, such as an end user's own skill once one
+can opt in to being generated
 ([0110: Generating end users' skills](0110-generating-end-users-skills.md)). Files that aren't
-text, such as images, don't count toward the stamp and can be large, so setup reads each only as
-it comes to its copy.
+text, such as images, don't count toward the stamp and can be large, so setup never holds more
+than one of them at a time.
 
 **Options set aside:**
 
