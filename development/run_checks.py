@@ -31,8 +31,9 @@ DEVELOPMENT = Path(__file__).resolve().parent
 REPO_ROOT = DEVELOPMENT.parent
 # Each check as it's run from development/, and what runs one by hand from the repo's root.
 RUN = "uv run --directory development"
+WHOLE_RUN = "pytest"
 FOUR_CHECKS = (
-    "pytest",
+    WHOLE_RUN,
     "ruff check --config pyproject.toml ..",
     "ruff format --check --config pyproject.toml ..",
     "mypy",
@@ -167,7 +168,8 @@ def run(checks: Sequence[str], folder: Path, deadline: float = DEADLINE) -> bool
     """Runs the checks from folder, all at once, each as a module of the Python that runs this,
     whose environment holds the development tools. Prints how each went: a check that passed with
     the last line it printed, such as how many tests ran, and one that failed with everything it
-    printed. Returns whether they all passed."""
+    printed. Before it waits for the whole test run, it says so, since minutes with nothing printed
+    look like it hangs. Returns whether they all passed."""
     ends = time.monotonic() + deadline
     started: list[tuple[str, subprocess.Popen[str]]] = []
     failed: list[str] = []
@@ -185,6 +187,8 @@ def run(checks: Sequence[str], folder: Path, deadline: float = DEADLINE) -> bool
             started.append((check, process))
         # From the last, since the tests, which take the longest, come first.
         for check, process in reversed(started):
+            if check == WHOLE_RUN:
+                print(f"running  {check}, which can take several minutes", flush=True)
             late = ""
             try:
                 output, _ = process.communicate(timeout=max(0, ends - time.monotonic()))

@@ -218,6 +218,20 @@ def test_a_check_that_passes_shows_the_last_line_it_printed(
     assert lines == ["passed   good --all: 3 passed", "passed   silent", "Every check passed."]
 
 
+def test_says_that_the_whole_test_run_takes_a_while_before_it_waits_for_it(
+    checks: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    # Nothing else is printed for minutes. The quick checks are reported first.
+    (checks / "pytest.py").write_text("print('3 passed')\n", "utf-8")
+    assert run_checks.run(["pytest", "good"], checks)
+    assert capsys.readouterr().out.splitlines() == [
+        "passed   good: 3 passed",
+        "running  pytest, which can take several minutes",
+        "passed   pytest: 3 passed",
+        "Every check passed.",
+    ]
+
+
 def test_a_check_that_fails_shows_all_it_printed_and_the_others_still_run(
     checks: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
