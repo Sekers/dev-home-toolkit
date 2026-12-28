@@ -19,8 +19,10 @@ python-downloads = "never"
 testpaths = ["tests"]
 # The tests import their helpers from tests/, and the development tasks from here.
 pythonpath = ["tests", "."]
-# Each group of tests that shares a sandbox runs in one worker, and the groups run in parallel.
-addopts = ["-n", "auto", "--dist", "loadgroup"]
+# Each group of tests that shares a sandbox runs in one worker, and the groups run in parallel,
+# with a worker for each core, up to four. The longest group takes over a quarter of the tests'
+# time in all, so more would gain little (docs/development/research/test-suite-timings.md).
+addopts = ["-n", "auto", "--maxprocesses", "4", "--dist", "loadgroup"]
 
 [tool.coverage.run]
 # The tests run the scripts from each sandbox's copy of this repo: most as separate processes,

@@ -10,9 +10,10 @@ before proposing a commit, and points here; its rules apply too.
   check the whole repo from its root, skipping what git ignores. The tests check the working
   tree, uncommitted changes included, and need no network or GitHub.
 - pytest is the one entry point. It runs the tests in `development/tests/`, which
-  share `helpers.py`. `conftest.py` gives every test process the environment the scripts get
-  in the sandbox, for the tests that run the scripts' code in that process, and checks after
-  each worker's tests that nothing in the real profile points into a sandbox.
+  share `helpers.py`, with a worker for each core, up to four. `conftest.py` gives every
+  test process the environment the scripts get in the sandbox, for the tests that run the scripts'
+  code in that process, and checks after each worker's tests that nothing in the real profile
+  points into a sandbox.
 - `tasks.py run-checks` picks the checks a change needs from what changed since the last commit, so
   a change that can't affect most tests skips them: seconds instead of minutes. Then it runs them
   all at once. It prints the last line of each that passes, such as how many tests ran, and
