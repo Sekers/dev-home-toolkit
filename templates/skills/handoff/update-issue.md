@@ -319,8 +319,9 @@ stays until the item is removed (see "Update").
 After an update, suggest filing an item only when it really makes sense. It must pass every
 test:
 
-- `omitFromIssueOffers` from the facts doesn't leave it out: `bug` leaves out every item from
-  Bugs, `feature` every item from To do, `security` every security bug, and `all` everything.
+- `offerIssues` from the facts names its kind: `security` is every security bug, `bug` every other
+  item from Bugs, and `feature` every other item from To do. `all` names every kind, and `none` no
+  kind.
 - This session added or changed it, or it carries a reminder that's due: `(Issue: remind me)`,
   or `(Issue: remind me from <date>)` with that date today or earlier.
 - This session hasn't suggested it already.
@@ -339,7 +340,7 @@ test:
 A security bug is one that could let someone else read, change, or do what they shouldn't, or
 stop it working with crafted input: such as a leak of private data or secrets, an injection
 (including text that steers an AI agent), or a way around a sign-in or a permission check. When
-you're unsure whether an item is one, `security` doesn't leave it out.
+you're unsure whether an item is one, its kind is `bug` or `feature`, by its section.
 
 Suggest only items from To do or Bugs, and at most one per update: a bug when one qualifies, and
 of those that are left to choose from, the one likely to stay open longest. Most updates have

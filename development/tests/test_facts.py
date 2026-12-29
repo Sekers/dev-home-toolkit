@@ -398,7 +398,7 @@ def test_the_skills_topic_without_skills_of_the_users_own(box: Sandbox) -> None:
 # The preferences topic, which reads the sandbox's local-settings.json and the handoff skill's
 # dev-home-skill.json. It needs no project.
 
-LEFT_OUT = "omitFromIssueOffers"
+OFFERED = "offerIssues"
 
 
 def preference_facts(box: Sandbox, text: str) -> Run:
@@ -415,13 +415,13 @@ def preference_facts(box: Sandbox, text: str) -> Run:
 @pytest.mark.parametrize(
     ("value", "printed"),
     [
-        (None, "none"),
+        (None, "all"),
         ([], "none"),
-        (["all"], "all"),
+        (["security"], "security"),
         # In the order the skill declares them, leaving out what isn't one of them.
         (["feature", "secuirty", "bug"], "bug, feature"),
-        ({"$state": "default"}, "none"),
-        ("security", "none"),
+        ({"$state": "default"}, "all"),
+        ("security", "all"),
     ],
     ids=["unset", "none", "one", "two and a typo", "following the default", "not a list"],
 )
@@ -432,10 +432,10 @@ def test_the_preferences_topic_prints_each_preference_or_its_default(
     data.pop("skills", None)
     if value is not None:
         # A skill's name matches without case, as its folder's does.
-        data["skills"] = {"Handoff": {"preferences": {LEFT_OUT: value}}}
+        data["skills"] = {"Handoff": {"preferences": {OFFERED: value}}}
     result = preference_facts(box, json.dumps(data, indent=2) + "\n")
     assert result.code == 0, str(result)
-    assert result.lines == [f"{LEFT_OUT}: {printed}", "offerUpdates: work-done"], str(result)
+    assert result.lines == [f"{OFFERED}: {printed}", "offerUpdates: work-done"], str(result)
 
 
 @pytest.mark.parametrize(
@@ -450,7 +450,7 @@ def test_the_preferences_topic_prints_the_one_option_picked(
     data["skills"] = {"handoff": {"preferences": {"offerUpdates": value}}}
     result = preference_facts(box, json.dumps(data, indent=2) + "\n")
     assert result.code == 0, str(result)
-    assert result.lines == [f"{LEFT_OUT}: none", f"offerUpdates: {printed}"], str(result)
+    assert result.lines == [f"{OFFERED}: all", f"offerUpdates: {printed}"], str(result)
 
 
 def test_the_preferences_topic_with_settings_it_cant_read_prints_the_defaults(
@@ -459,7 +459,7 @@ def test_the_preferences_topic_with_settings_it_cant_read_prints_the_defaults(
     for text in ("{ not json", "[]"):
         result = preference_facts(box, text)
         assert result.code == 0, str(result)
-        assert result.lines == [f"{LEFT_OUT}: none", "offerUpdates: work-done"], str(result)
+        assert result.lines == [f"{OFFERED}: all", "offerUpdates: work-done"], str(result)
 
 
 def test_the_preferences_topic_needs_a_skill(box: Sandbox) -> None:

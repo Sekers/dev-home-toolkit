@@ -3655,9 +3655,9 @@ def test_configure_alone_shows_the_settings_and_how_to_change_them(
     assert result.has_line(pattern), str(result)
     # Each preference, by its label, with the name to change it by.
     pattern = (
-        r"^\s+Leave out of GitHub issue offers \(handoff skill\): not answered yet \(defaults to "
-        r"none\)\. To change it: skills\.handoff\.preferences\.omitFromIssueOffers=<names>\|none\|"
-        r"default, where <names> is one or more of bug, security, feature, all, separated by "
+        r"^\s+Which items to offer as GitHub issues \(handoff skill\): not answered yet \(defaults "
+        r"to all\)\. To change it: skills\.handoff\.preferences\.offerIssues=<names>\|none\|"
+        r"default, where <names> is one or more of all, bug, security, feature, separated by "
         r"commas, which replace any set now$"
     )
     assert result.has_line(pattern), str(result)
@@ -4265,17 +4265,17 @@ def test_the_dev_home_skills_configure_commands_work_as_written(
         ("skills.nobody.preferences.tidy=true", r"No skill named nobody declares preferences\."),
         ("skills.nobody.addToAgents=true", r"There is no skill named nobody\."),
         (
-            "skills.handoff.preferences.omitFromIssueOffers=bug,secuirty",
-            r"skills\.handoff\.preferences\.omitFromIssueOffers takes bug, security, feature, "
-            r"all, none, or default, not secuirty\. Did you mean security\?",
+            "skills.handoff.preferences.offerIssues=bug,secuirty",
+            r"skills\.handoff\.preferences\.offerIssues takes all, bug, security, feature, none, "
+            r"or default, not secuirty\. Did you mean security\?",
         ),
         (
-            "skills.handoff.preferences.omitFromIssueOffers=true",
-            r"skills\.handoff\.preferences\.omitFromIssueOffers takes .*, not true\.",
+            "skills.handoff.preferences.offerIssues=true",
+            r"skills\.handoff\.preferences\.offerIssues takes .*, not true\.",
         ),
         (
-            "skills.handoff.preferences.omitFromIssueOffers=bug,",
-            r"skills\.handoff\.preferences\.omitFromIssueOffers takes .*, not a blank\.",
+            "skills.handoff.preferences.offerIssues=bug,",
+            r"skills\.handoff\.preferences\.offerIssues takes .*, not a blank\.",
         ),
         (
             "skills.handoff.preferences.offerUpdates=stoping",
@@ -4291,9 +4291,8 @@ def test_the_dev_home_skills_configure_commands_work_as_written(
             r"skills\.handoff\.preferences\.offerUpdates takes .*, not a blank\.",
         ),
         (
-            "skills.handoff.preferences.omitFromIssueOffers=bug,none",
-            r"skills\.handoff\.preferences\.omitFromIssueOffers takes .*, not bug,none: none goes "
-            r"alone\.",
+            "skills.handoff.preferences.offerIssues=bug,none",
+            r"skills\.handoff\.preferences\.offerIssues takes .*, not bug,none: none goes alone\.",
         ),
         (
             "skills.dev-home.addToAgents=false",
@@ -4673,15 +4672,13 @@ def test_skill_preferences_are_read_checked_and_set(box: Sandbox, settings_kept:
 
 
 def test_a_multi_select_is_set_checked_and_read(box: Sandbox, settings_kept: Path) -> None:
-    name = "skills.handoff.preferences.omitFromIssueOffers"
+    name = "skills.handoff.preferences.offerIssues"
     before = read(settings_kept)
 
     def saved_by(value: str) -> object:
         result = setup_configure(box, f"{name}={value}")
         assert result.code == 0, str(result)
-        return json.loads(read(settings_kept))["skills"]["handoff"]["preferences"][
-            "omitFromIssueOffers"
-        ]
+        return json.loads(read(settings_kept))["skills"]["handoff"]["preferences"]["offerIssues"]
 
     # In any case, saved as declared, in the order declared.
     assert saved_by("Feature, security") == ["security", "feature"]
@@ -4693,18 +4690,18 @@ def test_a_multi_select_is_set_checked_and_read(box: Sandbox, settings_kept: Pat
 
     def checked(value: object) -> Run:
         edited = json.loads(before)
-        edited["skills"]["handoff"]["preferences"] = {"omitFromIssueOffers": value}
+        edited["skills"]["handoff"]["preferences"] = {"offerIssues": value}
         write_text(settings_kept, json.dumps(edited, indent=2) + "\n")
         result = setup(box)
         assert result.code == 1, str(result)
         kept = json.loads(read(settings_kept))["skills"]["handoff"]["preferences"]
-        assert kept == {"omitFromIssueOffers": value}, kept
+        assert kept == {"offerIssues": value}, kept
         return result
 
     # A typo is ignored alone, with the option it's closest to, if any.
     listed = checked(["secuirty", "bug", "wish"])
     path = re.escape(name)
-    options = r"which isn't one of bug, security, feature, or all, so setup ignores it\."
+    options = r"which isn't one of all, bug, security, or feature, so setup ignores it\."
     for said in (
         rf'{path} in local-settings\.json lists "secuirty", {options} Did you mean "security"\? '
         r"Fix it there\.$",
@@ -4712,12 +4709,11 @@ def test_a_multi_select_is_set_checked_and_read(box: Sandbox, settings_kept: Pat
     ):
         assert listed.has_line(rf"^PROBLEM\s+{said}"), str(listed)
     shown = run_python(box, "setup.py", "--configure")
-    assert shown.has_line(r"^\s+Leave out of GitHub issue offers \(handoff skill\): bug\. "), str(
-        shown
-    )
+    said = r"^\s+Which items to offer as GitHub issues \(handoff skill\): bug\. "
+    assert shown.has_line(said), str(shown)
     pattern = (
         rf"^PROBLEM\s+{path} in local-settings\.json is \"bug\", which isn't a list of its "
-        r"options' names, so it counts as none, its default\. Fix it there\.$"
+        r"options' names, so it counts as all, its default\. Fix it there\.$"
     )
     assert checked("bug").has_line(pattern)
 

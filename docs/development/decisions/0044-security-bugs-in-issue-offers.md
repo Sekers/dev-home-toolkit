@@ -13,9 +13,9 @@ GitHub's draft security advisories keep it private until a fix is out. Filing on
   When the agent is unsure whether an item is one, it offers the item with the warning, and says
   it may be a security bug, even while security bugs are left out of offers.
 - Each PC can leave security bugs out of the offers, with the handoff skill's preference
-  `omitFromIssueOffers`, which covers other kinds of items too since 2026-12-22
-  ([0108: What issue offers leave out](0108-what-issue-offers-leave-out.md)). `/handoff issue` still
-  lists them, and filing by name still works.
+  `offerIssues`, which picks the kinds of items to offer
+  ([0108: Which items to offer as issues](0108-which-items-to-offer-as-issues.md)).
+  `/handoff issue` still lists them, and filing by name still works.
 - The skill learns it from `facts.py`'s `preferences` topic, in its start-up call. The topic
   prints only the running skill's preferences, by name, with this PC's values.
 - The docs, not the offer, say how to change the preference

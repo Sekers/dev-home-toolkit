@@ -208,7 +208,7 @@ THE PREFERENCES TOPIC
 Prints each preference the skill named by --skill declares in its dev-home-skill.json, one line
 each, by its name, with this PC's value from local-settings.json in dev-home-toolkit's folder:
 
-    omitFromIssueOffers: security, feature
+    offerIssues: bug, feature
 
 A yes-or-no preference saved as true or false prints that, a multi-select prints the options its
 saved list names, or none, and a single-select prints the option saved. Anything else, such as one

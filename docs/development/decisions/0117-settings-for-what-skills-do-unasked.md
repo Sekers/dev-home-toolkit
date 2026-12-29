@@ -7,8 +7,8 @@ preference of the skill's, when different people would want different things. Wh
 which anyone who adds it wants, gets none, so the settings stay few. Decided by the developer on
 2026-12-26, and changed on 2026-12-27 (no line on how to stop an offer).
 
-- Three came with this decision, beside `handoff`'s `omitFromIssueOffers`
-  ([0108](0108-what-issue-offers-leave-out.md)), each saved per PC, as every preference is
+- Three came with this decision, beside `handoff`'s `offerIssues`
+  ([0108](0108-which-items-to-offer-as-issues.md)), each saved per PC, as every preference is
   ([settings.md](../settings.md)):
 
   | Skill | Preference | Default | What it decides |
@@ -77,7 +77,7 @@ which anyone who adds it wants, gets none, so the settings stay few. Decided by 
 - Saving the answers once for every PC, in `dev-home.json`: preferences would work two ways, and
   each change would be a commit.
 - One list of everything skills may do unasked: a saved list leaves out what's added later, without
-  the end user knowing (0108).
+  the end user knowing.
 - A line beside each offer on how to stop it, as until 2026-12-27: people who want the offer read it
   every time.
 - That line only until the end user answers the setting: one Enter at setup's first run answers them

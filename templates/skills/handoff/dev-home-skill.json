@@ -1,17 +1,17 @@
 {
   "summary": "Keep a private note for each project: where the work stands and what's next",
   "preferences": {
-    "omitFromIssueOffers": {
+    "offerIssues": {
       "type": "multi-select",
-      "default": [],
+      "default": ["all"],
       "options": {
-        "bug": { "help": "every item from Bugs, security bugs included" },
-        "security": { "help": "security bugs only" },
-        "feature": { "help": "every item from To do" },
-        "all": { "help": "nothing is offered" }
+        "all": { "help": "every kind, including any added later" },
+        "bug": { "help": "bugs, other than security bugs" },
+        "security": { "help": "security bugs, each with a warning" },
+        "feature": { "help": "features and other improvements, from To do" }
       },
-      "label": "Leave out of GitHub issue offers",
-      "help": "Kinds of items agents don't offer to file as GitHub issues after an update. /handoff issue still lists and files them, and nothing is filed without your yes."
+      "label": "Which items to offer as GitHub issues",
+      "help": "Kinds of items agents offer to file as GitHub issues after updating the handoff. /handoff issue lists and files every kind, whatever you pick here, and nothing is filed without your yes."
     },
     "offerUpdates": {
       "type": "single-select",

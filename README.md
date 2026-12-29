@@ -182,7 +182,7 @@ one's name is its path. Setup can change most of them by name too, without the m
   or `false`. Until you choose, it follows the skill's default, and setup saves it as
   `{"$state": "unanswered"}`. `dev-home` is always added, so it has none.
 - A skill's preferences go under `skills` too, such as
-  `"skills": {"handoff": {"preferences": {"omitFromIssueOffers": ["feature"]}}}`.
+  `"skills": {"handoff": {"preferences": {"offerIssues": ["bug", "feature"]}}}`.
 - A setting with a default can also be `{"$state": "default"}`, which follows the default even if
   a later version of dev-home-toolkit changes it, where a value you write stays as you wrote it.
   `--configure '<name>=default'` writes it for you.

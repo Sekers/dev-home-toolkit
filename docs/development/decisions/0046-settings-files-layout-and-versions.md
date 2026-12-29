@@ -13,7 +13,7 @@ path, as in git config and Codex's `-c`:
   "updates": { "installAutomatically": false, "checkEveryHours": 24 },
   "claudeCode": { "folders": { "~/.claude-second": { "setUp": true } } },
   "codex": { "homes": { "~/.codex": { "setUp": true } } },
-  "skills": { "handoff": { "preferences": { "omitFromIssueOffers": ["security"] } } }
+  "skills": { "handoff": { "preferences": { "offerIssues": ["bug", "feature"] } } }
 }
 ```
 

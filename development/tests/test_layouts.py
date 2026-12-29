@@ -64,8 +64,8 @@ def test_each_list_holds_exactly_what_the_code_writes(
     assignments = [
         "updates.checkEveryHours=6",
         "updates.installAutomatically=default",
-        "skills.handoff.preferences.omitFromIssueOffers=security,feature",
-        "skills.handoff.preferences.omitFromIssueOffers=default",
+        "skills.handoff.preferences.offerIssues=bug,feature",
+        "skills.handoff.preferences.offerIssues=default",
         "skills.handoff.preferences.offerUpdates=stopping",
         "skills.knowledge.addToAgents=true",
         f"claudeCode.folders?={second.as_posix()}@3",

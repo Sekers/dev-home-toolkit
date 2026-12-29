@@ -842,7 +842,7 @@ def test_asks_each_question_whose_answer_isnt_saved_yet_then_never_again(
         "handoff": {
             **default,
             "preferences": {
-                "omitFromIssueOffers": {"$state": "default"},
+                "offerIssues": {"$state": "default"},
                 "offerUpdates": {"$state": "default"},
             },
         },
@@ -2067,9 +2067,9 @@ CHANGE_SKILLS = r"^Change any of these\? \[y/N\]: $"
 # after a question too long to share one.
 WITH_DEFAULT = r"'y', 'n', or 'd' for the default \((yes|no)\) \[[yY]/[nN]/[dD]\]: $"
 # The handoff skill's preference, a multi-select, and the answers it takes.
-LEFT_OUT = "handoff skill: Leave out of GitHub issue offers?"
+WHICH_TO_OFFER = "handoff skill: Which items to offer as GitHub issues?"
 WITH_OPTIONS = (
-    r"^Numbers such as '2' or '2,3', 'n' for none, or 'd' for the default \(none\) "
+    r"^Numbers such as '2' or '2,3', 'n' for none, or 'd' for the default \(all\) "
     r"\[(D|N|[\d,]+)\]: $"
 )
 
@@ -2134,9 +2134,9 @@ def test_the_skills_row_opens_each_skill_and_preference_and_changes_the_one_pick
         r"^     Think a decision through before recommending, or have fresh agents test it$",
         r"^  6  mine                     not answered yet \(defaults to yes\)$",
         r"^handoff skill preferences$",
-        r"^  7  Leave out of GitHub issue offers   not answered yet \(defaults to none\)$",
+        r"^  7  Which items to offer as GitHub issues   not answered yet \(defaults to all\)$",
         r"^knowledge skill preferences$",
-        r"^  8  When to offer a handoff update     not answered yet \(defaults to work-done\)$",
+        r"^  8  When to offer a handoff update {10}not answered yet \(defaults to work-done\)$",
         r"^  9  Offer knowledge candidates +not answered yet \(defaults to yes\)$",
         r"^pre-commit-change-check skill preferences$",
         r"^  10 Run before every commit +not answered yet \(defaults to no\)$",
@@ -2147,8 +2147,8 @@ def test_the_skills_row_opens_each_skill_and_preference_and_changes_the_one_pick
         r"this PC\.$",
         # Shown again after the changes: the main menu counts the no.
         r"^  2  handoff                  no$",
-        r"^  7  Leave out of GitHub issue offers   security, feature$",
-        r"^  8  When to offer a handoff update     stopping$",
+        r"^  7  Which items to offer as GitHub issues   bug, security$",
+        r"^  8  When to offer a handoff update          stopping$",
         r"^  9  Offer knowledge candidates +no$",
         r"^\s+10\s+Skills >\s+5 added, 1 not added, 4 preferences$",
     ):
@@ -2159,19 +2159,20 @@ def test_the_skills_row_opens_each_skill_and_preference_and_changes_the_one_pick
     # A multi-select lists its options between its help and its question.
     shown = [
         "",
-        "Kinds of items agents don't offer to file as GitHub issues after an update. "
-        "/handoff issue still",
-        "lists and files them, and nothing is filed without your yes.",
+        "Kinds of items agents offer to file as GitHub issues after updating the handoff. "
+        "/handoff issue",
+        "lists and files every kind, whatever you pick here, and nothing is filed without your "
+        "yes.",
         "",
-        "  1  bug        every item from Bugs, security bugs included",
-        "  2  security   security bugs only",
-        "  3  feature    every item from To do",
-        "  4  all        nothing is offered",
+        "  1  all        every kind, including any added later",
+        "  2  bug        bugs, other than security bugs",
+        "  3  security   security bugs, each with a warning",
+        "  4  feature    features and other improvements, from To do",
         "",
-        LEFT_OUT,
-        "Numbers such as '2' or '2,3', 'n' for none, or 'd' for the default (none) [D]: 2,3",
+        WHICH_TO_OFFER,
+        "Numbers such as '2' or '2,3', 'n' for none, or 'd' for the default (all) [D]: 2,3",
     ]
-    start = lines.index(LEFT_OUT) - shown.index(LEFT_OUT)
+    start = lines.index(WHICH_TO_OFFER) - shown.index(WHICH_TO_OFFER)
     assert lines[start : start + len(shown)] == shown, out
     # So does a single-select.
     shown = [
@@ -2192,7 +2193,7 @@ def test_the_skills_row_opens_each_skill_and_preference_and_changes_the_one_pick
     assert saved["skills"]["handoff"] == {
         "addToAgents": False,
         "preferences": {
-            "omitFromIssueOffers": ["security", "feature"],
+            "offerIssues": ["bug", "security"],
             "offerUpdates": "stopping",
         },
     }, saved
@@ -2216,7 +2217,7 @@ def test_a_in_the_skills_section_goes_through_each_setting_it_can_change(
             # A question too long for its line goes above the keys: this skill's two, whose name
             # is long, and the handoff skill's preference's.
             rf"^{WITH_DEFAULT}": ["", "y"],
-            WITH_OPTIONS: "4",
+            WITH_OPTIONS: "1",
             WITH_ONE_OPTION: "",
         }
     )
@@ -2230,7 +2231,7 @@ def test_a_in_the_skills_section_goes_through_each_setting_it_can_change(
     default = {"$state": "default"}
     assert saved["skills"]["handoff"] == {
         "addToAgents": default,
-        "preferences": {"omitFromIssueOffers": ["all"], "offerUpdates": default},
+        "preferences": {"offerIssues": ["all"], "offerUpdates": default},
     }, saved
     assert saved["skills"]["knowledge"] == {
         "addToAgents": False,
@@ -2396,8 +2397,8 @@ def test_a_run_by_hand_lists_what_has_no_answer_and_enter_saves_each_default(
         "  mine                     yes (the default)",
         "",
         "handoff skill preferences",
-        "  Leave out of GitHub issue offers   none (the default)",
-        "  When to offer a handoff update     work-done (the default)",
+        "  Which items to offer as GitHub issues   all (the default)",
+        "  When to offer a handoff update          work-done (the default)",
         "",
         "knowledge skill preferences",
         "  Offer knowledge candidates   yes (the default)",
@@ -2413,7 +2414,7 @@ def test_a_run_by_hand_lists_what_has_no_answer_and_enter_saves_each_default(
     default = {"$state": "default"}
     assert saved["skills"]["handoff"] == {
         "addToAgents": default,
-        "preferences": {"omitFromIssueOffers": default, "offerUpdates": default},
+        "preferences": {"offerIssues": default, "offerUpdates": default},
     }, saved
     assert saved["skills"]["knowledge"]["preferences"] == {"offerCandidates": default}, saved
     check = saved["skills"]["pre-commit-change-check"]
@@ -2446,7 +2447,7 @@ def test_a_yes_opens_the_skills_section_and_leaving_it_saves_the_default_of_the_
     }, saved
     assert saved["skills"]["mine"] == {"addToAgents": default}, saved
     assert saved["skills"]["handoff"]["preferences"] == {
-        "omitFromIssueOffers": default,
+        "offerIssues": default,
         "offerUpdates": default,
     }, saved
 
@@ -2487,7 +2488,7 @@ def test_a_skill_that_cant_be_answered_here_never_asks_about_skills(
         for name in ("handoff", "knowledge", "mine", "pre-commit-change-check", "think-it-through"):
             data["skills"][name]["addToAgents"] = True
         data["skills"]["handoff"]["preferences"] = {
-            "omitFromIssueOffers": [],
+            "offerIssues": [],
             "offerUpdates": "never",
         }
         data["skills"]["knowledge"]["preferences"] = {"offerCandidates": True}

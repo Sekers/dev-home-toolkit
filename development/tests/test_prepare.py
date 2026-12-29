@@ -37,7 +37,7 @@ FACT_KEYS = [
     "checked",
     "newer",
     "behind",
-    "omitFromIssueOffers",
+    "offerIssues",
     "offerUpdates",
 ]
 

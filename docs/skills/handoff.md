@@ -146,18 +146,20 @@ is your go-ahead. Some examples:
   you, or, in a mode that decides for you, such as Claude Code's auto mode, its own reviewer
   decides ([how to always be asked](../reference/approvals.md#filing-an-issue)). Issues work for
   projects on GitHub, with `gh` signed in.
-- **You can stop the issue offers,** all of them or only some kinds, with
+- **You choose which items are offered as issues,** or stop the offers, with
   [`/dev-home configure`](dev-home.md), such as `/dev-home configure stop offering issues`. The
-  setting is "Leave out of GitHub issue offers"
-  (`skills.handoff.preferences.omitFromIssueOffers`), and takes any of these: `bug` for every item
-  from Bugs, `security` for security bugs only, `feature` for every item from To do, and `all`.
-  Each PC has its own. `/handoff issue` still lists every kind, and files any item you name.
+  setting is "Which items to offer as GitHub issues" (`skills.handoff.preferences.offerIssues`).
+  Unless you change it, it's `all`: every kind, including any added later. Or pick any of these
+  kinds: `bug` for bugs other than security bugs, `security` for security bugs, and `feature` for
+  features and other improvements, from To do. `none` stops the offers. Each PC has its own.
+  `/handoff issue` still lists every kind, and files any item you name.
 - **Security bugs come with a warning,** when they're suggested and when you file one: a public
   issue tells everyone about the hole before it's fixed, and GitHub's draft security advisories
   keep it private instead. A security bug is one that could let someone else read, change, or do
   what they shouldn't, or stop it working with crafted input, such as a leak of private data, an
   injection (text that steers an AI agent included), or a way around a sign-in. An item that
-  only may be one gets the warning too, and may still be suggested when you leave out `security`.
+  only may be one gets the warning too, and may be suggested even when you haven't picked
+  `security`.
 - **Closed issues.** Each update checks the issues the handoff links to. An item filed as an
   issue that closed as completed is removed. Another item that tracks that issue, or depends on
   it, such as the bug it fixed, is rewritten around what the fix leaves to do, or removed when
