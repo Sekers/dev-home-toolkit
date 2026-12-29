@@ -542,23 +542,26 @@ def test_the_pre_commit_change_check_runs_when_asked_or_set_to_and_reports_in_fi
     assert f"**{report}: full**" in text and '"fixes only"' in text and '"skipped"' in text
     # The report says what the statements were compared with and what the code was run on, so
     # "full" can't mean the code was only reread.
-    assert "- The change: compared each statement with <what>" in text
+    assert "- The change: went through <which files> piece by piece" in text
     assert "- Code run: <" in text and '"only read, because <why>"' in text
-    # Fixing is a step of its own, which runs fixed code again, and the second look at the wording
-    # comes after it, since a fix can make wording wrong.
+    assert "- The wording, last: compared each statement in <which files" in text
+    # Fixing is a step of its own, which runs fixed code again, and the wording comes after it,
+    # since a fix can make wording wrong. It's gone over once, so no earlier step asks for it.
     prose = " ".join(text.split())
-    fixes, wording = prose.index("4. **The fixes.**"), prose.index("5. **The wording again, last,")
+    fixes, wording = prose.index("4. **The fixes.**"), prose.index("5. **The wording, last.**")
     assert fixes < prose.index("run fixed code again") < wording
+    assert "every statement" not in prose[:wording] and "each statement" not in prose[:wording]
     assert "if that changes code, repeat this step" in prose[wording:]
     # That look can lead to a fix that needs running too, so the script goes only after it.
     assert prose.index("delete the throwaway script") > wording
-    assert "- Wording again, after any code fixes: every statement in <which files" in text
-    # Both looks cover the commit message, so the first step has it written first.
-    assert "1. **The change itself.** If a commit is coming and has no message yet, write" in prose
+    # Agents write a new commit message with the report, so the report says a message was checked
+    # only when there already was one.
+    assert "and its commit message if it already has one" in prose
+    assert "and the commit message if there already was one>" in text
     page = (REPO_ROOT / "docs" / "skills" / f"{name}.md").read_text(encoding="utf-8")
     for word in ("full", "fixes only", "skipped"):
         assert f"**{report}: {word}**" in page, word
-    assert '"Code run" line' in page and '"Wording again" line' in page
+    assert '"Code run" line' in page and '"The wording, last" line' in page
 
 
 @pytest.mark.parametrize("skill", skills_that_sync(), ids=lambda p: p.name)

@@ -24,15 +24,15 @@ these files for bugs, and for issues these changes cause elsewhere".
   rule of yours, ask. The setting is "Run before every commit"
   (`skills.pre-commit-change-check.preferences.runBeforeCommit`), and it's on by default. Each PC
   has its own. Restart your agents after a change, so they load it.
-- **What it checks:** the whole change and its commit message, piece by piece, for what it gets
-  wrong, misses, or wrongly lets through, and for statements that say more than the evidence shows.
-  It also runs changed code on a few cases its tests leave out, such as empty or malformed input,
-  unless the code can't run there or could touch something real, such as a live system. Then the
-  rest of the project, for what the change breaks there, leaves wrong, or leaves out, such as help
-  text and docs. The agent fixes what it can confirm, runs fixed code again, and reports the rest,
-  including any problem the change didn't cause. When the change includes code, it goes over the
-  wording once more at the end, since a fix can make a comment or a docs page wrong. A settings file
-  that a program reads counts as code.
+- **What it checks:** the whole change, piece by piece, for what it gets wrong, misses, or wrongly
+  lets through. It also runs changed code on a few cases its tests leave out, such as empty or
+  malformed input, unless the code can't run there or could touch something real, such as a live
+  system. Then the rest of the project, for what the change breaks there, leaves wrong, or leaves
+  out, such as help text and docs. The agent fixes what it can confirm, runs fixed code again, and
+  reports the rest, including any problem the change didn't cause. Last, it goes over the wording,
+  for statements that are untrue or say more than the evidence shows. That comes last because a fix
+  can make a comment or a docs page wrong. A commit message that's already written is checked too,
+  but one the agent writes afterwards isn't. A settings file that a program reads counts as code.
 - **The report tells you whether it ran.** It comes right before the question about the commit, and
   starts with one of these:
 
@@ -42,12 +42,12 @@ these files for bugs, and for issues these changes cause elsewhere".
   | **Pre-commit change check: fixes only** | It covered only fixes made since its last report. |
   | **Pre-commit change check: skipped** | It didn't check, for the reason it gives, such as a change that only fixes a typo. |
 
-  Below that, it says what it compared the statements with, what it fixed, what it left and why,
-  what it searched for, and what it didn't check. Its "Code run" line says which cases it ran the
-  changed code on, or that it only read the code, and why. For a change with code, its
-  "Wording again" line names the files whose wording it went over a second time, and what it found
-  there. With no line from the table, take it that no check was done. The report is the agent's own
-  word, so when it matters, repeat a search it names.
+  Below that, it says which files it went through, what it fixed, what it left and why, what it
+  searched for, and what it didn't check. Its "Code run" line says which cases it ran the changed
+  code on, or that it only read the code, and why. Its "The wording, last" line says which files'
+  statements it checked, and what it compared them with. With no line from the table, take it that
+  no check was done. The report is the agent's own word, so when it matters, repeat a search it
+  names.
 - **It doesn't find everything.** A second check often finds something the first one missed. For a
   big or risky change, ask for a second agent too, or for Claude Code's `/code-review` or Codex's
   `/review`, which look for bugs in code. The skill starts none of those unless you ask, since they

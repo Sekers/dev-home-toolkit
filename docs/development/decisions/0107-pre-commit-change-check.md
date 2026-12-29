@@ -15,17 +15,21 @@ in the project that it breaks or leaves wrong.
 - It runs changed code on a few cases its tests leave out, unless that can't be done there or could
   touch something real, such as a live system. A settings file that a program reads counts as code.
 - Its steps are in the order the work happens: check the change, run its code, check everything
-  else, fix, then go over the wording again.
-- When the change includes code, it goes over the wording a second time, last, once the code is
-  fixed: every statement in the whole change, and a search for what describes any code it fixed.
+  else, fix, then go over the wording.
+- It goes over the wording once, last: every statement in the whole change, compared with the
+  evidence and with what the code did when run. After a code fix, it also searches for what
+  describes the code it fixed.
+- A commit message that already exists is checked like the rest of the change. The skill doesn't ask
+  for a new one, which agents write with the report, and the report doesn't say it was checked.
 - It ends with a report in fixed words, `Pre-commit change check:` and `full`, `fixes only`, or
-  `skipped`, with what it compared statements with, what it ran the code on, what it searched for,
-  and which files' wording it went over again, so the end user can tell what was checked.
+  `skipped`, with which files it went through, what it ran the code on, what it searched for, and
+  what it compared the statements with, so the end user can tell what was checked.
 
 Decided by the developer on 2026-12-21, and changed on 2026-12-26 (a preference, in place of a
 built-in rule), again on 2026-12-26 (running the changed code, and saying so in the report), on
-2026-12-27 (the second look at the wording, fixing as a step of its own, and settings files as
-code), and on 2026-12-29 (the preference on by default).
+2026-12-27 (a second look at the wording, fixing as a step of its own, and settings files as code),
+and on 2026-12-29 (the preference on by default, one look at the wording, last, and a commit message
+checked only when there already is one).
 
 **Why:**
 
@@ -57,37 +61,44 @@ code), and on 2026-12-29 (the preference on by default).
 - The report asks what the statements were compared with, and what the code was run on, because
   agents seem to do what it makes them account for. The skill mostly loads once a session, so in
   later checks the report's form is what they still repeat.
-- The second look at the wording makes up for wording problems missed once the check ran code too.
-  Drafts with the code run but no second look found 1 to 5 of 10 in one past change, over 11 runs,
-  against 4 to 8 before. With a second look, 8 runs found 5 to 7 each, 6.4 on average against 3.5,
-  and all ran the code. The wrong text had been on screen, and a draft that told agents where else
-  to look did no better
-  ([the tests](../research/pre-commit-change-check-tests.md#a-second-look-at-the-wording)).
-- That look comes last because a fix to the code can make a comment, help text, or a docs page
-  wrong. In all 5 runs of one past change where the check fixed code, with no second look, the agent
-  ran the tests again and never went back to the wording.
-- Fixing is a step of its own, just before that look. Its rules used to be spread over the last
+- The wording comes last because a fix to the code can make a comment, help text, or a docs page
+  wrong. With the wording checked in the first step only, the agent never went back to it in any of
+  the 5 runs of one past change where the check fixed code. Going over it at the start also finds
+  less: of 10 wording problems in another change, 11 runs that ran the code too found 1 to 5, 3.5 on
+  average, with the wrong text on screen. At the end, 4 runs found 3 to 7, 5.75 on average
+  ([the tests](../research/pre-commit-change-check-tests.md#one-look-at-the-wording-last)).
+- One look does nearly as much as the two that code changes got from 2026-12-27 to 2026-12-29, one
+  in the first step and one last, which found 5 to 7, 6.4 on average, over 8 runs. In 41 real
+  checks, the second look found something in 12, mostly minor, and never a bug in code. The end user
+  couldn't tell from its report line, "Wording again, after any code fixes", why the wording was
+  gone over again. One look needs no such line, and takes about 1.6 fewer turns.
+- Checking the wording after the code runs hasn't been seen to cost the code check anything: all 5
+  runs on three changes with bugs in their code found the bugs that earlier wordings had.
+- Fixing is a step of its own, just before the wording. Its rules used to be spread over the last
   step, a paragraph after it, and the report section, and each change to one had to make an
   exception in another. In both runs of a draft where two of them disagreed, the agent reread only
   its own fixes, and 6 of the 16 points two fresh agents' reads raised came from where they met.
-- The first step has the agent write the commit message out. In 8 runs of drafts that didn't ask for
-  that, the message first appeared in the same reply as the report. With the sentence among the
-  definitions, one run of 3 wrote the message's first line before checking, and all 3 reports said
-  the message had been checked. No run has tried it in the first step.
+- The skill asks for no new commit message because agents write one anyway, once they know what the
+  check found. Asked to write it first, they often didn't: in 26 of 72 real reports, and in all 9
+  test runs with that sentence in the first step, the message first appeared with the report, and
+  many of those reports said it had been checked. Written with the report, it held up as well: 1 of
+  25 real messages was changed before the commit, against 5 of 42 written earlier. Checking a
+  message changed something in about 1 in 10, and never found a mistake that affected code
+  ([the numbers](../research/pre-commit-change-check-tests.md#when-the-commit-message-is-written)).
 - A settings file counts as code because both reads expected an agent to report "no code changed"
   for one, without trying it in the program that reads it.
 
 **Costs:**
 
-- The description's 61 words, in every session where the skill is added; the skill's 707 words, each
+- The description's 61 words, in every session where the skill is added; the skill's 688 words, each
   time it loads; the check itself; and, with the preference on, about 28 words in every session.
 - Someone who doesn't want the check pays for it, in usage and a few minutes a commit, until they
   turn it off. The report doesn't say how to, or what the check cost.
-- The second look added about $0.16 to a test run's $0.70. In a long session it costs more, since
-  each extra turn reads the conversation again: about $0.25 a check with code, estimated for one
-  end user's sessions, which held about 500,000 tokens at the median check.
-- It still misses things. One run said its second look found nothing more, with two wrong sentences
-  left.
+- One look may find a little less than two did, or vary more: one run of 4 found only 3 of the 10
+  wording problems, where none with two looks found fewer than 5.
+- It still misses things, and its report doesn't show what: that run named what it fixed, and
+  nothing about the rest.
+- Nothing goes over a new commit message once it's written, so a slip in it can go unnoticed.
 - An agent may ask the end user before it runs a throwaway script, as Claude Code does in its Manual
   mode.
 
@@ -108,17 +119,21 @@ code), and on 2026-12-29 (the preference on by default).
 - Loading the skill again for each commit: Claude Code adds only a note when its text hasn't
   changed, unless the call's arguments differ (its skills page, read 2026-12-26), and in a session's
   second check agents ran the code without it, in 2 of 2 runs.
-- The second look before any fix: it found about as much, but can't see wording that a fix makes
-  wrong. A line after the fixes to search for that wording would be missing from the report's form,
-  so later checks in a session would likely lose it.
-- One look at the wording, moved to the end: cheaper, but no test had it, and two looks are what the
-  tests support.
-- The second look for changes without code too: it would cost more on about 6 in 10 of one end
-  user's checks, for a gain expected to be small. In the past change above, the wording that rarely
-  ran code averaged 5.7 of 10 with one look, against 6.4 with two and the code run. No test has
-  tried it on a change without code.
-- A separate agent for the wording: it costs extra every time, and two separate runs with one look
-  each found about 4.5 of the 10 between them, fewer than one run with two looks.
+- Two looks at the wording for a change with code, with a clearer report line: see Why.
+- A second look only after a code fix: for the other changes it leaves the one look at the start,
+  which found the least. Of the 41 checks above, 6 say running the code led to a fix.
+- Going over the wording last, but before any fix: it can't see wording that a fix makes wrong. A
+  line after the fixes to search for that wording would be missing from the report's form, so later
+  checks in a session would likely lose it.
+- Having the agent save a new commit message to a file before it goes over the wording: 1 of 3 test
+  runs saved none, and its report still said the message was checked.
+- Telling the agent to write a new commit message last, from what the check confirmed: it writes it
+  then without being told, and nothing shows that the rest would help.
+- A second agent at every commit: two separate runs with one look at the end found 8.2 of the 10
+  between them on average, against 5.75 for one, but 64 agents asked to check a change on one PC
+  cost $2.13 each at the median, on top of the check. An end user can ask for one.
+- A copy of the conversation for the wording (a fork, in Claude Code): not tested. It knows what the
+  agent knows, so it may share its blind spots, and each of its turns reads the conversation again.
 - A script that gathers the whole change for the agent: it adds time and a permission to every
   check, and none of the 30 test runs cut the change short.
 - The names "Change check", which doesn't say when it runs, and "Pre-commit check", also a git

@@ -3,7 +3,7 @@
 What checks before a commit found and cost in one PC's Claude Code logs, and tests of the
 `pre-commit-change-check` skill's wording, behind [0107:
 pre-commit-change-check](../decisions/0107-pre-commit-change-check.md). The first two sections are
-from 2026-12-21, the third from 2026-12-26, the fourth from 2026-12-27, and the last from
+from 2026-12-21, the third from 2026-12-26, the fourth from 2026-12-27, and the last three from
 2026-12-29.
 
 ## Checks an end user asked for
@@ -150,11 +150,11 @@ drafts, each of them draft 4 with a change:
   describes the fixed code, and a report line that names the files.
 - **9:** the same checks as 8, with what counts as the change and as code defined at the top, and
   fixing as a step of its own before the last look, after two fresh agents' reads
-  ([cases](fresh-read-cases.md)). It's the skill's text now, but for four small changes no run has
-  tried. The sentence to write the commit message out first moved from the definitions to the first
-  step. And after a third read, the script is deleted after the last look instead of before it, a
-  check of only the latest fixes covers the commit message, and the skill says how to run a settings
-  file.
+  ([cases](fresh-read-cases.md)). It was the skill's text from 2026-12-27 to 2026-12-29, but for
+  four small changes no run here had. The sentence to write the commit message out first moved from
+  the definitions to the first step. And after a third read, the script is deleted after the last
+  look instead of before it, a check of only the latest fixes covers the commit message, and the
+  skill says how to run a settings file.
 
 | Wording | B: of the first 8, per run | B: of all 10, per run | Ran the code on cases of its own | Cost of a run in B |
 | --- | --- | --- | --- | --- |
@@ -244,6 +244,94 @@ all usage.
   anyway taken off.
 - A plan's limits may not count usage as the API's prices do.
 - Nothing was measured in Codex.
+- From late on 2026-12-27, a check of a change with code had a second look at the wording, which the
+  skill no longer has.
 
 **Check again:** when other end users' numbers can be had, or when the steps or the prices change
 much.
+
+## One look at the wording, last
+
+**Why:** an end user asked why the wording had been gone over again when no code was fixed, and
+whether what that second look found mattered.
+
+**In real checks,** from the same logs, 2026-12-27 to 2026-12-29:
+
+- **Measured:** 41 checks with code had a second look, and 12 found something. By their reports, 2
+  corrected something plainly wrong in the docs, 7 were small, such as a clearer comment or a
+  rewrapped line, and 3 don't say enough to tell. None was a bug in code.
+- **Measured:** 6 of the 41 say running the code led to a fix.
+- **Measured,** in 12 of them whose start and end the logs show: the second look was between 8% and
+  26% of a check's cost at the median. The low figure counts only turns that showed the changed text
+  again, and the high one every turn that only read, after the last edit or code run.
+
+**How:** draft 10 is draft 9 as the skill had it, with the statements taken out of the first step,
+and one look at all of them as the last step, for every change. It's the skill's text now, but for
+the commit message ([below](#when-the-commit-message-is-written)). It ran as above, on Opus 5.6 with
+`claude -p` 2.1.358, and B was scored on the same 10 problems. B has no bug in its code, and C, D,
+and E do. The bars were set before the runs: in B, 5.5 of 10 on average and the code run every time;
+in E, all five descriptions corrected; the crash found in both runs of C; and the nested list found
+in at least one of D's.
+
+| Wording | B: of all 10, per run | Average | Turns in B | Cost of a run in B |
+| --- | --- | --- | --- | --- |
+| One look, in the first step (drafts 1, 2, 3, and 5) | 1 to 5, over 11 runs | 3.5 | 8.8 | $0.70 |
+| Two looks (drafts 6 to 9) | 5 to 7, over 8 runs | 6.4 | 10.9 | $0.90 |
+| Draft 10 | 7, 6, 3, 7 | 5.75 | 9.3 | $0.84 |
+
+- **Measured:** all 4 runs in B ran the code on cases of their own.
+- **Measured:** the run in E ($0.44) fixed the crashes and corrected all five descriptions. It also
+  handled a folder given as the budget, which most earlier runs left.
+- **Measured:** both runs of C ($1.87 and $1.34) found the crash. One fixed it, and the other
+  reported it and left it. Neither found the repeated address, as no run has.
+- **Measured:** both runs of D ($0.84 and $0.78) found the nested list. One fixed it for numbered
+  lists, and the other reported it as a gap that bulleted lists already had.
+- Two of the four runs in B found 8.2 of the 10 between them on average, counting every pair, and
+  three found 9.5.
+
+**Limits:**
+
+- Four runs in B can't tell 5.75 from 6.4. The run that found 3 may be chance, or draft 10 may vary
+  more.
+- Draft 10 was written knowing B's problems.
+- Later checks in a long session, changes without code, and Codex are untested.
+
+**Check again:** when the steps change, or when the logs show wrong wording after a "full" report.
+
+## When the commit message is written
+
+**Why:** from 2026-12-27 to 2026-12-29 the first step said to write out a message that didn't exist
+yet, so that it would be checked too.
+
+**In real checks,** from the same logs:
+
+- **Measured,** since that sentence went live: of 72 reports that show a commit message, 46 had it
+  written earlier in the session, mostly saved to a file, and 26 first had it in the report's own
+  reply. 15 of those 26 said it had been checked.
+- **Measured:** where the commit was found, 5 of 42 messages written earlier were changed between
+  the report and the commit, 3 of them because the change itself moved on, and 1 of 25 written with
+  the report.
+- **Measured,** by reading them: 96 of 190 reports mention the commit message, and about 10 of those
+  changed something in it: 5 a wrong or misleading statement, 2 something small, and 3 don't say
+  enough to tell. None was about how code behaves.
+
+**In tests:**
+
+- **Measured:** in all 9 runs of draft 10, which had the sentence, the message first appeared with
+  the report, and all 9 reports said its statements had been checked. In B, none of the four
+  messages repeated the two false statements in the change that were looked for.
+- **Measured:** draft 11 had the message saved to a throwaway file before the wording was gone over.
+  In 3 runs of E ($0.57, $0.55, and $0.48), 2 saved it first, and going over it corrected one. The
+  third had been refused a file outside the project earlier, saved no message, and still reported it
+  checked. All 3 corrected all five descriptions.
+
+The skill no longer asks for a new message, and the report says a message was checked only when
+there already was one. No run has tried the report's new words.
+
+**Limits:**
+
+- A mistake nobody noticed isn't counted, in messages written early or late.
+- The transcripts hide most of the agents' thinking, so a message may have been drafted there.
+- One end user's sessions.
+
+**Check again:** when wrong statements turn up in commit messages.
