@@ -2069,7 +2069,7 @@ WITH_DEFAULT = r"'y', 'n', or 'd' for the default \((yes|no)\) \[[yY]/[nN]/[dD]\
 # The handoff skill's preference, a multi-select, and the answers it takes.
 WHICH_TO_OFFER = "handoff skill: Which items to offer as GitHub issues?"
 WITH_OPTIONS = (
-    r"^Numbers such as '2' or '2,3', 'n' for none, or 'd' for the default \(all\) "
+    r"^Numbers such as '2' or '2,3', 'n' for none, or 'd' for the default \(none\) "
     r"\[(D|N|[\d,]+)\]: $"
 )
 
@@ -2134,7 +2134,7 @@ def test_the_skills_row_opens_each_skill_and_preference_and_changes_the_one_pick
         r"^     Think a decision through before recommending, or have fresh agents test it$",
         r"^  6  mine                     not answered yet \(defaults to yes\)$",
         r"^handoff skill preferences$",
-        r"^  7  Which items to offer as GitHub issues   not answered yet \(defaults to all\)$",
+        r"^  7  Which items to offer as GitHub issues   not answered yet \(defaults to none\)$",
         r"^knowledge skill preferences$",
         r"^  8  When to offer a handoff update {10}not answered yet \(defaults to work-done\)$",
         r"^  9  Offer knowledge candidates +not answered yet \(defaults to yes\)$",
@@ -2170,7 +2170,7 @@ def test_the_skills_row_opens_each_skill_and_preference_and_changes_the_one_pick
         "  4  feature    features and other improvements, from To do",
         "",
         WHICH_TO_OFFER,
-        "Numbers such as '2' or '2,3', 'n' for none, or 'd' for the default (all) [D]: 2,3",
+        "Numbers such as '2' or '2,3', 'n' for none, or 'd' for the default (none) [D]: 2,3",
     ]
     start = lines.index(WHICH_TO_OFFER) - shown.index(WHICH_TO_OFFER)
     assert lines[start : start + len(shown)] == shown, out
@@ -2397,7 +2397,7 @@ def test_a_run_by_hand_lists_what_has_no_answer_and_enter_saves_each_default(
         "  mine                     yes (the default)",
         "",
         "handoff skill preferences",
-        "  Which items to offer as GitHub issues   all (the default)",
+        "  Which items to offer as GitHub issues   none (the default)",
         "  When to offer a handoff update          work-done (the default)",
         "",
         "knowledge skill preferences",

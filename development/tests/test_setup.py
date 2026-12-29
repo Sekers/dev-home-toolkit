@@ -3656,7 +3656,7 @@ def test_configure_alone_shows_the_settings_and_how_to_change_them(
     # Each preference, by its label, with the name to change it by.
     pattern = (
         r"^\s+Which items to offer as GitHub issues \(handoff skill\): not answered yet \(defaults "
-        r"to all\)\. To change it: skills\.handoff\.preferences\.offerIssues=<names>\|none\|"
+        r"to none\)\. To change it: skills\.handoff\.preferences\.offerIssues=<names>\|none\|"
         r"default, where <names> is one or more of all, bug, security, feature, separated by "
         r"commas, which replace any set now$"
     )
@@ -4713,7 +4713,7 @@ def test_a_multi_select_is_set_checked_and_read(box: Sandbox, settings_kept: Pat
     assert shown.has_line(said), str(shown)
     pattern = (
         rf"^PROBLEM\s+{path} in local-settings\.json is \"bug\", which isn't a list of its "
-        r"options' names, so it counts as all, its default\. Fix it there\.$"
+        r"options' names, so it counts as none, its default\. Fix it there\.$"
     )
     assert checked("bug").has_line(pattern)
 

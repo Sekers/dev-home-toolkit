@@ -14,8 +14,8 @@ An update offers at most one: a bug first, otherwise the item likely to stay ope
 others qualify too, a line before the offer says how many and points to `/handoff issue`, which
 lists them all. The offer ends with its question, and everything else, such as that line and a
 security bug's warning, comes before it. `/handoff issue <item>` still files any item the end
-user names, decided or not. Each PC picks which kinds of items are offered, or stops the offers
-([0108: Which items to offer as issues](0108-which-items-to-offer-as-issues.md)).
+user names, decided or not. Nothing is offered on a PC until the end user picks kinds of items to
+offer there ([0108: Which items to offer as issues](0108-which-items-to-offer-as-issues.md)).
 
 **Why:**
 

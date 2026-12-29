@@ -3,13 +3,13 @@
 **Built:** yes.
 
 **Decision:** each PC picks the kinds of items the handoff skill offers to file as GitHub issues,
-with the skill's preference `offerIssues`: `all`, which is the default, any of `bug`, `security`,
-and `feature`, or none ([0109: Preferences with options](0109-preferences-with-options.md)). Its
+with the skill's preference `offerIssues`: none, which is the default, `all`, or any of `bug`,
+`security`, and `feature` ([0109: Preferences with options](0109-preferences-with-options.md)). Its
 earlier forms were `includeSecurityBugsInIssueOffers`, which covered only security bugs, and
 `omitFromIssueOffers`, which listed the kinds to leave out. Decided by the developer on 2026-12-22,
 and changed on 2026-12-27 (no line on how to stop the offers,
 [0117](0117-settings-for-what-skills-do-unasked.md)) and 2026-12-29 (the kinds to offer, not the
-kinds to leave out).
+kinds to leave out, and none by default).
 
 - `security` is every security bug, wherever it is. `bug` is every other item from the handoff's
   Bugs, and `feature` every other item from To do, so improvements such as tests and docs too. An
@@ -23,12 +23,14 @@ kinds to leave out).
   `SKILL.md`, which every handoff command reads, only points there.
 - The dev-home-toolkit update that adds a kind has to tell end users. Someone who picked kinds of
   their own doesn't get the new one, someone on `all` does, and the notice of changed defaults
-  covers neither, since the default stays `all`.
+  covers neither, since the default stays none.
 
 **Why:**
 
-- Offers get turned down as a whole, not only for security bugs: on one PC, 18 offers in two months
-  led to no issue.
+- None is the default (the developer): whether someone wants an issue depends on them and on the
+  project, and `/handoff issue` lists the same items whenever it's asked for. On one PC, none of 20
+  offers in 198 updates led to an issue (its session logs, 2026-12-29). All 20 were in private
+  projects, so that shows nothing about public ones.
 - Kinds matter apart from each other. Of the 14 issues the developer had opened in their own repos,
   12 were enhancements and 2 bugs, while an update offers a bug first
   ([0043: Issue candidates](0043-issue-candidates.md)). GitHub advises people who find a security
@@ -47,6 +49,8 @@ kinds to leave out).
 
 **Costs:**
 
+- Someone who'd want the offers has to find the setting: in setup's list of what has no answer yet,
+  in its menu, or in the docs.
 - Someone with a list of their own, such as every kind but security bugs, isn't offered a kind added
   later until they pick it.
 
@@ -55,8 +59,11 @@ kinds to leave out).
 - The kinds to leave out, as until 2026-12-29: someone who left out one kind is still offered a kind
   added later, but the answers read backwards, and someone who left out all but one is offered the
   new kind too.
-- The three kinds as the default, with no `all`: someone who picks all three by hand isn't offered a
-  kind added later.
+- `all` as the default: everyone gets the offers, in every project, until they find the setting.
+- `all` as the default, with offers only where an issue would reach someone, such as in a public
+  repo: each update would have to ask GitHub about the repo, and whether someone wants an issue
+  there still depends on them.
+- The three kinds with no `all`: someone who picks all three isn't offered a kind added later.
 - One of a few ready-made mixes, such as every item, every item but security bugs, or none: it's the
   simplest to answer, and "every item but security bugs" stays true when a kind is added. But a mix
   that isn't listed can't be picked, each new kind doubles how many mixes there are to list, and

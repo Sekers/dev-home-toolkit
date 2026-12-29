@@ -12,8 +12,8 @@ GitHub's draft security advisories keep it private until a fix is out. Filing on
   (including text that steers an AI agent), or a way around a sign-in or a permission check.
   When the agent is unsure whether an item is one, it offers the item with the warning, and says
   it may be a security bug, even while security bugs are left out of offers.
-- Each PC can leave security bugs out of the offers, with the handoff skill's preference
-  `offerIssues`, which picks the kinds of items to offer
+- Each PC picks the kinds of items to offer, none unless set, with the handoff skill's preference
+  `offerIssues`, so it can offer other kinds and leave security bugs out
   ([0108: Which items to offer as issues](0108-which-items-to-offer-as-issues.md)).
   `/handoff issue` still lists them, and filing by name still works.
 - The skill learns it from `facts.py`'s `preferences` topic, in its start-up call. The topic

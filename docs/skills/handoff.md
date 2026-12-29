@@ -132,27 +132,28 @@ is your go-ahead. Some examples:
   deletion would take along. Nothing is deleted without your yes. What you keep goes on the list,
   so you aren't asked about it again. If a session ends without an update, the next update on that
   PC asks about its files. In a cloud session, though, they're gone once it ends.
-- **Issues.** After an update, the agent may suggest one item as an issue, only when filing one
-  really makes sense: a bug, a feature, or an improvement to the project's own files, such as
-  tests or docs, never a decision still to make. A bug comes first. When more items qualify, it
-  says how many, and `/handoff issue` lists them all; `/handoff issue <item>` files anything you
-  name, decided or not. You can create a GitHub issue for the suggested item, skip it (no
-  reminder), have it suggested again next session or in a number of days, or say no (never ask
-  again). Whatever you answer, the item stays in the handoff; a new issue turns it into a link
-  to the issue. Skip leaves no trace, so the item comes up again only if a later session changes
-  it. A reminder or a no marks the item, and the mark is committed and pushed; the question says
-  so. No item is suggested twice in one session. Filing always shows you the draft and waits for
-  your yes. Then Claude Code or Codex checks the command as your permission mode says: it asks
+- **Issues.** `/handoff issue` lists the items that could become issues, and
+  `/handoff issue <item>` files anything you name, decided or not. Agents suggest one on their own
+  only if you turn that on (see the next point). Then, after an update, the agent may suggest one
+  item, only when filing one really makes sense: a bug, a feature, or an improvement to the
+  project's own files, such as tests or docs, never a decision still to make. A bug comes first.
+  When more items qualify, it says how many. You can create a GitHub issue for the suggested item,
+  skip it (no reminder), have it suggested again next session or in a number of days, or say no
+  (never ask again). Whatever you answer, the item stays in the handoff; a new issue turns it into
+  a link to the issue. Skip leaves no trace, so the item comes up again only if a later session
+  changes it. A reminder or a no marks the item, and the mark is committed and pushed; the question
+  says so. No item is suggested twice in one session. Filing always shows you the draft and waits
+  for your yes. Then Claude Code or Codex checks the command as your permission mode says: it asks
   you, or, in a mode that decides for you, such as Claude Code's auto mode, its own reviewer
   decides ([how to always be asked](../reference/approvals.md#filing-an-issue)). Issues work for
   projects on GitHub, with `gh` signed in.
-- **You choose which items are offered as issues,** or stop the offers, with
-  [`/dev-home configure`](dev-home.md), such as `/dev-home configure stop offering issues`. The
+- **You choose which items agents suggest as issues,** if any, with
+  [`/dev-home configure`](dev-home.md), such as `/dev-home configure offer bugs as issues`. The
   setting is "Which items to offer as GitHub issues" (`skills.handoff.preferences.offerIssues`).
-  Unless you change it, it's `all`: every kind, including any added later. Or pick any of these
-  kinds: `bug` for bugs other than security bugs, `security` for security bugs, and `feature` for
-  features and other improvements, from To do. `none` stops the offers. Each PC has its own.
-  `/handoff issue` still lists every kind, and files any item you name.
+  Unless you change it, it's `none`. Pick `all` for every kind, including any added later, or any
+  of these kinds: `bug` for bugs other than security bugs, `security` for security bugs, and
+  `feature` for features and other improvements, from To do. Each PC has its own.
+  `/handoff issue` lists every kind, whatever you pick.
 - **Security bugs come with a warning,** when they're suggested and when you file one: a public
   issue tells everyone about the hole before it's fixed, and GitHub's draft security advisories
   keep it private instead. A security bug is one that could let someone else read, change, or do

@@ -3,7 +3,7 @@
   "preferences": {
     "offerIssues": {
       "type": "multi-select",
-      "default": ["all"],
+      "default": [],
       "options": {
         "all": { "help": "every kind, including any added later" },
         "bug": { "help": "bugs, other than security bugs" },
