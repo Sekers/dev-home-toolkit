@@ -13,15 +13,16 @@ Your agent fixes the problems it can confirm. Then it reports what it fixed, wha
 it checked. The exact steps agents follow are in the skill itself:
 [`SKILL.md`](../../templates/skills/pre-commit-change-check/built/SKILL.md).
 
-Type `/pre-commit-change-check` in Claude Code, or `$pre-commit-change-check` in Codex, or ask in
-your own words, such as "check these files for bugs, and for issues these changes cause elsewhere".
+Agents run it on their own before each commit. To run it yourself, type `/pre-commit-change-check`
+in Claude Code, or `$pre-commit-change-check` in Codex, or ask in your own words, such as "check
+these files for bugs, and for issues these changes cause elsewhere".
 
 - **It checks what's about to be committed,** or, with no commit coming, everything you haven't
   committed yet, unless you name something else.
-- **It runs only when you, or a rule of yours, ask,** unless you have it run before every commit
-  with [`/dev-home configure`](dev-home.md), such as
-  `/dev-home configure run the check before every commit`. The setting is "Run before every commit"
-  (`skills.pre-commit-change-check.preferences.runBeforeCommit`), and it's off by default. Each PC
+- **You can stop it running before every commit** with [`/dev-home configure`](dev-home.md), such as
+  `/dev-home configure stop running the check before every commit`. It then runs only when you, or a
+  rule of yours, ask. The setting is "Run before every commit"
+  (`skills.pre-commit-change-check.preferences.runBeforeCommit`), and it's on by default. Each PC
   has its own. Restart your agents after a change, so they load it.
 - **What it checks:** the whole change and its commit message, piece by piece, for what it gets
   wrong, misses, or wrongly lets through, and for statements that say more than the evidence shows.
@@ -52,6 +53,8 @@ your own words, such as "check these files for bugs, and for issues these change
   `/review`, which look for bugs in code. The skill starts none of those unless you ask, since they
   can cost several times as much.
 - **What it costs:** the same agent does it, so mostly your conversation read again at each step. It
-  costs less early in a conversation than late in a long one. Depending on your permission settings,
-  your agent may ask before it runs the changed code.
+  costs less early in a conversation than late in a long one. On one PC, over eight days, checking
+  took an estimated 4 to 6% of all usage, not counting the fixes it led to
+  ([how that was measured](../development/research/pre-commit-change-check-tests.md#what-share-of-all-usage-it-takes)).
+  Depending on your permission settings, your agent may ask before it runs the changed code.
 - **It works in any project,** and doesn't touch your dev-home.

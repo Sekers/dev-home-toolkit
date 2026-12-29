@@ -528,8 +528,8 @@ def test_think_it_through_is_only_typed_and_hints_at_fresh() -> None:
 
 
 def test_the_pre_commit_change_check_runs_when_asked_or_set_to_and_reports_in_fixed_words() -> None:
-    # Having the skill doesn't decide that every commit gets a check: its preference does, off
-    # unless the end user turns it on, whose always-on line names the report (decision 0107).
+    # Every commit gets a check unless the end user turns off the skill's preference, whose
+    # always-on line names the report (decision 0107).
     name, report = "pre-commit-change-check", "Pre-commit change check"
     text = skill_text(SKILLS / name)
     description = frontmatter(SKILLS / name)["description"]
@@ -538,7 +538,7 @@ def test_the_pre_commit_change_check_runs_when_asked_or_set_to_and_reports_in_fi
     marker = f"<!-- skill: {name}, preference: runBeforeCommit -->"
     line = rules.read_text(encoding="utf-8").split(marker)[1]
     assert f'without its "{report}" report' in " ".join(line.split()), line
-    assert preferences(SKILLS / name)["runBeforeCommit"]["default"] is False
+    assert preferences(SKILLS / name)["runBeforeCommit"]["default"] is True
     assert f"**{report}: full**" in text and '"fixes only"' in text and '"skipped"' in text
     # The report says what the statements were compared with and what the code was run on, so
     # "full" can't mean the code was only reread.

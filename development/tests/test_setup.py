@@ -2557,7 +2557,7 @@ def test_each_agents_rules_hold_the_block_of_each_skill_added_for_it_and_no_othe
 def test_a_preference_switches_a_skills_always_on_lines_and_the_text_it_chooses(
     box: Sandbox, settings_kept: Path
 ) -> None:
-    # Knowledge candidates are on by default, and the check before every commit is off (decision
+    # Knowledge candidates and the check before every commit are both on by default (decision
     # 0117). The first two changes are made as /dev-home configure makes them.
     candidates = "skills.knowledge.preferences.offerCandidates"
     check = "skills.pre-commit-change-check.preferences.runBeforeCommit"
@@ -2567,11 +2567,14 @@ def test_a_preference_switches_a_skills_always_on_lines_and_the_text_it_chooses(
     try:
         by_default, text_by_default = rules_texts(box), read(skill)
         stamp = stamps(box, "knowledge")
-        runs = [setup_configure(box, f"{candidates}=false"), setup_configure(box, f"{check}=true")]
+        runs = [setup_configure(box, f"{candidates}=false"), setup_configure(box, f"{check}=false")]
         changed, text_changed = rules_texts(box), read(skill)
         changed_stamp = stamps(box, "knowledge")
-        # A preference of a skill that isn't added loads nothing.
-        runs.append(setup_configure(box, "skills.pre-commit-change-check.addToAgents=false"))
+        # A preference of a skill that isn't added loads nothing, even one that's on.
+        runs += [
+            setup_configure(box, f"{check}=true"),
+            setup_configure(box, "skills.pre-commit-change-check.addToAgents=false"),
+        ]
         not_added = rules_texts(box)
         runs += [
             setup_configure(box, "skills.pre-commit-change-check.addToAgents=default"),
@@ -2589,11 +2592,12 @@ def test_a_preference_switches_a_skills_always_on_lines_and_the_text_it_chooses(
     assert files_in(box.content / "rules") == rules_before
     assert by_default.keys() == changed.keys() == {"claude-code", "codex"}
     for agent, text in by_default.items():
-        assert KNOWLEDGE_HEADING in text and check_heading not in text, text
+        assert KNOWLEDGE_HEADING in text, text
+        assert f"{check_heading}\n\n- Run this skill before committing" in text, text
+        assert text.index(check_heading) < text.index("\n\n# My rules\n"), text
         now = changed[agent]
         assert KNOWLEDGE_HEADING not in now and "Knowledge candidate" not in now, now
-        assert f"{check_heading}\n\n- Run this skill before committing" in now, now
-        assert now.index(check_heading) < now.index("\n\n# My rules\n"), now
+        assert check_heading not in now and "Run this skill before committing" not in now, now
         assert check_heading not in not_added[agent], not_added[agent]
     assert back == by_default
     # The skill's own text follows the same answer, and a session that read the old text is told.

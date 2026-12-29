@@ -6,9 +6,9 @@
 project change before it's committed: the change itself, its claims included, and everything else
 in the project that it breaks or leaves wrong.
 
-- It runs only when the end user, or a rule of theirs, asks, unless they turn on its preference
-  `runBeforeCommit`, off by default. An always-on line then has agents run it before they commit
-  a project change, or ask to
+- An always-on line has agents run it before they commit a project change, or ask to, unless the end
+  user turns off its preference `runBeforeCommit`, on by default. It then runs only when they, or a
+  rule of theirs, ask
   ([0117: Settings for what skills do unasked](0117-settings-for-what-skills-do-unasked.md)).
 - The same agent does the check, piece by piece. It starts no built-in review and no second agent
   unless the end user asks. It makes only fixes it can confirm, and reports the rest.
@@ -23,9 +23,9 @@ in the project that it breaks or leaves wrong.
   and which files' wording it went over again, so the end user can tell what was checked.
 
 Decided by the developer on 2026-12-21, and changed on 2026-12-26 (a preference, in place of a
-built-in rule), again on 2026-12-26 (running the changed code, and saying so in the report), and on
+built-in rule), again on 2026-12-26 (running the changed code, and saying so in the report), on
 2026-12-27 (the second look at the wording, fixing as a step of its own, and settings files as
-code).
+code), and on 2026-12-29 (the preference on by default).
 
 **Why:**
 
@@ -35,7 +35,11 @@ code).
   agent had just said it checked something ([the logs and the
   tests](../research/pre-commit-change-check-tests.md)).
 - Always checking before a commit is a choice about how someone works, and it costs tokens on each
-  commit, so having the skill doesn't decide it.
+  commit, so it's a preference. It's on by default because only "off" hides what it does: with it
+  on, each report shows the end user what the check found, and they can turn it off, while with it
+  off nothing shows what it would have caught. On one PC, 25 of 27 reports said something was fixed,
+  and checking took an estimated 4 to 6% of all usage
+  ([measurements](../research/pre-commit-change-check-tests.md#what-share-of-all-usage-it-takes)).
 - The built-in reviews look for bugs in code. Neither Claude Code's `/code-review` nor Codex's
   `/review` is documented to check what docs and commit messages claim, or docs elsewhere that a
   change made wrong (read 2026-12-21, and again 2026-12-27). In the same sessions they, and second
@@ -77,6 +81,8 @@ code).
 
 - The description's 61 words, in every session where the skill is added; the skill's 707 words, each
   time it loads; the check itself; and, with the preference on, about 28 words in every session.
+- Someone who doesn't want the check pays for it, in usage and a few minutes a commit, until they
+  turn it off. The report doesn't say how to, or what the check cost.
 - The second look added about $0.16 to a test run's $0.70. In a long session it costs more, since
   each extra turn reads the conversation again: about $0.25 a check with code, estimated for one
   end user's sessions, which held about 500,000 tokens at the median check.
@@ -89,6 +95,12 @@ code).
 
 - An operating rule for everyone who has the skill: it takes away the choice of having the skill
   without the check at every commit.
+- The preference off by default, as until 2026-12-29: see Why.
+- Asking about it in a question of its own in setup, with no answer filled in: end users would
+  choose before they've seen it work, and whoever says no never finds out what it catches.
+- Having agents offer it at each commit: one more question every time.
+- Leaving out small commits: of 94 in two projects from 2026-12-22 to 2026-12-29, 4 changed 5 lines
+  or fewer, so it would save little.
 - A built-in rule ([0067](0067-built-in-rules.md)), or a line on the skill's page for end users to
   copy into their own rules, as until 2026-12-26: 0117 says why.
 - Calling the built-in reviews: see Why. They also differ by agent.

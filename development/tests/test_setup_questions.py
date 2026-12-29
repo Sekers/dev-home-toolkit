@@ -2139,7 +2139,7 @@ def test_the_skills_row_opens_each_skill_and_preference_and_changes_the_one_pick
         r"^  8  When to offer a handoff update {10}not answered yet \(defaults to work-done\)$",
         r"^  9  Offer knowledge candidates +not answered yet \(defaults to yes\)$",
         r"^pre-commit-change-check skill preferences$",
-        r"^  10 Run before every commit +not answered yet \(defaults to no\)$",
+        r"^  10 Run before every commit +not answered yet \(defaults to yes\)$",
         r"^dev-home is always added to your agents, so there's nothing to change\.$",
         r"^Type a number from 1 to 10, or 'a', or press Enter to go back\.$",
         # Each question has the setting's help above it, after a blank line.
@@ -2216,7 +2216,7 @@ def test_a_in_the_skills_section_goes_through_each_setting_it_can_change(
             CANDIDATES: "",
             # A question too long for its line goes above the keys: this skill's two, whose name
             # is long, and the handoff skill's preference's.
-            rf"^{WITH_DEFAULT}": ["", "y"],
+            rf"^{WITH_DEFAULT}": ["", "n"],
             WITH_OPTIONS: "1",
             WITH_ONE_OPTION: "",
         }
@@ -2239,7 +2239,7 @@ def test_a_in_the_skills_section_goes_through_each_setting_it_can_change(
     }, saved
     assert saved["skills"]["pre-commit-change-check"] == {
         "addToAgents": default,
-        "preferences": {"runBeforeCommit": True},
+        "preferences": {"runBeforeCommit": False},
     }, saved
     assert saved["skills"]["think-it-through"] == {"addToAgents": default}, saved
     assert saved["skills"]["mine"] == {"addToAgents": default}, saved
@@ -2404,7 +2404,7 @@ def test_a_run_by_hand_lists_what_has_no_answer_and_enter_saves_each_default(
         "  Offer knowledge candidates   yes (the default)",
         "",
         "pre-commit-change-check skill preferences",
-        "  Run before every commit   no (the default)",
+        "  Run before every commit   yes (the default)",
         "",
     ]
     lines = out.splitlines()

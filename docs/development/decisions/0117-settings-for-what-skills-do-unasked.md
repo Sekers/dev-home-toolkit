@@ -5,7 +5,8 @@
 **Decision:** something one of dev-home-toolkit's skills does without being asked gets a setting, a
 preference of the skill's, when different people would want different things. What a skill is for,
 which anyone who adds it wants, gets none, so the settings stay few. Decided by the developer on
-2026-12-26, and changed on 2026-12-27 (no line on how to stop an offer).
+2026-12-26, and changed on 2026-12-27 (no line on how to stop an offer) and 2026-12-29 (the check
+before a commit on by default).
 
 - Three came with this decision, beside `handoff`'s `offerIssues`
   ([0108](0108-which-items-to-offer-as-issues.md)), each saved per PC, as every preference is
@@ -15,7 +16,7 @@ which anyone who adds it wants, gets none, so the settings stay few. Decided by 
   | --- | --- | --- | --- |
   | `handoff` | `offerUpdates` | `work-done` | when agents offer to update the handoff, if ever ([0116](0116-when-agents-offer-a-handoff-update.md)) |
   | `knowledge` | `offerCandidates` | yes | whether agents offer to add what they learned to the knowledge base |
-  | `pre-commit-change-check` | `runBeforeCommit` | no | whether agents run the skill before committing a project change |
+  | `pre-commit-change-check` | `runBeforeCommit` | yes | whether agents run the skill before committing a project change |
 
 - A yes-or-no preference can switch the skill's always-on lines. The skill's block in the operating
   rules names it, and setup writes the block only where the skill is added and the answer is yes
@@ -48,7 +49,8 @@ which anyone who adds it wants, gets none, so the settings stay few. Decided by 
 - Whether reviews run by themselves is a choice in Cursor's Agent Review and in CodeRabbit too
   (their docs, read 2026-12-26).
 - The defaults: a candidate asks before it adds anything, and candidates are how the knowledge base
-  fills. The check costs tokens at every commit ([0107](0107-pre-commit-change-check.md)).
+  fills. The check costs tokens at every commit, but its report shows the end user what it does,
+  while nothing shows what they'd miss with it off ([0107](0107-pre-commit-change-check.md)).
 - The text a preference picks stays in the skill's file, where it's read and reviewed with the rest
   of the skill, not in setup's code.
 - The docs are enough to say how to stop an offer (the developer). Beside the offer, people who want

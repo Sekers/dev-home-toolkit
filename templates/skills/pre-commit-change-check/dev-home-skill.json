@@ -2,7 +2,7 @@
   "summary": "Check a change for bugs and text it makes wrong before asking you to commit",
   "preferences": {
     "runBeforeCommit": {
-      "default": false,
+      "default": true,
       "label": "Run before every commit",
       "help": "Whether agents run the skill on their own before committing a project change, or asking you to commit one. Each run costs tokens. /pre-commit-change-check still works either way."
     }

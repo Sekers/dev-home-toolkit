@@ -3,7 +3,8 @@
 What checks before a commit found and cost in one PC's Claude Code logs, and tests of the
 `pre-commit-change-check` skill's wording, behind [0107:
 pre-commit-change-check](../decisions/0107-pre-commit-change-check.md). The first two sections are
-from 2026-12-21, the third from 2026-12-26, and the last from 2026-12-27.
+from 2026-12-21, the third from 2026-12-26, the fourth from 2026-12-27, and the last from
+2026-12-29.
 
 ## Checks an end user asked for
 
@@ -211,3 +212,38 @@ drafts, each of them draft 4 with a change:
 report on a change to code, code fixed with no search afterwards, help text or docs left out of
 "Everything else", or a commit message first written beside the report. More runs of B to choose
 between close drafts aren't worth their cost.
+
+## What share of all usage it takes
+
+**Why:** whether the check should run before every commit unless the end user turns that off depends
+on what it costs beside everything else.
+
+**How:** a script read one PC's Claude Code logs from 2026-12-22 to 2026-12-29, where the end user
+had agents run the check before each commit, and priced each message once at the API prices of
+2026-12-29. A check ran from the skill loading to its report. Test projects were left out. So were
+the checks in dev-home-toolkit itself, whose sessions quote reports, though its sessions count in
+all usage.
+
+- **Measured:** 22 full checks, each the first since the skill loaded and with nothing typed by the
+  end user before the report, cost $1.03 at the median and $1.30 on average. Of their cost, 24% was
+  turns that edited files, and 9% turns that ran tests or builds. Without those turns, a check cost
+  $0.52 at the median and $0.87 on average.
+- **Estimated:** if the other 88 full checks cost the same, checking alone took 3.6 to 6.0% of all
+  usage, and everything up to the report 7.1 to 9.0%, by the median and the average.
+- **Measured,** by reading them: of the 27 "full" reports that came first after the skill loaded,
+  dev-home-toolkit's own included, 25 say something was fixed. In about 8 it was a fault in code or
+  a test, and in most of the others a statement that claimed too much or was out of date. These took
+  7 turns and 3 minutes at the median.
+
+**Limits:**
+
+- One end user's sessions, which are long and load that end user's own rules.
+- Only the first check after the skill loads has a start the logs show. Later ones read a longer
+  conversation.
+- What the end user asked for after a report isn't counted, nor are the checks they'd have asked for
+  anyway taken off.
+- A plan's limits may not count usage as the API's prices do.
+- Nothing was measured in Codex.
+
+**Check again:** when other end users' numbers can be had, or when the steps or the prices change
+much.
