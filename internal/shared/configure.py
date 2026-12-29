@@ -880,7 +880,7 @@ def skills_section(run: "Setup", settings: LocalSettings) -> list[tuple[str, lis
                     preference.setting, get(settings.data, preference.setting.path, MISSING)
                 ),
                 setting=preference.setting,
-                question=f"{name} skill: {preference.label}?",
+                question=f"{preference.full_label}?",
                 help=preference.help,
             )
             for preference in skill.preferences.values()

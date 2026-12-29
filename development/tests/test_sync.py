@@ -1775,9 +1775,9 @@ def test_update_by_hand_says_which_defaults_it_changed_that_this_pc_follows(
     # The piped answer isn't echoed, so the line starts with the question.
     notice = (
         r"Pulled \d+ commits?\. It changed the default of settings this PC follows: Check "
-        r"GitHub for dev-home's changes is now every 6 hours; Which items to offer as GitHub "
-        r"issues is now bug, feature; Add the knowledge skill to your agents is now no\. To choose "
-        r"your own value: /dev-home configure\.$"
+        r"GitHub for dev-home's changes is now every 6 hours; handoff skill: Which items to offer "
+        r"as GitHub issues is now bug, feature; Add the knowledge skill to your agents is now no\. "
+        r"To choose your own value: /dev-home configure\.$"
     )
     assert result.has_line(notice), str(result)
 

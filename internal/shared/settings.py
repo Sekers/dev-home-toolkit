@@ -559,6 +559,11 @@ class Preference:
     options: tuple[Option, ...] = ()
 
     @property
+    def full_label(self) -> str:
+        """The label after the skill's name, for where nothing else says which skill it's for."""
+        return f"{self.skill} skill: {self.label}"
+
+    @property
     def setting(self) -> Setting:
         """The preference as a setting with a default, which setup asks about."""
         return Setting(

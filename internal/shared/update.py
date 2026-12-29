@@ -261,7 +261,8 @@ def check(
 
 @dataclass(frozen=True)
 class Default:
-    """A default dev-home-toolkit declares: the setting's label, its type, and the value."""
+    """A default dev-home-toolkit declares: the setting's label, with the skill's name for a
+    preference, its type, and the value."""
 
     label: str
     type: str
@@ -303,7 +304,7 @@ def declared_defaults() -> dict[str, Default]:
             found[added.path] = Default(added.label, "yes-no", added.default)
         for preference in declared.preferences.values():
             found[preference.setting.path] = Default(
-                preference.label, preference.type, preference.default
+                preference.full_label, preference.type, preference.default
             )
     return found
 
