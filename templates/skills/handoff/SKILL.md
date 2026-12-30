@@ -1,7 +1,7 @@
 ---
 name: handoff
 description: Read, update, or audit this project's private session handoff (where the work stands, what's next up, what's waiting on the user or on others, to-dos, and bugs), kept in the private dev-home repo, and file handoff items as GitHub issues when asked. Use when the user runs /handoff or $handoff, asks where things stand or where we left off, asks to update or audit the handoff or change what's next up, or asks to file a handoff item as a GitHub issue.
-allowed-tools: "Bash({{PYTHON}} -I {{SHARED_SKILL_SCRIPTS_DIR}}/prepare.py) Bash({{PYTHON}} -I {{SHARED_SKILL_SCRIPTS_DIR}}/prepare.py *) PowerShell({{PYTHON}} -I {{SHARED_SKILL_SCRIPTS_DIR}}/prepare.py) PowerShell({{PYTHON}} -I {{SHARED_SKILL_SCRIPTS_DIR}}/prepare.py *) Bash({{PYTHON}} -I {{SHARED_SKILL_SCRIPTS_DIR}}/facts.py) Bash({{PYTHON}} -I {{SHARED_SKILL_SCRIPTS_DIR}}/facts.py *) PowerShell({{PYTHON}} -I {{SHARED_SKILL_SCRIPTS_DIR}}/facts.py) PowerShell({{PYTHON}} -I {{SHARED_SKILL_SCRIPTS_DIR}}/facts.py *) Bash({{PYTHON}} -I {{SHARED_SKILL_SCRIPTS_DIR}}/place_handoff.py) Bash({{PYTHON}} -I {{SHARED_SKILL_SCRIPTS_DIR}}/place_handoff.py *) PowerShell({{PYTHON}} -I {{SHARED_SKILL_SCRIPTS_DIR}}/place_handoff.py) PowerShell({{PYTHON}} -I {{SHARED_SKILL_SCRIPTS_DIR}}/place_handoff.py *) Bash({{PYTHON}} -I {{SKILL_DIR}}/issue_status.py) Bash({{PYTHON}} -I {{SKILL_DIR}}/issue_status.py *) PowerShell({{PYTHON}} -I {{SKILL_DIR}}/issue_status.py) PowerShell({{PYTHON}} -I {{SKILL_DIR}}/issue_status.py *) Bash({{PYTHON}} -I {{TOOLKIT_DIR}}/sync.py) Bash({{PYTHON}} -I {{TOOLKIT_DIR}}/sync.py *) PowerShell({{PYTHON}} -I {{TOOLKIT_DIR}}/sync.py) PowerShell({{PYTHON}} -I {{TOOLKIT_DIR}}/sync.py *) Bash(gh label list *) PowerShell(gh label list *) Bash(gh issue list *) PowerShell(gh issue list *)"
+allowed-tools: "Bash({{PYTHON}} -I {{SHARED_SKILL_SCRIPTS_DIR}}/prepare.py) Bash({{PYTHON}} -I {{SHARED_SKILL_SCRIPTS_DIR}}/prepare.py *) PowerShell({{PYTHON}} -I {{SHARED_SKILL_SCRIPTS_DIR}}/prepare.py) PowerShell({{PYTHON}} -I {{SHARED_SKILL_SCRIPTS_DIR}}/prepare.py *) Bash({{PYTHON}} -I {{SHARED_SKILL_SCRIPTS_DIR}}/facts.py) Bash({{PYTHON}} -I {{SHARED_SKILL_SCRIPTS_DIR}}/facts.py *) PowerShell({{PYTHON}} -I {{SHARED_SKILL_SCRIPTS_DIR}}/facts.py) PowerShell({{PYTHON}} -I {{SHARED_SKILL_SCRIPTS_DIR}}/facts.py *) Bash({{PYTHON}} -I {{SHARED_SKILL_SCRIPTS_DIR}}/place_handoff.py) Bash({{PYTHON}} -I {{SHARED_SKILL_SCRIPTS_DIR}}/place_handoff.py *) PowerShell({{PYTHON}} -I {{SHARED_SKILL_SCRIPTS_DIR}}/place_handoff.py) PowerShell({{PYTHON}} -I {{SHARED_SKILL_SCRIPTS_DIR}}/place_handoff.py *) Bash({{PYTHON}} -I {{SKILL_DIR}}/issue_status.py) Bash({{PYTHON}} -I {{SKILL_DIR}}/issue_status.py *) PowerShell({{PYTHON}} -I {{SKILL_DIR}}/issue_status.py) PowerShell({{PYTHON}} -I {{SKILL_DIR}}/issue_status.py *) Bash({{PYTHON}} -I {{SKILL_DIR}}/match_handoff.py) Bash({{PYTHON}} -I {{SKILL_DIR}}/match_handoff.py *) PowerShell({{PYTHON}} -I {{SKILL_DIR}}/match_handoff.py) PowerShell({{PYTHON}} -I {{SKILL_DIR}}/match_handoff.py *) Bash({{PYTHON}} -I {{TOOLKIT_DIR}}/sync.py) Bash({{PYTHON}} -I {{TOOLKIT_DIR}}/sync.py *) PowerShell({{PYTHON}} -I {{TOOLKIT_DIR}}/sync.py) PowerShell({{PYTHON}} -I {{TOOLKIT_DIR}}/sync.py *) Bash(gh label list *) PowerShell(gh label list *) Bash(gh issue list *) PowerShell(gh issue list *)"
 ---
 
 # Handoff
@@ -46,8 +46,8 @@ sections "Update", "Ending an update", "Leftover files", "GitHub issues", "Issue
 "Further files", and "Decisions not in the project yet" are in the first, and "Audit" in the
 second: read a file whenever you need a section it holds.
 
-Creating or moving a handoff (see "Find this project's handoff") happens only after a yes to
-your offer, asked as one question, such as "Create it, commit, and push?".
+Creating, moving, sharing, or deleting a handoff (see "Find this project's handoff") happens only
+after a yes to your offer, asked as one question, such as "Create it, commit, and push?".
 
 Whenever you tell the user about the handoff (a summary, Next up, or what an `update`, `next`,
 `issue`, or `audit` changed), link to it once, with `link` from the facts as the target, exactly
@@ -186,18 +186,19 @@ is. Next up follows its own section's rules instead.
 
 ## Find this project's handoff
 
-1. Read step 2's command ends by printing the facts: the lines of five `facts.py` topics, worked
+1. Read step 2's command ends by printing the facts: the lines of six `facts.py` topics, worked
    out from the project's git repo, dev-home's copy of its handoff, and this skill's preferences
    on this PC, without the network.
    The steps below use them by name:
    - `service`: where the project is hosted: `github`, `gitlab`, `bitbucket`, `azure-devops`,
      `other` for any other computer, or `pcs` for anything else, such as a folder outside git,
-     whose handoff stays on this PC.
+     whose handoff is only this PC's, or another PC's that this one shares.
    - `name`: the project's name, such as `you/tool`.
    - `handoff`: the handoff's path in dev-home, such as `handoffs/github/you/tool/HANDOFF.md`.
    - `draft`: where a GitHub issue draft goes.
    - `link`: the handoff, as the target for links to it in your replies.
    - `project`: the project's folder, as the start of the target for links to its files.
+   - `missing`: only when the project has no handoff (see step 3).
    - `environment`: the name of the computer you're on. It names the current environment's
      subsection unless rule 6 calls for a stable cloud service name instead.
    - `checked`: the commit the handoff's State line names, as a short hash; `none` when it names
@@ -217,24 +218,23 @@ is. Next up follows its own section's rules instead.
 
    If a `PROBLEM` line says `facts.py` stopped, show it and stop: without those lines, there's
    no telling which handoff is this project's.
-2. The handoff is `{{CONTENT_DIR}}/<handoff>`. Check that it exists only after Read step 2's
-   sync, so a handoff made on another PC has arrived.
-3. If that file doesn't exist, list every `HANDOFF.md` under `{{CONTENT_DIR}}/handoffs/`, and ask
-   which one, if any, is this project under an old name or address, saying that you'll move it,
-   commit, and push. Mark each in another PC's folder under `handoffs/pcs/` (this PC's is
-   `environment` in lowercase) as that PC's: moving it takes it from that PC. When the user names
-   one, run this in the project, where `<old path>` is that handoff's path from `handoffs/` on:
-   `{{PYTHON}} -I {{SHARED_SKILL_SCRIPTS_DIR}}/place_handoff.py --skill handoff --stamp {{SKILL_STAMP}} move "<old path>"`.
-   If none is, offer to create one: "Create it, commit, and push?". On a yes, run the same
-   command, with `create` in place of `move "<old path>"`. The script does all of it, the commit
-   and push included, and step 5 of "Changing the handoff" says what its lines mean.
+2. The handoff is `{{CONTENT_DIR}}/<handoff>`.
+3. A `missing` line means that file doesn't exist. For `missing: no match`, offer to create it:
+   "Create it, commit, and push?". On a yes, run this in the project:
+   `{{PYTHON}} -I {{SHARED_SKILL_SCRIPTS_DIR}}/place_handoff.py --skill handoff --stamp {{SKILL_STAMP}} create`.
+   For any matches, run `{{PYTHON}} -I {{SKILL_DIR}}/match_handoff.py` in the project, and do what
+   its lines say. They give the question to ask, and for each answer, the words to run
+   `place_handoff.py` with in place of `create`. When the user names another handoff as this
+   project's, those words are `move "<its path>"`, with its path from `handoffs/` on, and when they
+   want to stop sharing another PC's handoff, `unshare`. `place_handoff.py` commits and pushes too,
+   and step 5 of "Changing the handoff" says what its lines mean.
 
 ## Read (the default)
 
 1. If your instructions don't include the heading "Private repo: dev-home (rules loaded)", tell
    the user that the always-on operating rules aren't loaded, then continue.
 2. In the project, run
-   `{{PYTHON}} -I {{SHARED_SKILL_SCRIPTS_DIR}}/prepare.py --skill handoff --stamp {{SKILL_STAMP}} --fetch auto handoff environment newer-commits preferences decisions`.
+   `{{PYTHON}} -I {{SHARED_SKILL_SCRIPTS_DIR}}/prepare.py --skill handoff --stamp {{SKILL_STAMP}} --fetch auto handoff missing-handoff environment newer-commits preferences decisions`.
    It syncs dev-home with GitHub and runs setup, checks that this skill hasn't changed since you
    loaded it, then prints the facts that "Find this project's handoff" uses. When dev-home is in
    active use on several copies, such as two PCs, the sync checks GitHub every time; with one,
@@ -255,7 +255,9 @@ is. Next up follows its own section's rules instead.
      reflect them yet.
    - `behind` above 0, or `checked` starts with `missing`: say that this checkout lacks commits
      the handoff's last check had, so the user should pull the project before relying on the
-     handoff or the code.
+     handoff or the code. But when `checked` starts with `missing` and `service` is `github`, first
+     run `match_handoff.py`, as in step 3 of "Find this project's handoff", and do what its line
+     says: a new repo may have taken an old one's name.
    - `newer` is `unknown`: never say the handoff matches the code, since nothing compared them.
 
    When Next up is empty, or what you've read shows that its plan no longer fits, end the summary

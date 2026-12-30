@@ -1,6 +1,6 @@
 # 0089: Where a handoff lives
 
-**Built:** yes, except: the change of 2026-12-30.
+**Built:** yes.
 
 **Decision:** a project's handoff is filed by what recognizes the project on every PC, as
 `facts.py` (`find_handoff_place`) works it out. A repo whose `origin` names another computer

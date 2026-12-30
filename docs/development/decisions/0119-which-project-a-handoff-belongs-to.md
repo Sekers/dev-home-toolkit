@@ -1,8 +1,6 @@
 # 0119: Which project a handoff belongs to
 
-**Built:** yes, except: the search when `/handoff` finds no handoff, comparing a clone's ID with its
-handoff's, sharing a handoff and `sharedHandoff`, and `/dev-home check-handoffs` and
-`repo.keepWhenGone`.
+**Built:** yes, except: `/dev-home check-handoffs` and `repo.keepWhenGone`.
 
 **Decision:** a handoff is filed by its project's address or folder
 ([0089: Where a handoff lives](0089-where-a-handoff-lives.md)), and a `project.json` beside it
@@ -40,8 +38,9 @@ agent listing every handoff:
    - for a git repo, a handoff whose State line names a commit this clone has
    - for a folder outside git, a handoff under `pcs/` for a folder of the same name
 2. With no match, the agent offers to create one, listing nothing.
-3. When the project and the match are both repos on GitHub, a second script compares their IDs,
-   looking up by its address any that isn't saved:
+3. With matches, a second script, `match_handoff.py`, says what each is, and what to ask and run.
+   When the project and the match are both repos on GitHub, it compares their IDs, looking up by
+   its address any that isn't saved:
    - the same: the agent offers to move the handoff or, when it already moved, to give this clone
      the new address
    - different: it's another repo, such as a fork, and the match is dropped
@@ -52,12 +51,14 @@ agent listing every handoff:
 When a clone lacks the commit its handoff's State line names, and the handoff has an ID, the second
 script compares the IDs too. The same means the clone is behind. Different means a new repo has the
 old name, so the agent asks whether the handoff is still this repo's, as it is when someone deletes
-a repo and makes it again.
+a repo and makes it again. If it isn't, the agent offers to move it to its own repo's place, or to
+delete it when that repo is gone, and to create a new one here.
 
 **Sharing a handoff:** when a project's handoff goes under `pcs/`, and the match is another PC's,
 the answers are the same folder, on both PCs; move the handoff here; and a different folder. For
-the first, the handoff stays where it is, and this PC gets a `project.json` that points to it. A
-script that moves a handoff updates what points to it, in the same commit.
+the first, the handoff stays where it is, and this PC gets a `project.json` that points to it, until
+the end user has it stop sharing. A script that moves a handoff updates what points to it, in the
+same commit.
 
 **`/dev-home check-handoffs`** looks at every handoff, only when it's run. It:
 

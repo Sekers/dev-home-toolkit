@@ -5,6 +5,7 @@ Called by: dev-home, handoff
 Name the topics you want. It prints each topic's lines, as key: value, in the order asked:
 
     handoff         where the current project's handoff lives in dev-home (six lines)
+    missing-handoff whether another handoff may be the project's, only when it has none there
     environment     the name of the computer the session is on (one line)
     newer-commits   the project's commits since the one its handoff says was checked
     decisions       whether each decision draft's file is on the project's default branch
@@ -40,9 +41,8 @@ prepare.py runs this file's code inside its own process, after a sync that may h
 newer copy of this file than the prepare.py already running. So keep the names and arguments of
 what prepare.py calls: parse_request, skill_changed, collect, and FactsError. An argument added
 later, such as collect's skill, is optional, so an older prepare.py still calls it as it did.
-Two scripts load it too: the handoff skill's issue_status.py, for find_handoff_place,
-find_program, CONTENT_DIR, and FactsError; and place_handoff.py, for those but find_program, and
-for Request, skill_changed, run_git, and GENERATED_SKILLS.
+Three scripts load it too: the handoff skill's issue_status.py and match_handoff.py, and
+place_handoff.py, each of whose descriptions says what it uses here.
 And nothing here may change what the whole process shares, such as environment variables or the
 current folder, except in the block that runs only when this file is run as a script.
 
@@ -108,6 +108,27 @@ its hash, so only the folder's name before it is cut, and name is the folder as 
 A worktree uses its main checkout's origin and folder, so it shares that checkout's handoff. A
 repo whose git folder isn't a .git in its checkout, such as a bare repo, a submodule, or one made
 with --separate-git-dir, goes by that git folder instead.
+
+A PC can use another PC's handoff for a folder that's on both, such as one a sync program keeps
+there (decision 0119). In place of a handoff, this PC's folder under pcs then holds a project.json
+whose sharedHandoff names the other's, and every line is that handoff's. When it has moved,
+dev-home's history says where.
+
+THE MISSING-HANDOFF TOPIC
+
+Run it in the project's folder, like the handoff topic. When the project has a handoff, it prints
+nothing. Otherwise it looks for one that may be the project's from before its address or folder
+changed, and prints one line, how many it found:
+
+    missing: no match
+    missing: 2 matches
+
+It looks for where dev-home's history says the handoff at this path moved to; the handoff under pcs
+for this folder, from before the repo had an address; for a git repo, each handoff whose State line
+names a commit the repo has; and for a folder outside git, each handoff under pcs for a folder of
+the same name. match_handoff.py, the handoff skill's own, says what each match is. A repo that
+shares history with another, such as a fork, matches the other's handoff, so a match alone settles
+nothing.
 
 THE ENVIRONMENT TOPIC
 
@@ -312,6 +333,7 @@ from urllib.parse import quote, unquote
 # collect, with a test for its lines.
 TOPICS = (
     "handoff",
+    "missing-handoff",
     "environment",
     "newer-commits",
     "decisions",
@@ -430,6 +452,19 @@ class HandoffPlace:
     # For a handoff under handoffs/pcs/, the full path its name's hash is made from, links
     # followed. Empty for any other.
     folder: str = ""
+    # The project's own folder: a repo's main checkout, or its git folder when that isn't in one.
+    main_folder: str = ""
+    # The repo's origin address as git has it, or empty when it has none.
+    origin: str = ""
+
+
+@dataclass(frozen=True)
+class Match:
+    """A handoff that may be the current project's: its folder in dev-home, and how it was found,
+    as HISTORY, PUBLISHED, COMMIT, or SAME_NAME."""
+
+    folder: str
+    how: str
 
 
 @dataclass(frozen=True)
@@ -758,8 +793,19 @@ def shortened_place(service: str, parts: list[str], name: str) -> str:
     return f"{parent}/{fitted_folder(f'handoffs/{parent}/', '-'.join(parts[keep:]), digest)}"
 
 
-def find_handoff_place() -> HandoffPlace:
-    """Where the current project's handoff lives. Stops when it can't be told for sure."""
+def place_on(service: str, parts: list[str]) -> str:
+    """Where the handoff of a project with an address goes, after handoffs/."""
+    name = "/".join(parts)
+    relative = f"{service}/{name}"
+    # A path too long for every PC to open: its last folder is cut to fit.
+    if not fits_budget(f"handoffs/{relative}/"):
+        return shortened_place(service, parts, name)
+    return relative
+
+
+def own_handoff_place() -> HandoffPlace:
+    """Where the current project's own handoff goes, by its address or folder, whether or not this
+    PC uses another PC's for it. Stops when it can't be told for sure."""
     if find_program("git") is None:
         raise FactsError(
             "git was not found, so the handoff can't be found. Install Git, or add it to PATH."
@@ -787,12 +833,14 @@ def find_handoff_place() -> HandoffPlace:
     service = "pcs"
     parts: list[str] | None = None
     title = ""
+    origin_address = ""
     if in_repo:
         # Exit code 2 means there's no origin.
         origin = run_git("remote", "get-url", "origin")
         if origin.code not in (0, 2):
             raise FactsError(f"git could not read this project's origin. git: {origin.error}")
-        address = split_address(origin.line) if origin.code == 0 and origin.line else None
+        origin_address = origin.line if origin.code == 0 else ""
+        address = split_address(origin_address) if origin_address else None
         if address is not None:
             known = SERVICES.get(address.host)
             parts = service_parts(known, address.path) if known else None
@@ -813,12 +861,9 @@ def find_handoff_place() -> HandoffPlace:
         pc_path = os.path.realpath(folder)
         title = Path(pc_path).name
     else:
+        # name stays whole when the folder is cut, for commit messages and gh's repository.
         name = "/".join(parts)
-        relative = f"{service}/{name}"
-        # A path too long for every PC to open: its last folder is cut to fit. name stays whole,
-        # for commit messages and gh's repository.
-        if not fits_budget(f"handoffs/{relative}/"):
-            relative = shortened_place(service, parts, name)
+        relative = place_on(service, parts)
 
     # The project's folder: the top of this checkout, or the current folder outside one, such as
     # in a bare repo.
@@ -838,7 +883,217 @@ def find_handoff_place() -> HandoffPlace:
         git_folder=common.line if in_repo else "",
         title=title,
         folder=pc_path,
+        main_folder=str(folder),
+        origin=origin_address,
     )
+
+
+def from_home(path: str) -> str:
+    """A folder as a project.json writes it: from ~ when it's in the home folder, links followed,
+    and in full otherwise, with forward slashes: a copy of written_folder in dev-home-toolkit's
+    internal/shared/projects.py, which a test checks writes the same."""
+    full = os.path.realpath(path)
+    home = os.path.realpath(Path("~").expanduser())
+    if os.path.normcase(full) == os.path.normcase(home):
+        return "~"
+    if os.path.normcase(full).startswith(os.path.normcase(home) + os.sep):
+        return "~/" + os.path.relpath(full, home).replace("\\", "/")
+    return full.replace("\\", "/")
+
+
+def has_handoff(folder: str) -> bool:
+    """Whether a folder in dev-home has a handoff in it."""
+    return is_file(Path(CONTENT_DIR) / folder / "HANDOFF.md")
+
+
+def moved_to(folder: str) -> str:
+    """Where dev-home's history says the handoff in a folder there went, followed through each
+    move, or empty text when it was never there, or was deleted."""
+    seen = {folder}
+    while True:
+        # literal, so a [ or * in a folder's name is only that.
+        gone = run_git(
+            "--no-optional-locks",
+            "log",
+            "-1",
+            "--format=%H",
+            "--diff-filter=D",
+            "--no-renames",
+            "--",
+            f":(literal){folder}/HANDOFF.md",
+            cwd=CONTENT_DIR,
+        )
+        if gone.code != 0 or not gone.line:
+            return ""
+        # --no-walk, since log would otherwise go on past a commit with no rename to an older one.
+        # With -z, names come as they are, not quoted: R100, the old name, the new one, and so on.
+        moves = run_git(
+            "--no-optional-locks",
+            "log",
+            "--no-walk",
+            "-z",
+            "--format=",
+            "--name-status",
+            "--diff-filter=R",
+            "-M",
+            gone.line,
+            cwd=CONTENT_DIR,
+        )
+        words = moves.line.split("\0")
+        new = ""
+        for at in range(0, len(words) - 2, 3):
+            if words[at + 1] == f"{folder}/HANDOFF.md":
+                new = "/".join(words[at + 2].split("/")[:-1])
+        if not new or new in seen:
+            return ""
+        if has_handoff(new):
+            return new
+        seen.add(new)
+        folder = new
+
+
+def shared_folder(folder: str) -> str:
+    """The folder in dev-home of the handoff that a project.json in a folder there says this PC
+    uses in place of its own, or empty text when it names none that's there."""
+    data = read_json(Path(CONTENT_DIR) / folder / "project.json")
+    named = data.get("sharedHandoff") if isinstance(data, dict) else None
+    if not isinstance(named, str) or not re.fullmatch(r"handoffs/pcs/[^/\\]+/[^/\\]+/?", named):
+        return ""
+    target = named.rstrip("/")
+    return target if has_handoff(target) else moved_to(target)
+
+
+def find_handoff_place() -> HandoffPlace:
+    """Where the current project's handoff lives: its own place, or that of another PC's handoff
+    this PC uses for it. Stops when it can't be told for sure."""
+    place = own_handoff_place()
+    own = f"handoffs/{place.relative}"
+    if place.service != "pcs" or has_handoff(own):
+        return place
+    shared = shared_folder(own)
+    if not shared.startswith("handoffs/pcs/"):
+        return place
+    relative = "/".join(shared.split("/")[1:])
+    return HandoffPlace(
+        service=place.service,
+        name="/".join(shared.split("/")[2:]),
+        relative=relative,
+        handoff=f"{shared}/HANDOFF.md",
+        project_root=place.project_root,
+        in_repo=place.in_repo,
+        git_folder=place.git_folder,
+        title=place.title,
+        folder=place.folder,
+        main_folder=place.main_folder,
+        origin=place.origin,
+    )
+
+
+# How a match was found: dev-home's history says the handoff at the project's path moved there; it's
+# this folder's, from before the repo had an address; its State line names a commit the repo has; or
+# it's for a folder of the same name.
+HISTORY = "history"
+PUBLISHED = "published"
+COMMIT = "commit"
+SAME_NAME = "same name"
+
+
+def all_handoffs() -> list[str]:
+    """The folder of every handoff in dev-home, in name order."""
+    found: list[str] = []
+    left = ["handoffs"]
+    while left:
+        folder = left.pop()
+        if has_handoff(folder):
+            found.append(folder)
+        try:
+            inside = [entry.name for entry in (Path(CONTENT_DIR) / folder).iterdir()]
+        except OSError:
+            continue
+        left.extend(
+            f"{folder}/{name}" for name in inside if (Path(CONTENT_DIR) / folder / name).is_dir()
+        )
+    return sorted(found)
+
+
+# A commit in backticks, as an update writes the one it checked.
+QUOTED_COMMIT = re.compile(r"`([0-9a-f]{7,64})`")
+
+
+def folders_with_a_commit(folders: Sequence[str]) -> list[str]:
+    """Those of the handoffs in the given folders whose State line names a commit this repo has.
+    One git process for them all. It also settles whether a number or a word that could be a hash
+    is one, such as one that happens to be all digits."""
+    named: list[tuple[str, str]] = []
+    for folder in folders:
+        try:
+            text = (Path(CONTENT_DIR) / folder / "HANDOFF.md").read_text(encoding="utf-8-sig")
+        except (OSError, UnicodeDecodeError):
+            continue
+        found = QUOTED_COMMIT.finditer(state_paragraph(text))
+        named.extend((folder, match.group(1)) for match in found)
+    if not named:
+        return []
+    check = run_git(
+        "cat-file", "--batch-check", stdin="".join(f"{value}^{{commit}}\n" for _, value in named)
+    )
+    if check.code != 0 or len(check.lines) != len(named):
+        return []
+    return [
+        folder
+        for (folder, _), answer in zip(named, check.lines, strict=True)
+        if answer.split()[1:2] == ["commit"]
+    ]
+
+
+def project_folder_name(folder: str) -> str:
+    """The name of the folder a handoff under handoffs/pcs/ is for, lowercase: its project.json's,
+    or else its own folder's, without the hash at its end."""
+    data = read_json(Path(CONTENT_DIR) / folder / "project.json")
+    recorded = data.get("folder") if isinstance(data, dict) else None
+    if isinstance(recorded, str) and recorded.strip("/~"):
+        return recorded.rstrip("/").split("/")[-1].lower()
+    return re.sub(r"-?[0-9a-f]{8}$", "", folder.split("/")[-1])
+
+
+def find_matches(place: HandoffPlace) -> list[Match]:
+    """Each handoff that may be a project's that has none in its own place, given that place, once
+    each, the surest way first."""
+    own = f"handoffs/{place.relative}"
+    found: dict[str, str] = {}
+
+    def add(folder: str, how: str) -> None:
+        if folder and folder != own and has_handoff(folder):
+            found.setdefault(folder, how)
+
+    add(moved_to(own), HISTORY)
+    add(shared_folder(own), HISTORY)
+    everything = all_handoffs()
+    if place.in_repo:
+        if place.service != "pcs":
+            try:
+                before = f"handoffs/pcs/{pc_name(Path(place.main_folder))}"
+            except FactsError:
+                # A folder no handoff can be named after never had one.
+                before = ""
+            add(before, PUBLISHED)
+            add(shared_folder(before) if before else "", PUBLISHED)
+        for folder in folders_with_a_commit(everything):
+            add(folder, COMMIT)
+    else:
+        for folder in everything:
+            same = project_folder_name(folder) == place.title.lower()
+            if folder.startswith("handoffs/pcs/") and same:
+                add(folder, SAME_NAME)
+    return [Match(folder, how) for folder, how in found.items()]
+
+
+def missing_lines(place: HandoffPlace) -> list[str]:
+    """The missing-handoff topic's line, or none when the project has a handoff."""
+    if has_handoff(f"handoffs/{place.relative}"):
+        return []
+    count = len(find_matches(place))
+    return [f"missing: {count or 'no'} match{'es' if count > 1 else ''}"]
 
 
 def handoff_lines(place: HandoffPlace) -> list[str]:
@@ -1745,6 +2000,7 @@ def collect(topics: Sequence[str], skill: str | None = None) -> list[str]:
 
     topic_lines: dict[str, Callable[[], list[str]]] = {
         "handoff": lambda: handoff_lines(handoff_place()),
+        "missing-handoff": lambda: missing_lines(handoff_place()),
         "environment": environment_lines,
         "newer-commits": lambda: newer_commit_lines(handoff_place()),
         "decisions": lambda: decision_lines(handoff_place()),

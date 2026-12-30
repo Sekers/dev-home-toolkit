@@ -10,15 +10,18 @@ All three are Python. Run them with the Python install manager's `py`, such as
 `py C:\Programming\dev-home-toolkit\setup.py`. Each is a short entry point that loads its code from
 `internal/shared/`, and `--help` says what it does.
 
-The skills also run four Python scripts of their own, which only agents run:
+The skills also run five Python scripts of their own, which only agents run:
 
 - `prepare.py` starts each skill command that syncs, by running the sync inside its own process
   and then reporting what the skill needs, such as where the project's handoff is.
 - `facts.py` reports that alone, without syncing, which is how `/dev-home skills` lists the skills.
-- `place_handoff.py` creates a project's handoff, or moves an earlier one to where it goes now,
-  after your yes. For a repo on GitHub, it asks GitHub for the repo's permanent ID and saves it
-  beside the handoff. It commits and pushes what it did, and puts everything back when it can't
-  commit.
+- `place_handoff.py` creates a project's handoff, moves or deletes one, or has this PC share
+  another PC's, after your yes. For a repo on GitHub, it asks GitHub for the repo's permanent ID and
+  saves it beside the handoff. It commits and pushes what it did, and puts everything back when it
+  can't commit.
+- `match_handoff.py`, the handoff skill's own, says whether another handoff is this project's, or
+  whether its own still is, for [a project that was renamed or
+  moved](../skills/handoff.md#when-a-project-is-renamed-or-moved). It changes nothing.
 - `issue_status.py`, the handoff skill's own, asks GitHub whether the issues a handoff tracks are
   still open, for `/handoff update` and `/handoff audit`.
 

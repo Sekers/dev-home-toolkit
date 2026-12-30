@@ -289,12 +289,12 @@ repo, whatever its folder is called. Anything else has a handoff on each PC of i
 | On any other server, or a network share | `handoffs/other/<server>/<path>/`, such as `handoffs/other/git.example.com/team/app/` |
 | Anything else: a folder outside git, a repo with no remote, or one whose remote is a folder on this PC, or one on this PC's WSL or `localhost` | `handoffs/pcs/<pc>/<folder>-<code>/` |
 
-A handoff under `pcs/` is used only on that PC: dev-home syncs it, but no other PC's sessions find
-it. `<pc>` is the PC's name, written as `rules/pcs/` writes it, and `<code>` is made from the
-folder's full path, so two folders with the same name get handoffs of their own, and a folder gets
-the same one however you reach it, such as through a link, or with its drive letter in either
-case. A remote on a mapped drive, such as `Z:`, counts as a folder on this PC, since the same
-letter can mean another place on another PC.
+A handoff under `pcs/` is used only on that PC, unless you share it: dev-home syncs it, but no
+other PC's sessions go by it. `<pc>` is the PC's name, written as `rules/pcs/` writes it, and
+`<code>` is made from the folder's full path, so two folders with the same name get handoffs of
+their own, and a folder gets the same one however you reach it, such as through a link, or with its
+drive letter in either case. A remote on a mapped drive, such as `Z:`, counts as a folder on this
+PC, since the same letter can mean another place on another PC.
 
 A project whose folder would be too long for every PC to open keeps the folders above its last
 one, such as the owner's on GitHub, and only the last is cut to fit, then ended with a code made
@@ -305,16 +305,43 @@ joins the one above it, with a hyphen, only as far as it must. The full name sta
 everywhere else, such as in commit messages and the issues the skill files. A folder under `pcs/`
 already ends with its code, so only the folder's name before it is cut.
 
-When the agent finds no handoff at a project's path, it lists the existing ones and asks whether
-one of them is this project's under an old address, as happens when a project is renamed,
-transferred, published for the first time, or moved to another folder. It marks each one in
-another PC's folder under `pcs/` as that PC's, since moving one takes it from the PC that uses it,
-as you might when a folder moves to a new PC. It offers to move the one you pick, with its further
-files, or, if none is this project's, to create a new handoff. Either way, it asks first, then
-commits and pushes.
+### When a project is renamed or moved
 
-Creating or moving a handoff also writes a small `project.json` beside it, for a repo on GitHub or a
-folder under `pcs/`. It holds what tells the project apart when its address or folder changes: the
-repo's permanent ID on GitHub, which a rename doesn't change, or where the folder is, written from
-your home folder, such as `~/Documents/Notes`. When GitHub can't be reached, or you aren't signed in
-to `gh`, a new handoff is made without the ID.
+A project's path in dev-home changes when its repo is renamed, transferred, or published for the
+first time, or its folder moves. So when there's no handoff at a project's path, a script looks for
+an earlier one of its own before the agent offers to create one. It asks before it changes anything,
+then commits and pushes.
+
+| What the script finds | What the agent offers |
+| --- | --- |
+| Nothing | To create a handoff. You can also name an earlier one yourself. |
+| This repo's handoff, under its old name | To move it here, with its further files. |
+| This repo's handoff, moved already, while this clone still has the repo's old address | To give the clone the new address. Nothing moves back. |
+| One that may be this project's, such as for a folder of the same name on another PC | It shows you what helps to tell: where both folders are, when the handoff was updated, its first to-dos, and how many of the files it names are in this folder. You say whether it's this project's. |
+
+It looks on your PC first: at dev-home's history, at the commits your handoffs name, and at the
+names of the folders they're for. Only for a repo on GitHub, and only when it finds something, does
+it ask GitHub whether both are the same repo. Two repos that share history, such as a fork and its
+original, aren't. On another host, or when GitHub can't be reached, you decide.
+
+GitHub lets a new repo take a renamed one's old name. When your clone lacks the commit its handoff
+was last checked against, the agent also asks GitHub whether the handoff is still this repo's. If
+it's the other repo's, it offers to move it there and create a new one here.
+
+What tells a project apart is in a small `project.json` beside its handoff, for a repo on GitHub or
+a folder under `pcs/`: the repo's permanent ID on GitHub, which a rename doesn't change, or where
+the folder is, written from your home folder, such as `~/Documents/Notes`. When GitHub can't be
+reached, or you aren't signed in to `gh`, a new handoff is made without the ID.
+
+### One folder on two PCs
+
+A folder that isn't in a repo on a server can still be on two PCs, such as when OneDrive, Dropbox,
+or another program keeps it in sync. When you run `/handoff` in it on the second PC, the agent finds
+the first PC's handoff by the folder's name, or for a git repo by its commits, and asks whether it's
+the same folder. Say it is, and both PCs use the one handoff from then on. Each PC's own facts still
+go under its name in the handoff's Environments.
+
+A matching name or path proves nothing: two PCs can each have a `~/Documents/Notes` of their own.
+If you share one by mistake, ask the agent to stop sharing it. What was written there meanwhile
+stays until you take it out. The handoff can also reach a PC before your sync program has brought
+the files it describes.

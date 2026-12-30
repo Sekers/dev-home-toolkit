@@ -14,7 +14,7 @@ issue.
 
 | Command | Claude Code | Codex |
 | --- | --- | --- |
-| dev-home-toolkit's scripts, with any arguments: `setup.py`, `sync.py`, `prepare.py`, `facts.py`, `place_handoff.py`, and the handoff skill's `issue_status.py` | Without asking, while a skill that runs it is in use | Without asking, outside its sandbox, in every session |
+| dev-home-toolkit's scripts, with any arguments: `setup.py`, `sync.py`, `prepare.py`, `facts.py`, `place_handoff.py`, and the handoff skill's `issue_status.py` and `match_handoff.py` | Without asking, while a skill that runs it is in use | Without asking, outside its sandbox, in every session |
 | `gh label list` and `gh issue list`, which only read | Without asking, while the handoff skill is in use | Without asking, outside its sandbox, in every session |
 | `gh issue create`, which files a public issue | As your permission mode says, such as a prompt, or Claude Code's own classifier in auto mode | As your approval setting says, to run it outside its sandbox, such as a prompt, or Codex's own reviewer under "Approve for me" |
 | Any other command | As your own settings say | As your own settings and rules say |

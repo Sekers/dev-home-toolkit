@@ -2,9 +2,9 @@
 
 **Built:** yes.
 
-**Decision:** `facts.py` and the handoff skill's `issue_status.py` must change nothing, and reach
-the network only as allowed: `issue_status.py` through `gh api graphql`, with queries that only
-read. The tests check both scripts in two layers.
+**Decision:** `facts.py` and the handoff skill's `issue_status.py` and `match_handoff.py` must
+change nothing, and reach the network only as allowed: the handoff skill's two through `gh api
+graphql`, with queries that only read. The tests check all three in two layers.
 
 1. Reading the code (`find_changes_or_network_use` in `development/tests/helpers.py`).
    Each module the scripts may import has a list of the names they may use from it
@@ -19,13 +19,13 @@ read. The tests check both scripts in two layers.
    Python's own data attributes (`REPORTING_ATTRIBUTES`), or a name the script, or a script it
    loads, defines itself, such as a field of its own dataclass; so a method can't be used by
    reference, as in `map(Path.unlink, files)`. Any mention of `open`, `exec`, `getattr`, and
-   the like fails, not only a call. Each script may
-   start only its own programs, `facts.py` git and `issue_status.py` git and `gh`, each through
-   one function: `run_git`, with a command in `GIT_READS` and no `--output` option, which makes
-   `git log` and `git rev-list` write a file, and `run_gh`, as
+   the like fails, not only a call. Each script may start only its own programs, `facts.py` git
+   and the handoff skill's two git and `gh`, each through one function: `run_git`, with a command
+   in `GIT_READS` and no `--output` option, which makes `git log` and `git rev-list` write a file,
+   and `run_gh`, as
    `gh api graphql -f query=<the query>`, so the query is in the command, never in a file.
    Adding a name to a list is a safety change, and its commit says so.
-2. Watching the runs. Every run of either script as a process of its own, through the tests'
+2. Watching the runs. Every run of one of them as a process of its own, through the tests'
    `run_command`, goes through `development/tests/read_only_launcher.py`, which turns on
    Python's audit hooks. Every kind of audit event is sorted into one of three groups:
    - harmless, such as `import` or `os.listdir`
@@ -39,7 +39,7 @@ read. The tests check both scripts in two layers.
    allowed, or a kind that isn't sorted yet. The failure for an unsorted kind names it and says
    how to sort it. Sorting a kind as harmless is a safety change, and its commit says so.
    Python's own writes to `__pycache__` are allowed, and watching stops when the script ends.
-   The tests that run `issue_status.py`'s code with `gh` faked fail on any query that isn't a
+   The tests that run the handoff skill's two with `gh` faked fail on any query that isn't a
    read.
 
 **Why:**
@@ -64,8 +64,9 @@ read. The tests check both scripts in two layers.
   change each.
 - What reading the code still can't see: a name the script defines is allowed as any object's
   attribute, so a field named like a method that writes would let that method through; and
-  `issue_status.py` loads `facts.py` by a path the check doesn't follow, so it could load
-  another file the same way. The watcher sees both at run time, on the lines the tests run.
+  `issue_status.py` loads `facts.py`, and `match_handoff.py` loads `issue_status.py`, by a path
+  the check doesn't follow, so each could load another file the same way. The watcher sees both at
+  run time, on the lines the tests run.
 - The hooks run in a process of their own, the launcher's, because an audit hook can't be
   removed once added: in the test process, it would watch pytest too.
 - Tested on Python 3.14.7 on 2026-10-10, where the hooks reported `io.FileIO` opened for

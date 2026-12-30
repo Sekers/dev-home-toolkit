@@ -581,7 +581,7 @@ def test_with_no_topic_stops_and_names_the_topics(box: Sandbox, sample: Path) ->
     result = run_command(box, " ".join(handoff_facts_options(box)), cwd=sample)
     assert result.code == 1, str(result)
     assert result.keys == [], str(result)
-    assert result.has_line("at least one topic: handoff, environment, newer-commits"), str(result)
+    assert result.has_line("at least one topic: handoff, missing-handoff, environment"), str(result)
 
 
 def test_an_unknown_topic_stops_it_before_any_fact(box: Sandbox, sample: Path) -> None:

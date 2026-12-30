@@ -1,11 +1,12 @@
-"""Creates and moves handoffs, and keeps the project.json beside each, which tells its project apart
-once its address or folder changes (decision 0119, "Which project a handoff belongs to"). The
-skills reach this through place_handoff.py, which says how it's used."""
+"""Creates, moves, shares, and deletes handoffs, and keeps the project.json beside each, which tells
+its project apart once its address or folder changes (decision 0119, "Which project a handoff
+belongs to"). The skills reach this through place_handoff.py, which says how it's used."""
 
 import json
 import os
 import re
 import subprocess
+from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import date
 from pathlib import Path
@@ -20,6 +21,7 @@ from .sync import setup_commit
 HANDOFFS = "handoffs"
 HANDOFF_FILE = "HANDOFF.md"
 PROJECT_FILE = "project.json"
+SHARED = "sharedHandoff"
 
 # The server whose repo IDs can be looked up so far, by the service facts.py names. An ID is unique
 # only on its own server, so project.json holds both.
@@ -40,7 +42,7 @@ class Project:
 
     service: str
     name: str
-    # Its handoff's path in dev-home.
+    # Its own handoff's path in dev-home, whether or not this PC uses another PC's for it.
     handoff: str
     # Its own name in its own letter case.
     title: str
@@ -131,16 +133,40 @@ def written_folder(folder: str, home: Path) -> str:
     return forward(folder)
 
 
+def project_files(root: Path) -> list[Path]:
+    """Every project.json in handoffs/, in name order."""
+    return sorted((root / HANDOFFS).rglob(PROJECT_FILE))
+
+
 def other_handoff(root: Path, host: str, repo_id: str, leave_out: list[Path]) -> str:
     """The path of a handoff, outside the folders to leave out, whose project.json has that ID, or
     empty text."""
-    for path in sorted((root / HANDOFFS).rglob(PROJECT_FILE)):
+    for path in project_files(root):
         folder = path.parent
         if any(same_path(folder, other) for other in leave_out):
             continue
         if saved_id(read_project(folder), host) == repo_id and (folder / HANDOFF_FILE).is_file():
             return (folder / HANDOFF_FILE).relative_to(root).as_posix()
     return ""
+
+
+def shared_target(root: Path, folder: Path) -> Path | None:
+    """The folder of the handoff that a project.json says this PC uses in place of its own, whether
+    or not it's still there, or None when it names none."""
+    named = read_project(folder).get(SHARED)
+    if not isinstance(named, str) or not named.strip("/"):
+        return None
+    return Path(os.path.abspath(root / named))
+
+
+def pointers_to(root: Path, folder: Path) -> list[Path]:
+    """Each project.json that says its PC uses the handoff in that folder."""
+    found = []
+    for path in project_files(root):
+        target = shared_target(root, path.parent)
+        if target is not None and same_path(target, folder):
+            found.append(path)
+    return found
 
 
 def project_data(
@@ -157,6 +183,12 @@ def project_data(
     if project.folder:
         data["folder"] = written_folder(project.folder, home)
     return data
+
+
+def shared_data(project: Project, target: str, home: Path) -> dict[str, Any]:
+    """What the project.json of a PC that uses another PC's handoff holds, given that handoff's
+    folder in dev-home."""
+    return {"folder": written_folder(project.folder, home), SHARED: f"{target}/"}
 
 
 def problem(text: str) -> int:
@@ -181,9 +213,17 @@ def report_no_id(project: Project, found: RepoId) -> None:
         )
 
 
-def has_files(folder: Path) -> bool:
-    """Whether there are files directly in a folder. A folder in it is another project's."""
-    return folder.is_dir() and any(path.is_file() for path in folder.iterdir())
+def files_in(folder: Path) -> list[Path]:
+    """The files directly in a folder, in name order. A handoff's files are all directly in its
+    folder, and a folder in it is another project's, such as one of a GitLab subgroup with the same
+    name."""
+    return sorted(path for path in folder.iterdir() if path.is_file()) if folder.is_dir() else []
+
+
+def only_a_pointer(root: Path, folder: Path) -> bool:
+    """Whether all a folder has is a project.json that says this PC uses another PC's handoff."""
+    names = [path.name for path in files_in(folder)]
+    return names == [PROJECT_FILE] and shared_target(root, folder) is not None
 
 
 def remove_empty(folder: Path, root: Path) -> None:
@@ -192,9 +232,107 @@ def remove_empty(folder: Path, root: Path) -> None:
         try:
             folder.rmdir()
         except OSError:
-            # Not empty, or another program has it open.
+            # Not empty, not there, or another program has it open.
             return
         folder = folder.parent
+
+
+class Change:
+    """Changes to files in dev-home that go into one commit, or are all put back."""
+
+    def __init__(self, root: Path) -> None:
+        self.root = root
+        self.paths: dict[str, None] = {}
+        self.steps_back: list[Callable[[], object]] = []
+
+    def note(self, path: Path) -> None:
+        self.paths[path.relative_to(self.root).as_posix()] = None
+
+    def write(self, path: Path, text: str) -> None:
+        path.parent.mkdir(parents=True, exist_ok=True)
+        if path.is_file():
+            before = path.read_bytes()
+            self.steps_back.append(lambda: path.write_bytes(before))
+        else:
+            self.steps_back.append(lambda: path.unlink(missing_ok=True))
+        path.write_text(text, encoding="utf-8", newline="\n")
+        self.note(path)
+
+    def delete(self, path: Path) -> None:
+        before = path.read_bytes()
+        path.unlink()
+        self.steps_back.append(lambda: path.write_bytes(before))
+        self.note(path)
+
+    def rename(self, old: Path, new: Path) -> None:
+        new.parent.mkdir(parents=True, exist_ok=True)
+        old.rename(new)
+        self.steps_back.append(lambda: new.rename(old))
+        self.note(old)
+        self.note(new)
+
+    def commit(self, message: str, whole_folders: list[Path]) -> bool:
+        """Commits every change and pushes. A folder whose every change is one of these is named
+        to git whole, since Windows takes only so long a command. Returns whether it's
+        committed."""
+        whole = [folder.relative_to(self.root).as_posix() for folder in whole_folders]
+        # The sync looks for the handoffs among the paths by name.
+        paths = [
+            path
+            for path in self.paths
+            if path.endswith(f"/{HANDOFF_FILE}") or path.rpartition("/")[0] not in whole
+        ]
+        return setup_commit(self.root, [*paths, *whole], message).committed
+
+    def put_back(self) -> None:
+        while self.steps_back:
+            self.steps_back.pop()()
+
+
+def make(
+    root: Path,
+    message: str,
+    change_files: Callable[[Change], object],
+    folders: list[Path],
+    whole_folders: list[Path] | None = None,
+) -> str:
+    """Makes a change in dev-home as one commit, and pushes it. Returns empty text, or why nothing
+    changed. Afterwards it removes each of the folders given that's left empty."""
+    change = Change(root)
+    why = ""
+    try:
+        change_files(change)
+    except OSError as error:
+        why = f"a file could not be changed: {error}"
+    else:
+        if not change.commit(message, whole_folders or []):
+            why = "it could not be committed (see the lines above)"
+    if why:
+        change.put_back()
+    for folder in folders:
+        remove_empty(folder, root)
+    return why
+
+
+def uncommitted(root: Path, paths: list[Path]) -> str:
+    """Why the files in those folders, or those files, can't be changed now: another session's
+    uncommitted changes, or git failing. Empty text when they can."""
+    names = [path.relative_to(root).as_posix() for path in paths]
+    changed = run_git(
+        root,
+        "--literal-pathspecs",
+        "status",
+        "--porcelain",
+        "--untracked-files=all",
+        "--",
+        *names,
+    )
+    if changed.code != 0:
+        return f"git couldn't say whether it has uncommitted changes: {first_line(changed.err)}"
+    if not changed.out:
+        return ""
+    files = ", ".join(line[3:] for line in changed.out)
+    return f"another session may be working on it. These files have uncommitted changes: {files}"
 
 
 def new_handoff(template: str, project: Project, today: date) -> str:
@@ -206,6 +344,21 @@ def new_handoff(template: str, project: Project, today: date) -> str:
     return text.replace(" Up to date with `<commit>`.", "")
 
 
+def in_the_way(root: Path, folder: Path) -> str:
+    """What stops a handoff going into a folder: files there, or another PC's handoff that this PC
+    uses. A project.json that names a handoff that's gone doesn't. Empty text when nothing does."""
+    if not files_in(folder):
+        return ""
+    name = folder.relative_to(root).as_posix()
+    target = shared_target(root, folder) if only_a_pointer(root, folder) else None
+    if target is None:
+        return f"There are files at {name} already"
+    if (target / HANDOFF_FILE).is_file():
+        used = (target / HANDOFF_FILE).relative_to(root).as_posix()
+        return f"This PC uses another PC's handoff for this folder, {used}"
+    return ""
+
+
 def create(root: Path, project: Project, template: str, home: Path) -> int:
     """Creates the project's handoff from the template, with its project.json, and commits and
     pushes both. Returns 0, or 1 when it created nothing."""
@@ -213,9 +366,9 @@ def create(root: Path, project: Project, template: str, home: Path) -> int:
     folder = handoff.parent
     if handoff.exists():
         return problem(f"This project already has a handoff: {project.handoff}.")
-    if has_files(folder):
-        name = folder.relative_to(root).as_posix()
-        return problem(f"There are files at {name} already, so nothing was created.")
+    stopped = in_the_way(root, folder)
+    if stopped:
+        return problem(f"{stopped}, so nothing was created.")
     found, other = ask_for_id(root, project, [folder])
     if other:
         return problem(
@@ -223,27 +376,17 @@ def create(root: Path, project: Project, template: str, home: Path) -> int:
             "Nothing was created. Offer to move that one instead."
         )
     data = project_data(project, found, {}, home)
-    files = {handoff: new_handoff(template, project, date.today())}
-    if data:
-        files[folder / PROJECT_FILE] = project_text(data)
-    written: list[Path] = []
-    try:
-        folder.mkdir(parents=True, exist_ok=True)
-        for path, text in files.items():
-            written.append(path)
-            path.write_text(text, encoding="utf-8", newline="\n")
-    except OSError as error:
-        why = f"{project.handoff} could not be written: {error}"
-    else:
-        paths = [path.relative_to(root).as_posix() for path in written]
-        if setup_commit(root, paths, f"handoff: {project.name}").committed:
-            report_no_id(project, found)
-            return 0
-        why = "it could not be committed (see the lines above)"
-    for path in written:
-        path.unlink(missing_ok=True)
-    remove_empty(folder, root)
-    return problem(f"No handoff was created: {why}.")
+
+    def files(change: Change) -> None:
+        change.write(handoff, new_handoff(template, project, date.today()))
+        if data:
+            change.write(folder / PROJECT_FILE, project_text(data))
+
+    why = make(root, f"handoff: {project.name}", files, [folder])
+    if why:
+        return problem(f"No handoff was created: {why}.")
+    report_no_id(project, found)
+    return 0
 
 
 def named_folder(root: Path, value: str) -> Path | None:
@@ -256,83 +399,171 @@ def named_folder(root: Path, value: str) -> Path | None:
     return folder
 
 
+def move_folder(root: Path, old: Path, new: Path, data: dict[str, Any], message: str) -> int:
+    """Moves a handoff's files to another folder, with data in its project.json, and points each PC
+    that uses the handoff to where it is now, in one commit that's pushed. Returns 0, or 1 when it
+    moved nothing."""
+    old_name, new_name = (folder.relative_to(root).as_posix() for folder in (old, new))
+    pointers = pointers_to(root, old)
+    # This PC may use the handoff already, and take it over.
+    own_pointer = new / PROJECT_FILE
+    taking_over = only_a_pointer(root, new) and own_pointer in pointers
+    if not taking_over:
+        stopped = in_the_way(root, new)
+        if stopped:
+            return problem(f"{stopped}, so nothing was moved.")
+    busy = uncommitted(root, [old, *pointers])
+    if busy:
+        return problem(f"{old_name} was not moved: {busy}.")
+    moving = files_in(old)
+    alone = not any(
+        path.is_dir() for path in (*old.iterdir(), *(new.iterdir() if new.is_dir() else ()))
+    )
+
+    def files(change: Change) -> None:
+        if own_pointer.is_file():
+            change.delete(own_pointer)
+        for path in moving:
+            change.rename(path, new / path.name)
+        if data:
+            change.write(own_pointer, project_text(data))
+        elif own_pointer.is_file():
+            change.delete(own_pointer)
+        for pointer in pointers:
+            if pointer != own_pointer:
+                now = read_project(pointer.parent) | {SHARED: f"{new_name}/"}
+                change.write(pointer, project_text(now))
+
+    why = make(root, message, files, [old, new], [old, new] if alone else [])
+    if why:
+        return problem(f"The handoff is still at {old_name}: {why}.")
+    status_line("OK", f"Moved the handoff from {old_name} to {new_name}.")
+    return 0
+
+
 def move(root: Path, value: str, project: Project, home: Path) -> int:
-    """Moves the handoff that value names, with the files beside it, to where the project's
-    handoff goes, brings its project.json up to date, and commits and pushes the move. Returns 0,
-    or 1 when it moved nothing."""
+    """Moves the handoff that value names to where the project's handoff goes, and brings its
+    project.json up to date. Returns 0, or 1 when it moved nothing."""
     old = named_folder(root, value)
     if old is None:
         return problem(f"There's no handoff at {value} in dev-home, so nothing was moved.")
     new = (root / project.handoff).parent
-    old_name, new_name = (folder.relative_to(root).as_posix() for folder in (old, new))
     if same_path(old, new):
-        return problem(f"{old_name} is already where this project's handoff goes.")
-    if has_files(new):
-        return problem(f"There are files at {new_name} already, so nothing was moved.")
-    changed = run_git(
-        root,
-        "--literal-pathspecs",
-        "status",
-        "--porcelain",
-        "--untracked-files=all",
-        "--",
-        old_name,
-    )
-    if changed.code != 0:
-        return problem(
-            f"Could not see whether {old_name} has uncommitted changes, so nothing was moved. "
-            f"git: {first_line(changed.err)}"
-        )
-    if changed.out:
-        files = ", ".join(line[3:] for line in changed.out)
-        return problem(
-            f"Another session may be working on {old_name}, so nothing was moved. These files have "
-            f"uncommitted changes: {files}."
-        )
+        name = old.relative_to(root).as_posix()
+        return problem(f"{name} is already where this project's handoff goes.")
     found, other = ask_for_id(root, project, [old, new])
     if other:
         return problem(f"This repo already has another handoff: {other}. Nothing was moved.")
+    data = project_data(project, found, read_project(old), home)
+    code = move_folder(root, old, new, data, f"handoff: {project.name}")
+    if code == 0:
+        report_no_id(project, found)
+    return code
 
-    before = read_project(old)
-    saved = old / PROJECT_FILE
-    saved_bytes = saved.read_bytes() if saved.is_file() else None
-    data = project_data(project, found, before, home)
-    # A handoff's files are all directly in its folder. A folder in it is another project's, such
-    # as one of a GitLab subgroup with the same name, so then each file is named to git by itself.
-    names = [path.name for path in sorted(old.iterdir()) if path.is_file()]
-    alone = not any(
-        path.is_dir() for path in (*old.iterdir(), *(new.iterdir() if new.is_dir() else ()))
+
+def move_to(root: Path, value: str, name: str, handoff: str) -> int:
+    """Moves the handoff that value names to where the one for a repo on GitHub goes, given that
+    repo's owner/repo and that handoff's path. Its project.json stays as it is. Returns 0, or 1 when
+    it moved nothing."""
+    old = named_folder(root, value)
+    if old is None:
+        return problem(f"There's no handoff at {value} in dev-home, so nothing was moved.")
+    new = (root / handoff).parent
+    if same_path(old, new):
+        return problem(f"{old.relative_to(root).as_posix()} is already where that repo's goes.")
+    return move_folder(root, old, new, read_project(old), f"handoff: {name}")
+
+
+def renew(root: Path, project: Project, home: Path) -> int:
+    """Saves the ID the project's repo has now beside its handoff. Returns 0, or 1 when it changed
+    nothing."""
+    folder = (root / project.handoff).parent
+    if not (folder / HANDOFF_FILE).is_file():
+        return problem("This project has no handoff in its own place, so nothing was changed.")
+    found, other = ask_for_id(root, project, [folder])
+    if other:
+        return problem(f"This repo already has another handoff: {other}. Nothing was changed.")
+    if not found.id:
+        return problem(f"The repo's ID couldn't be looked up: {found.why or 'it has none'}.")
+    data = project_data(project, found, {}, home)
+    path = folder / PROJECT_FILE
+    busy = uncommitted(root, [path])
+    if busy:
+        return problem(f"The repo's ID was not saved: {busy}.")
+    why = make(
+        root, f"handoff: {project.name}", lambda c: c.write(path, project_text(data)), [folder]
     )
-    moved: list[str] = []
-    try:
-        new.mkdir(parents=True, exist_ok=True)
-        for name in names:
-            (old / name).rename(new / name)
-            moved.append(name)
-        if data:
-            (new / PROJECT_FILE).write_text(project_text(data), encoding="utf-8", newline="\n")
-        else:
-            (new / PROJECT_FILE).unlink(missing_ok=True)
-    except OSError as error:
-        why = f"{old_name} could not be moved to {new_name}: {error}"
-    else:
-        handoffs = [f"{old_name}/{HANDOFF_FILE}", f"{new_name}/{HANDOFF_FILE}"]
-        if alone:
-            paths = [*handoffs, old_name, new_name]
-        else:
-            both = dict.fromkeys([*names, *([PROJECT_FILE] if data else [])])
-            paths = [f"{old_name}/{name}" for name in names] + [f"{new_name}/{n}" for n in both]
-        if setup_commit(root, paths, f"handoff: {project.name}").committed:
-            remove_empty(old, root)
-            report_no_id(project, found)
-            status_line("OK", f"Moved the handoff from {old_name} to {new_name}.")
-            return 0
-        why = "the move could not be committed (see the lines above)"
-    (new / PROJECT_FILE).unlink(missing_ok=True)
-    for name in moved:
-        if name != PROJECT_FILE:
-            (new / name).rename(old / name)
-    if saved_bytes is not None:
-        saved.write_bytes(saved_bytes)
-    remove_empty(new, root)
-    return problem(f"The handoff is still at {old_name}: {why}.")
+    if why:
+        return problem(f"The repo's ID was not saved: {why}.")
+    status_line("OK", "Saved the ID this repo has now.")
+    return 0
+
+
+def share(root: Path, value: str, project: Project, home: Path) -> int:
+    """Has this PC use another PC's handoff for the project's folder. Returns 0, or 1 when it
+    changed nothing."""
+    target = named_folder(root, value)
+    if target is None:
+        return problem(f"There's no handoff at {value} in dev-home, so nothing was changed.")
+    name = target.relative_to(root).as_posix()
+    if not project.folder or not name.startswith(f"{HANDOFFS}/pcs/"):
+        return problem(
+            "Only a folder whose handoff goes under handoffs/pcs/ can share one, and only one from "
+            "there. Nothing was changed."
+        )
+    folder = (root / project.handoff).parent
+    if same_path(target, folder):
+        return problem(f"{name} is this folder's own handoff. Nothing was changed.")
+    if files_in(folder) and not only_a_pointer(root, folder):
+        own = folder.relative_to(root).as_posix()
+        return problem(f"There are files at {own} already, so nothing was changed.")
+    data = shared_data(project, name, home)
+    path = folder / PROJECT_FILE
+    why = make(
+        root, f"handoff: {project.name}", lambda c: c.write(path, project_text(data)), [folder]
+    )
+    if why:
+        return problem(f"The handoff is not shared: {why}.")
+    status_line("OK", f"This PC now uses {name}/{HANDOFF_FILE} for this folder.")
+    return 0
+
+
+def unshare(root: Path, project: Project) -> int:
+    """Has this PC stop using another PC's handoff for the project's folder, which leaves the
+    folder with none. Returns 0, or 1 when it changed nothing."""
+    folder = (root / project.handoff).parent
+    if not only_a_pointer(root, folder):
+        return problem("This PC uses no other PC's handoff for this folder. Nothing was changed.")
+    path = folder / PROJECT_FILE
+    why = make(root, f"handoff: {project.name}", lambda c: c.delete(path), [folder])
+    if why:
+        return problem(f"The handoff is still shared: {why}.")
+    status_line("OK", "This PC no longer uses another PC's handoff for this folder.")
+    return 0
+
+
+def delete(root: Path, value: str) -> int:
+    """Deletes the handoff that value names, with its files and each project.json that says a PC
+    uses it. dev-home's git history keeps them. Returns 0, or 1 when it deleted nothing."""
+    folder = named_folder(root, value)
+    if folder is None:
+        return problem(f"There's no handoff at {value} in dev-home, so nothing was deleted.")
+    name = folder.relative_to(root).as_posix()
+    pointers = pointers_to(root, folder)
+    busy = uncommitted(root, [folder, *pointers])
+    if busy:
+        return problem(f"{name} was not deleted: {busy}.")
+    going = [*files_in(folder), *pointers]
+    alone = not any(path.is_dir() for path in folder.iterdir())
+
+    def files(change: Change) -> None:
+        for path in going:
+            change.delete(path)
+
+    title = name.removeprefix(f"{HANDOFFS}/").partition("/")[2]
+    folders = [folder, *(pointer.parent for pointer in pointers)]
+    why = make(root, f"handoff: delete {title}", files, folders, [folder] if alone else [])
+    if why:
+        return problem(f"{name} was not deleted: {why}.")
+    status_line("OK", f"Deleted {name}. dev-home's git history keeps it.")
+    return 0

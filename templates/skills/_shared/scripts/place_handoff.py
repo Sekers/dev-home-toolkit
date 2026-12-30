@@ -1,33 +1,46 @@
-"""Creates the current project's handoff, or moves an earlier one to where it goes now, then commits
-and pushes it.
+"""Creates the current project's handoff, or moves, shares, or deletes one, then commits and pushes
+that.
 
 Called by: handoff
 
-Run it in the project's folder, only after the user's yes:
+Run it in the project's folder, only after the user's yes to what it will do:
 
-    create               makes the handoff from the handoff skill's template, with its title,
-                         today's date, and the project's current commit filled in
-    move "<old path>"    moves the handoff at that path in dev-home, such as
-                         handoffs/github/you/old-name/HANDOFF.md, with every file beside it
+    create                  makes the handoff from the handoff skill's template, with its title,
+                            today's date, and the project's current commit filled in
+    move "<path>"           moves the handoff at that path in dev-home, such as
+                            handoffs/github/you/old-name/HANDOFF.md, to where this project's goes,
+                            with every file beside it
+    move-to "<owner/repo>"  moves the handoff in this project's place to where that GitHub repo's
+                            goes, for one that's that repo's
+    renew                   saves the ID this repo has now beside its handoff, for a repo that was
+                            deleted and made again
+    share "<path>"          has this PC use another PC's handoff for this folder, for a folder
+                            that's on both
+    unshare                 has this PC stop doing that, which leaves the folder with no handoff
+    delete "<path>"         deletes the handoff at that path, which dev-home's git history keeps
 
-Either way, it writes the project.json beside the handoff, which tells the project apart once its
-address or folder changes: for a repo on GitHub, the repo's permanent ID, asked of GitHub through
-gh; for a folder with a handoff only on this PC, the folder. Decision 0119, "Which project a handoff
-belongs to", says what each is for. When GitHub can't be asked, a new handoff is created without the
-ID, and one that moves keeps the ID it had.
+It keeps the project.json beside each handoff, which tells the project apart once its address or
+folder changes: for a repo on GitHub, the repo's permanent ID, asked of GitHub through gh; for a
+folder with a handoff only on this PC, the folder; and for a shared handoff, where it is. Decision
+0119, "Which project a handoff belongs to", says what each is for. When GitHub can't be asked, a new
+handoff is created without the ID, and one that moves keeps the ID it had. A handoff that moves, or
+is deleted, takes along what other PCs that share it have.
 
 It finds the handoff's place as facts.py does, and works through the code in dev-home-toolkit's
 internal/shared/, as prepare.py does, so the commit is the sync's own. It changes nothing, and says
 why in a PROBLEM line, when:
 
-- the project already has a handoff, or there are files where it goes
+- the project already has a handoff, or there are files where one goes
 - this repo already has a handoff somewhere else, by its ID
-- the handoff to move has uncommitted changes, since another session may be working on it
+- a handoff to move or delete has uncommitted changes, since another session may be working on it
 - the commit fails, in which case it puts everything back
 
 The other lines are the sync's, such as COMMITTED and PUSHED, and OK for what it did. It always
 exits 0, as prepare.py does: everything it has to say is in its lines. When the skill has changed
 since the agent loaded it, it prints only a RELOAD line, and does nothing.
+
+Of facts.py, it uses own_handoff_place, service_parts, place_on, skill_changed, run_git, Request,
+FactsError, CONTENT_DIR, and GENERATED_SKILLS.
 
 Example, shortened: the skill gives the full path of python.exe, which is
 internal/.python/python.exe in dev-home-toolkit's folder, and of this script.
@@ -41,13 +54,25 @@ import io
 import sys
 from pathlib import Path
 from types import ModuleType
+from typing import Any
 
 # dev-home-toolkit's folder, filled in by setup.
 TOOLKIT_DIR = "{{TOOLKIT_DIR}}"
 
+# What each action needs after it.
+ACTIONS = {
+    "create": 0,
+    "move": 1,
+    "move-to": 1,
+    "renew": 0,
+    "share": 1,
+    "unshare": 0,
+    "delete": 1,
+}
 USAGE = (
-    'Give --skill and --stamp, as the skill does, then create, or move and the old path: move "'
-    'handoffs/github/you/old-name/HANDOFF.md".'
+    "Give --skill and --stamp, as the skill does, then one of: create, move, move-to, renew, "
+    "share, unshare, or delete. move, share, and delete take a handoff's path in dev-home after "
+    'them, and move-to an owner/repo, such as: move "handoffs/github/you/old-name/HANDOFF.md".'
 )
 
 
@@ -70,48 +95,69 @@ def load_from_path(name: str, path: Path, folder: Path | None = None) -> ModuleT
 
 
 def load_projects() -> ModuleType:
-    """The code that creates and moves handoffs, in dev-home-toolkit's internal/shared/."""
+    """The code that changes handoffs, in dev-home-toolkit's internal/shared/."""
     shared = Path(TOOLKIT_DIR) / "internal" / "shared"
     package = load_from_path("dev_home_toolkit_shared", shared / "__init__.py", shared)
     return importlib.import_module(f"{package.__name__}.projects")
 
 
+def act(facts: ModuleType, place: Any, action: str, given: str) -> None:
+    """Does one action, given what came after it."""
+    head = facts.run_git("rev-parse", "--short", "HEAD") if place.in_repo else None
+    projects = load_projects()
+    project = projects.Project(
+        service=place.service,
+        name=place.name,
+        handoff=place.handoff,
+        title=place.title,
+        folder=place.folder,
+        commit=head.line if head is not None and head.code == 0 else "",
+    )
+    root, home = Path(facts.CONTENT_DIR), Path.home()
+    if action == "create":
+        template = facts.GENERATED_SKILLS / "handoff" / "template.md"
+        projects.create(root, project, template.read_text(encoding="utf-8"), home)
+    elif action == "move":
+        projects.move(root, given, project, home)
+    elif action == "move-to":
+        parts = facts.service_parts("github", given)
+        if parts is None:
+            write_status("PROBLEM", f"{given} isn't an owner/repo, so nothing was moved.")
+            return
+        handoff = f"handoffs/{facts.place_on('github', parts)}/HANDOFF.md"
+        projects.move_to(root, project.handoff, "/".join(parts), handoff)
+    elif action == "renew":
+        projects.renew(root, project, home)
+    elif action == "share":
+        projects.share(root, given, project, home)
+    elif action == "unshare":
+        projects.unshare(root, project)
+    else:
+        projects.delete(root, given)
+
+
 def main(argv: list[str]) -> int:
     """Does what the arguments ask. Always returns 0."""
     try:
-        if len(argv) < 5 or argv[0] != "--skill" or argv[2] != "--stamp":
+        action = argv[4] if len(argv) > 4 else ""
+        if argv[0:1] != ["--skill"] or argv[2:3] != ["--stamp"] or action not in ACTIONS:
             write_status("PROBLEM", USAGE)
             return 0
-        skill, stamp, action, paths = argv[1], argv[3], argv[4], argv[5:]
-        if (action, len(paths)) not in (("create", 0), ("move", 1)):
+        given = argv[5:]
+        if len(given) != ACTIONS[action]:
             write_status("PROBLEM", USAGE)
             return 0
         facts = load_from_path("dev_home_facts", Path(__file__).with_name("facts.py"))
         try:
-            changed = facts.skill_changed(facts.Request((), skill, stamp))
+            changed = facts.skill_changed(facts.Request((), argv[1], argv[3]))
             if changed is not None:
                 write_status("RELOAD", changed)
                 return 0
-            place = facts.find_handoff_place()
+            place = facts.own_handoff_place()
         except facts.FactsError as error:
             write_status("PROBLEM", f"Nothing was changed: {error}")
             return 0
-        head = facts.run_git("rev-parse", "--short", "HEAD") if place.in_repo else None
-        projects = load_projects()
-        project = projects.Project(
-            service=place.service,
-            name=place.name,
-            handoff=place.handoff,
-            title=place.title,
-            folder=place.folder,
-            commit=head.line if head is not None and head.code == 0 else "",
-        )
-        root = Path(facts.CONTENT_DIR)
-        if action == "create":
-            template = facts.GENERATED_SKILLS / "handoff" / "template.md"
-            projects.create(root, project, template.read_text(encoding="utf-8"), Path.home())
-        else:
-            projects.move(root, paths[0], project, Path.home())
+        act(facts, place, action, "".join(given))
     except Exception as error:
         # Every failure becomes a line, so the agent always gets one to act on.
         write_status("PROBLEM", f"place_handoff.py stopped: {type(error).__name__}: {error}")

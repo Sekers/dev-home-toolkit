@@ -29,8 +29,9 @@ their caches, and the tests' `.test-sandbox/` ([0016: The root](decisions/0016-t
   `facts.py` copies); `git.py` (`run_git`, which retries while another git process holds a lock);
   `output.py` (`status_line`, which prints every status line in one format, and small text
   helpers); `handoffs.py` (what `sync.py` checks in a handoff before it commits one, whose reading
-  of items `facts.py` copies); `projects.py` (creating and moving handoffs, and the `project.json`
-  beside each, for the skills' `place_handoff.py`: [0119: Which project a handoff belongs
+  of items `facts.py` copies); `projects.py` (creating, moving, and sharing handoffs, and the
+  `project.json` beside each, for the skills' `place_handoff.py`, whose way of writing a folder
+  `facts.py` copies: [0119: Which project a handoff belongs
   to](decisions/0119-which-project-a-handoff-belongs-to.md)); `programs.py` (finding a program,
   running one, and running setup);
   `settings.py` (this PC's `local-settings.json`, dev-home's `dev-home.json`, the settings

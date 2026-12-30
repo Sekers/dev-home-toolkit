@@ -139,7 +139,8 @@ def test_writes_this_copys_paths_into_the_commands_and_pre_approvals(box: Sandbo
     assert f"Bash({prepare} *)" in skill
     assert re.search(
         re.escape(f"`{prepare} --skill handoff --stamp ")
-        + r"s[0-9a-f]{12} --fetch auto handoff environment newer-commits preferences decisions`",
+        + r"s[0-9a-f]{12} --fetch auto handoff missing-handoff environment newer-commits "
+        r"preferences decisions`",
         skill,
     )
 

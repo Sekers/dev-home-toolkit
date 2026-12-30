@@ -41,7 +41,11 @@ GIT_READS = {
 # git log and git rev-list take. A command with one never counts as a read.
 GIT_WRITING_OPTION = "--output"
 # The programs each script may start, by its file name. Only these scripts can be watched.
-PROGRAMS: dict[str, set[str]] = {"facts.py": {"git"}, "issue_status.py": {"git", "gh"}}
+PROGRAMS: dict[str, set[str]] = {
+    "facts.py": {"git"},
+    "issue_status.py": {"git", "gh"},
+    "match_handoff.py": {"git", "gh"},
+}
 # The Windows DLLs a script may load, and the functions it may call from them: none today.
 DLLS: set[str] = set()
 DLL_CALLS: set[str] = set()

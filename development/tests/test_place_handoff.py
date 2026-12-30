@@ -424,7 +424,8 @@ def test_never_moves_a_handoff_with_uncommitted_changes(
     before = handoff_files(box)
     assert move(box, projects, f"{OLD}/HANDOFF.md", tool(projects)) == 1
     (line,) = lines(capsys)
-    assert line.startswith("PROBLEM   Another session may be working on") and name in line, line
+    assert line.startswith(f"PROBLEM   {OLD} was not moved: another session may be"), line
+    assert f"{OLD}/{name}" in line, line
     assert handoff_files(box) == before
 
 
@@ -523,10 +524,154 @@ def test_a_move_that_fails_partway_puts_everything_back(
         assert move(box, projects, f"{OLD}/HANDOFF.md", tool(projects)) == 1
     said = lines(capsys)
     assert said[-1].startswith(f"PROBLEM   The handoff is still at {OLD}: "), said
-    assert "could not be moved" in said[-1], said
+    assert "a file could not be changed" in said[-1], said
     assert handoff_files(box) == before
     assert not (box.content / TOOL).exists()
     assert_clean(box)
+
+
+# A handoff two PCs share: HOME has it, and this PC's own place for the folder is NOTES.
+HOME = "handoffs/pcs/home-pc/notes-0123abcd"
+NOTES = "handoffs/pcs/office/notes-1123abcd"
+
+
+def notes(box: Sandbox, projects: ModuleType) -> Any:
+    """The folder Notes on this PC, whose own handoff goes in NOTES."""
+    return tool(
+        projects,
+        service="pcs",
+        name="office/notes-1123abcd",
+        handoff=f"{NOTES}/HANDOFF.md",
+        title="Notes",
+        folder=str(box.profile / "Notes"),
+        commit="",
+    )
+
+
+def pointer(target: str = HOME) -> str:
+    return project_json({"folder": "~/Notes", "sharedHandoff": f"{target}/"})
+
+
+def test_a_pc_shares_another_pcs_handoff_then_stops(
+    box: Sandbox, projects: ModuleType, gh: FakeGh, capsys: pytest.CaptureFixture[str]
+) -> None:
+    before = commit_files(box, {f"{HOME}/HANDOFF.md": ITEM})
+    project = notes(box, projects)
+    with layouts_checked(box):
+        assert projects.share(box.content, f"{HOME}/HANDOFF.md", project, box.profile) == 0
+    assert handoff_files(box) == before | {f"{NOTES}/project.json": pointer()}
+    assert last_commit(box)[1] == [f"A\t{NOTES}/project.json"]
+    # The folder has a handoff now, though not in its own place.
+    assert create(box, projects, project) == 1
+    assert (
+        f"This PC uses another PC's handoff for this folder, {HOME}/HANDOFF.md" in lines(capsys)[-1]
+    )
+    assert projects.unshare(box.content, project) == 0
+    assert handoff_files(box) == before
+    assert not (box.content / NOTES).exists()
+    assert_clean(box)
+    assert projects.unshare(box.content, project) == 1, "it shares none now"
+
+
+@pytest.mark.parametrize("target", [OLD, NOTES, "handoffs/pcs/home-pc/none-0123abcd"])
+def test_only_another_pcs_handoff_can_be_shared(
+    box: Sandbox, projects: ModuleType, gh: FakeGh, target: str
+) -> None:
+    before = commit_files(box, {f"{OLD}/HANDOFF.md": ITEM, f"{NOTES}/HANDOFF.md": ITEM})
+    project = notes(box, projects)
+    assert projects.share(box.content, target, project, box.profile) == 1
+    # Nor by a project whose handoff goes by its address.
+    assert projects.share(box.content, NOTES, tool(projects), box.profile) == 1
+    assert handoff_files(box) == before
+
+
+def test_a_move_takes_the_pcs_that_share_the_handoff_along(
+    box: Sandbox, projects: ModuleType, gh: FakeGh
+) -> None:
+    third = "handoffs/pcs/laptop/notes-2123abcd"
+    commit_files(
+        box,
+        {
+            f"{HOME}/HANDOFF.md": ITEM,
+            f"{third}/project.json": pointer(),
+            f"{NOTES}/project.json": pointer(),
+        },
+    )
+    # This PC, one of them, takes it over.
+    assert move(box, projects, HOME, notes(box, projects)) == 0
+    now = handoff_files(box)
+    assert now[f"{NOTES}/HANDOFF.md"] == ITEM
+    assert now[f"{NOTES}/project.json"] == project_json({"folder": "~/Notes"})
+    assert now[f"{third}/project.json"] == pointer(NOTES)
+    assert not (box.content / HOME).exists()
+    assert_clean(box)
+
+
+def test_a_failed_move_puts_back_what_the_other_pcs_have_too(
+    box: Sandbox, projects: ModuleType, gh: FakeGh
+) -> None:
+    before = commit_files(
+        box,
+        {
+            f"{HOME}/HANDOFF.md": ITEM,
+            "handoffs/pcs/laptop/notes-2123abcd/project.json": pointer(),
+            f"{NOTES}/project.json": pointer(),
+        },
+    )
+    with hook(box.content / ".git", "pre-commit", "exit 1\n"):
+        assert move(box, projects, HOME, notes(box, projects)) == 1
+    assert handoff_files(box) == before
+    assert_clean(box)
+
+
+def test_a_handoff_goes_where_a_shared_one_is_gone_from(
+    box: Sandbox, projects: ModuleType, gh: FakeGh
+) -> None:
+    commit_files(box, {f"{NOTES}/project.json": pointer()})
+    assert create(box, projects, notes(box, projects)) == 0
+    now = handoff_files(box)
+    assert now[f"{NOTES}/project.json"] == project_json({"folder": "~/Notes"})
+    assert f"{NOTES}/HANDOFF.md" in now
+    assert_clean(box)
+
+
+def test_deletes_a_handoff_and_what_points_to_it_and_nothing_else(
+    box: Sandbox, projects: ModuleType, gh: FakeGh, capsys: pytest.CaptureFixture[str]
+) -> None:
+    others = commit_files(box, {f"{HOME}/sub/HANDOFF.md": ITEM, f"{OLD}/HANDOFF.md": ITEM})
+    files = {
+        f"{HOME}/HANDOFF.md": ITEM,
+        f"{HOME}/details.md": "# Details\n",
+        f"{NOTES}/project.json": pointer(),
+    }
+    before = commit_files(box, files)
+    write_text(box.content / HOME / "details.md", "Not committed.\n")
+    assert projects.delete(box.content, HOME) == 1
+    assert "another session may be working on it" in lines(capsys)[-1]
+    git("-C", str(box.content), "checkout", "--quiet", "--", HOME)
+    with hook(box.content / ".git", "pre-commit", "exit 1\n"):
+        assert projects.delete(box.content, HOME) == 1
+    assert handoff_files(box) == before
+    assert projects.delete(box.content, f"{HOME}/HANDOFF.md") == 0
+    assert handoff_files(box) == others
+    assert last_commit(box)[0] == on_this_pc(box, "handoff: delete home-pc/notes-0123abcd")
+    assert_clean(box)
+
+
+def test_renew_saves_the_id_the_repo_has_now(
+    box: Sandbox, projects: ModuleType, gh: FakeGh, capsys: pytest.CaptureFixture[str]
+) -> None:
+    saved = project_json({"repo": {"host": "github.com", "id": "R_gone"}})
+    before = commit_files(box, {f"{TOOL}/HANDOFF.md": ITEM, f"{TOOL}/project.json": saved})
+    gh.failure = (1, "", "error connecting to api.github.com")
+    assert projects.renew(box.content, tool(projects), box.profile) == 1
+    assert handoff_files(box) == before
+    gh.failure = None
+    assert projects.renew(box.content, tool(projects), box.profile) == 0
+    assert handoff_files(box)[f"{TOOL}/project.json"] == saved.replace("R_gone", "R_tool")
+    assert_clean(box)
+    elsewhere = tool(projects, name="you/none", handoff="handoffs/github/you/none/HANDOFF.md")
+    assert projects.renew(box.content, elsewhere, box.profile) == 1, "it has no handoff"
 
 
 def test_a_folder_is_written_from_the_home_folder(box: Sandbox, projects: ModuleType) -> None:
@@ -609,6 +754,35 @@ def test_a_folder_outside_git_gets_its_handoff_by_command(box: Sandbox) -> None:
     assert recorded.samefile(folder), data
     text = written.with_name("HANDOFF.md").read_text(encoding="utf-8")
     assert text.startswith("# Plain notes handoff\n"), text
+
+
+def test_each_other_action_by_command(box: Sandbox) -> None:
+    # A handoff that's another repo's goes to that one's place, by GitHub's name for it, and this
+    # repo gets one of its own.
+    project = new_repo(box, "reused", origin="https://github.com/you/tool")
+    saved = project_json({"repo": {"host": "github.com", "id": "R_old"}})
+    commit_files(box, {f"{TOOL}/HANDOFF.md": ITEM, f"{TOOL}/project.json": saved})
+    result = run_script(box, project, "move-to", "You/Toolbox")
+    assert result.has_line(rf"^OK\s+Moved the handoff from {TOOL} to {TOOL}box\."), str(result)
+    now = handoff_files(box)
+    assert now[f"{TOOL}box/HANDOFF.md"] == ITEM and now[f"{TOOL}box/project.json"] == saved
+    assert run_script(box, project, "create").has_line(r"^COMMITTED\s")
+    result = run_script(box, project, "move-to", "you/../x")
+    assert result.has_line(r"^PROBLEM\s+you/\.\./x isn't an owner/repo"), str(result)
+    result = run_script(box, project, "renew")
+    assert result.has_line(r"^PROBLEM\s+The repo's ID couldn't be looked up: gh, "), str(result)
+    result = run_script(box, project, "delete", f"{TOOL}/HANDOFF.md")
+    assert result.has_line(rf"^OK\s+Deleted {TOOL}\."), str(result)
+
+    # A folder's own place is what sharing and stopping act on.
+    folder = box.root / "Shared"
+    folder.mkdir()
+    commit_files(box, {f"{HOME}/HANDOFF.md": ITEM})
+    assert run_script(box, folder, "share", HOME).has_line(r"^OK\s+This PC now uses "), HOME
+    result = run_script(box, folder, "create")
+    assert result.has_line(r"^PROBLEM\s+This PC uses another PC's handoff"), str(result)
+    assert run_script(box, folder, "unshare").has_line(r"^OK\s+This PC no longer uses ")
+    assert_clean(box)
 
 
 def test_an_old_stamp_changes_nothing(box: Sandbox) -> None:

@@ -26,6 +26,7 @@ from helpers import (
 
 pytestmark = pytest.mark.xdist_group("prepare")
 
+# What the handoff skill's command prints in a project that has no handoff.
 FACT_KEYS = [
     "service",
     "name",
@@ -33,6 +34,7 @@ FACT_KEYS = [
     "draft",
     "link",
     "project",
+    "missing",
     "environment",
     "checked",
     "newer",

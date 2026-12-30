@@ -856,12 +856,14 @@ REPORTING_METHODS = {
     # Regular expressions and their matches.
     "end",
     "finditer",
+    "fullmatch",
     "group",
     "match",
     "search",
     "start",
     # Paths, read only.
     "cwd",
+    "expanduser",
     "is_absolute",
     "is_dir",
     "is_file",
@@ -869,10 +871,24 @@ REPORTING_METHODS = {
     "read_text",
     # The output streams, given a new encoding.
     "reconfigure",
-    # issue_status.py loading facts.py, which this check reads too, and calling its functions.
+    # issue_status.py loading facts.py, which this check reads too, and calling its functions, and
+    # match_handoff.py doing the same with both.
     "exec_module",
     "find_handoff_place",
     "find_program",
+    "Answer",
+    "ask",
+    "computer_name",
+    "find_gh",
+    "find_matches",
+    "from_home",
+    "handoff_items",
+    "has_handoff",
+    "load_facts",
+    "own_handoff_place",
+    "pc_folder",
+    "read_json",
+    "state_paragraph",
 }
 # The data attributes a script that only reports may read from Python's own objects, such as a
 # finished program's returncode. An attribute read without a call must be one of these, a method

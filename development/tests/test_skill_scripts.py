@@ -295,11 +295,16 @@ def test_the_search_for_process_wide_changes_finds_each_kind_and_no_reads() -> N
 
 # The scripts each script that only reports loads into its own process, and whose names it may
 # read.
-LOADS = {"issue_status.py": [SCRIPTS / "facts.py"]}
+ISSUE_STATUS = SKILLS / "handoff" / "issue_status.py"
+MATCH_HANDOFF = SKILLS / "handoff" / "match_handoff.py"
+LOADS = {
+    "issue_status.py": [SCRIPTS / "facts.py"],
+    "match_handoff.py": [SCRIPTS / "facts.py", ISSUE_STATUS],
+}
 
 
 @pytest.mark.parametrize(
-    "script", [SCRIPTS / "facts.py", SKILLS / "handoff" / "issue_status.py"], ids=repo_path
+    "script", [SCRIPTS / "facts.py", ISSUE_STATUS, MATCH_HANDOFF], ids=repo_path
 )
 def test_the_scripts_that_only_report_change_nothing_as_far_as_their_code_shows(
     script: Path,

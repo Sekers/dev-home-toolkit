@@ -202,8 +202,8 @@ AGENTS.md points here; its rules apply too.
 - One job per script, named for the job. `facts.py` reports facts about where a session is
   running, one topic at a time. `prepare.py` prepares dev-home for a skill command: it runs the
   sync inside its own process, checks the skill's stamp, then prints the facts for the topics
-  it's given. `place_handoff.py` creates a project's handoff or moves an earlier one, only after
-  the end user's yes.
+  it's given. `place_handoff.py` creates, moves, shares, or deletes a handoff, only after the end
+  user's yes.
 - Every skill command that syncs starts with `prepare.py`, so the agent gets everything it needs
   before its own work in one call. Anything a skill needs at that point that takes no judgment
   goes in the scripts, not in steps for the agent. `prepare.py` always exits 0 and says
