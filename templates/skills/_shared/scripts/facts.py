@@ -40,8 +40,9 @@ prepare.py runs this file's code inside its own process, after a sync that may h
 newer copy of this file than the prepare.py already running. So keep the names and arguments of
 what prepare.py calls: parse_request, skill_changed, collect, and FactsError. An argument added
 later, such as collect's skill, is optional, so an older prepare.py still calls it as it did.
-The handoff skill's issue_status.py loads it too, for find_handoff_place, find_program,
-CONTENT_DIR, and FactsError.
+Two scripts load it too: the handoff skill's issue_status.py, for find_handoff_place,
+find_program, CONTENT_DIR, and FactsError; and place_handoff.py, for those but find_program, and
+for Request, skill_changed, run_git, and GENERATED_SKILLS.
 And nothing here may change what the whole process shares, such as environment variables or the
 current folder, except in the block that runs only when this file is run as a script.
 
@@ -423,6 +424,12 @@ class HandoffPlace:
     in_repo: bool
     # The repo's git folder, which its worktrees share, or empty outside git.
     git_folder: str = ""
+    # The project's own name in its own letter case, for the title of a new handoff: the last part
+    # of its address, or its folder's name.
+    title: str = ""
+    # For a handoff under handoffs/pcs/, the full path its name's hash is made from, links
+    # followed. Empty for any other.
+    folder: str = ""
 
 
 @dataclass(frozen=True)
@@ -779,6 +786,7 @@ def find_handoff_place() -> HandoffPlace:
     # Where the project is hosted, from its origin address, when that names another computer.
     service = "pcs"
     parts: list[str] | None = None
+    title = ""
     if in_repo:
         # Exit code 2 means there's no origin.
         origin = run_git("remote", "get-url", "origin")
@@ -794,12 +802,16 @@ def find_handoff_place() -> HandoffPlace:
                 parts = other_parts(address)
                 if parts is not None:
                     service = "other"
+            title = unquote(address.path).rstrip("/").split("/")[-1]
 
+    pc_path = ""
     if parts is None:
         # Nothing names it on another PC, so its handoff stays on this one. Its folder already
         # fits the path budget.
         name = pc_name(folder)
         relative = f"{service}/{name}"
+        pc_path = os.path.realpath(folder)
+        title = Path(pc_path).name
     else:
         name = "/".join(parts)
         relative = f"{service}/{name}"
@@ -824,6 +836,8 @@ def find_handoff_place() -> HandoffPlace:
         project_root=project_root,
         in_repo=in_repo,
         git_folder=common.line if in_repo else "",
+        title=title,
+        folder=pc_path,
     )
 
 

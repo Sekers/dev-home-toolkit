@@ -972,9 +972,9 @@ def sync(argv: Sequence[str]) -> int:
 
 @dataclass(frozen=True)
 class SetupCommit:
-    """What a commit setup asked for came to: code, 0, or 1 when the user needs to act; and
-    committed, whether the files given are in a commit on this PC, made now or already there,
-    whatever the sync after it ran into, such as a merge it couldn't make."""
+    """What a commit setup, or projects.py, asked for came to: code, 0, or 1 when the user needs to
+    act; and committed, whether the files given are in a commit on this PC, made now or already
+    there, whatever the sync after it ran into, such as a merge it couldn't make."""
 
     code: int
     committed: bool
@@ -995,7 +995,8 @@ def setup_commit(
     root: Path, paths: list[str], message: str, *, holds_lock: bool = False
 ) -> SetupCommit:
     """Commits files and syncs, as commit_for_setup does, and says whether the commit was made
-    (see SetupCommit). Never raises."""
+    (see SetupCommit). Never raises. projects.py uses it too: the skill command's own sync has just
+    checked for updates and run setup. It may name a folder, for every change in it."""
     try:
         code, run = run_root(
             root, paths, message, FETCH_WHEN[0], 0, then=False, holds_lock=holds_lock

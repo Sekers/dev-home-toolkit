@@ -1,0 +1,126 @@
+"""Creates the current project's handoff, or moves an earlier one to where it goes now, then commits
+and pushes it.
+
+Called by: handoff
+
+Run it in the project's folder, only after the user's yes:
+
+    create               makes the handoff from the handoff skill's template, with its title,
+                         today's date, and the project's current commit filled in
+    move "<old path>"    moves the handoff at that path in dev-home, such as
+                         handoffs/github/you/old-name/HANDOFF.md, with every file beside it
+
+Either way, it writes the project.json beside the handoff, which tells the project apart once its
+address or folder changes: for a repo on GitHub, the repo's permanent ID, asked of GitHub through
+gh; for a folder with a handoff only on this PC, the folder. Decision 0119, "Which project a handoff
+belongs to", says what each is for. When GitHub can't be asked, a new handoff is created without the
+ID, and one that moves keeps the ID it had.
+
+It finds the handoff's place as facts.py does, and works through the code in dev-home-toolkit's
+internal/shared/, as prepare.py does, so the commit is the sync's own. It changes nothing, and says
+why in a PROBLEM line, when:
+
+- the project already has a handoff, or there are files where it goes
+- this repo already has a handoff somewhere else, by its ID
+- the handoff to move has uncommitted changes, since another session may be working on it
+- the commit fails, in which case it puts everything back
+
+The other lines are the sync's, such as COMMITTED and PUSHED, and OK for what it did. It always
+exits 0, as prepare.py does: everything it has to say is in its lines. When the skill has changed
+since the agent loaded it, it prints only a RELOAD line, and does nothing.
+
+Example, shortened: the skill gives the full path of python.exe, which is
+internal/.python/python.exe in dev-home-toolkit's folder, and of this script.
+
+    python.exe -I place_handoff.py --skill handoff --stamp s3f9c2ab1d0e4 create
+"""
+
+import importlib
+import importlib.util
+import io
+import sys
+from pathlib import Path
+from types import ModuleType
+
+# dev-home-toolkit's folder, filled in by setup.
+TOOLKIT_DIR = "{{TOOLKIT_DIR}}"
+
+USAGE = (
+    'Give --skill and --stamp, as the skill does, then create, or move and the old path: move "'
+    'handoffs/github/you/old-name/HANDOFF.md".'
+)
+
+
+def write_status(state: str, message: str) -> None:
+    """A status line in the same format as the sync's, which skills already handle."""
+    print(f"{state:<9} {message}", flush=True)
+
+
+def load_from_path(name: str, path: Path, folder: Path | None = None) -> ModuleType:
+    """Loads a module, or with a folder a package, by its path: python -I leaves this script's
+    folder off the import path."""
+    locations = [str(folder)] if folder else None
+    spec = importlib.util.spec_from_file_location(name, path, submodule_search_locations=locations)
+    if spec is None or spec.loader is None:
+        raise ImportError(f"{path} could not be loaded")
+    module = importlib.util.module_from_spec(spec)
+    sys.modules[spec.name] = module
+    spec.loader.exec_module(module)
+    return module
+
+
+def load_projects() -> ModuleType:
+    """The code that creates and moves handoffs, in dev-home-toolkit's internal/shared/."""
+    shared = Path(TOOLKIT_DIR) / "internal" / "shared"
+    package = load_from_path("dev_home_toolkit_shared", shared / "__init__.py", shared)
+    return importlib.import_module(f"{package.__name__}.projects")
+
+
+def main(argv: list[str]) -> int:
+    """Does what the arguments ask. Always returns 0."""
+    try:
+        if len(argv) < 5 or argv[0] != "--skill" or argv[2] != "--stamp":
+            write_status("PROBLEM", USAGE)
+            return 0
+        skill, stamp, action, paths = argv[1], argv[3], argv[4], argv[5:]
+        if (action, len(paths)) not in (("create", 0), ("move", 1)):
+            write_status("PROBLEM", USAGE)
+            return 0
+        facts = load_from_path("dev_home_facts", Path(__file__).with_name("facts.py"))
+        try:
+            changed = facts.skill_changed(facts.Request((), skill, stamp))
+            if changed is not None:
+                write_status("RELOAD", changed)
+                return 0
+            place = facts.find_handoff_place()
+        except facts.FactsError as error:
+            write_status("PROBLEM", f"Nothing was changed: {error}")
+            return 0
+        head = facts.run_git("rev-parse", "--short", "HEAD") if place.in_repo else None
+        projects = load_projects()
+        project = projects.Project(
+            service=place.service,
+            name=place.name,
+            handoff=place.handoff,
+            title=place.title,
+            folder=place.folder,
+            commit=head.line if head is not None and head.code == 0 else "",
+        )
+        root = Path(facts.CONTENT_DIR)
+        if action == "create":
+            template = facts.GENERATED_SKILLS / "handoff" / "template.md"
+            projects.create(root, project, template.read_text(encoding="utf-8"), Path.home())
+        else:
+            projects.move(root, paths[0], project, Path.home())
+    except Exception as error:
+        # Every failure becomes a line, so the agent always gets one to act on.
+        write_status("PROBLEM", f"place_handoff.py stopped: {type(error).__name__}: {error}")
+    return 0
+
+
+if __name__ == "__main__":
+    # Agents read UTF-8, but Python writes the console's code page when its output is redirected.
+    for stream in (sys.stdout, sys.stderr):
+        if isinstance(stream, io.TextIOWrapper):
+            stream.reconfigure(encoding="utf-8")
+    sys.exit(main(sys.argv[1:]))

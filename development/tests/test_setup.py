@@ -129,7 +129,7 @@ def test_writes_this_copys_paths_into_the_commands_and_pre_approvals(box: Sandbo
     toolkit = forward(box.toolkit)
     skill = read(box.generated / "skills" / "handoff" / "SKILL.md")
     assert f"Bash({toolkit}/internal/.python/python.exe -I {toolkit}/sync.py)" in skill
-    assert f"{toolkit}/internal/.generated/skills/handoff/template.md" in skill
+    assert f"{toolkit}/internal/.generated/skills/handoff/update-issue.md" in skill
     scripts = box.generated / SHARED_SKILL_SCRIPTS
     assert (scripts / "facts.py").is_file() and (scripts / "prepare.py").is_file()
     prepare = (

@@ -1,6 +1,8 @@
 # 0119: Which project a handoff belongs to
 
-**Built:** not yet.
+**Built:** yes, except: the search when `/handoff` finds no handoff, comparing a clone's ID with its
+handoff's, sharing a handoff and `sharedHandoff`, and `/dev-home check-handoffs` and
+`repo.keepWhenGone`.
 
 **Decision:** a handoff is filed by its project's address or folder
 ([0089: Where a handoff lives](0089-where-a-handoff-lives.md)), and a `project.json` beside it

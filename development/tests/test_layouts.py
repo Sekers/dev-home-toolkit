@@ -39,6 +39,9 @@ def seen(box: Sandbox, found: dict[tuple[str, object], set[str]]) -> None:
     declared = layouts.declared_settings(box.toolkit)
     for path, data in layout_snapshot(box).items():
         relative = path.relative_to(box.root).parts
+        if relative[1] == layouts.HANDOFFS_FOLDER:
+            # A project.json, whose keys have a test of their own.
+            continue
         if relative[1] == layouts.RULES_FOLDER:
             found.setdefault((layouts.RULES_FOLDER, 1), set()).add(layouts.rules_key(relative[2:]))
             continue
@@ -168,7 +171,8 @@ def test_handoffs_list_holds_exactly_the_paths_facts_names_and_the_templates_sec
     plain.mkdir()
     named(plain)
     listed = layouts.read_list(layouts.HANDOFFS_LIST)
-    paths = {line for line in listed if not line.startswith(layouts.SECTION)}
+    keys = {line for line in listed if line.startswith(layouts.PROJECT)}
+    paths = {line for line in listed - keys if not line.startswith(layouts.SECTION)}
     unnamed = sorted(paths - found)
     assert not unnamed, (
         f"{layouts.HANDOFFS_LIST} has paths facts.py named for no project here: "
@@ -177,7 +181,39 @@ def test_handoffs_list_holds_exactly_the_paths_facts_names_and_the_templates_sec
     )
     template = box.toolkit / "templates" / "skills" / "handoff" / "template.md"
     sections = layouts.handoff_sections(template.read_text(encoding="utf-8"))
-    assert listed - paths == sections, f"{layouts.HANDOFFS_LIST} and {template} differ"
+    assert listed - keys - paths == sections, f"{layouts.HANDOFFS_LIST} and {template} differ"
+
+
+def test_handoffs_list_holds_exactly_the_keys_the_code_writes_in_project_json(
+    box: Sandbox,
+) -> None:
+    projects = shared_module(box, "projects")
+    on_github = projects.Project(
+        "github", "you/tool", "handoffs/github/you/tool/HANDOFF.md", "tool"
+    )
+    on_this_pc = projects.Project(
+        "pcs", "pc/x-0123abcd", "handoffs/pcs/pc/x-0123abcd/HANDOFF.md", "x", str(box.root / "x")
+    )
+    written = set()
+    for project in (on_github, on_this_pc):
+        data = projects.project_data(project, projects.RepoId("R_1"), {}, box.profile)
+        written |= layouts.project_keys(data)
+    listed = layouts.read_list(layouts.HANDOFFS_LIST)
+    assert {line for line in listed if line.startswith(layouts.PROJECT)} == written
+
+
+def test_a_project_json_key_the_list_lacks_fails_naming_it(tmp_path: Path) -> None:
+    folder = tmp_path / "dev-home" / "handoffs" / "github" / "you" / "tool"
+    folder.mkdir(parents=True)
+    write(tmp_path / "dev-home" / "dev-home.json", {"schemaVersion": 1})
+    write(folder / "project.json", {"repo": {"host": "github.com", "id": "R_1"}, "old": 1})
+    check = LayoutCheck(Sandbox(tmp_path))
+    # Only what the run adds counts, not a key that was there before.
+    write(folder / "project.json", {"repo": {"host": "github.com", "id": "R_2"}, "old": 1})
+    check.finish("a run")
+    write(folder / "project.json", {"repo": {"host": "github.com", "name": "you/tool"}, "old": 1})
+    message = failure(check)
+    assert "list doesn't have: project.json: repo.name. " in message, message
 
 
 def test_the_cut_check_counts_with_the_budget_and_room_facts_uses(box: Sandbox) -> None:

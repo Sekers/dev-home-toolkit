@@ -23,12 +23,14 @@ and <path> for other's computer and the one or more folders after it, and <pc> a
 <folder>-<hash> for a PC's handoffs, and the sections of the handoff skill's template, which the
 skill and facts.py read by name, each as section: and the line that starts it. A folder cut to
 fit the path budget is written as the path it was cut from, since decision 0088's rule cuts any
-of them the same way. handoffs/ has no layout version of its own yet either.
+of them the same way. It also has each key path of the project.json beside a handoff, as
+project.json: and the key path. handoffs/ has no layout version of its own yet either.
 
 helpers.py checks every run of the scripts in a test: each key path the run adds to one of these
 files must be on that file's list for the layout its schemaVersion names, each file it creates in
-rules/ on rules' list, and each handoff path it prints, as facts.py's handoff topic does, on
-handoffs' list. test_layouts.py checks that the code still writes everything on each list."""
+rules/ on rules' list, and on handoffs' list, each handoff path it prints, as facts.py's handoff
+topic does, and each key path it adds to a project.json. test_layouts.py checks that the code still
+writes everything on each list."""
 
 import json
 import re
@@ -47,6 +49,10 @@ HANDOFFS_FOLDER = "handoffs"
 HANDOFFS_LIST = LISTS / "handoffs-1.txt"
 # What starts a template section's line on handoffs' list.
 SECTION = "section: "
+# The file beside a handoff that tells its project apart, and what starts a line on handoffs' list
+# for one of its key paths.
+PROJECT_FILE = "project.json"
+PROJECT = "project.json: "
 # The folders below each service's own, as facts.py names them. GitLab's subgroups, when it has
 # any, come between its two as one <subgroups>, and other's <path> stands for one or more folders.
 HANDOFF_FOLDERS = {
@@ -249,15 +255,40 @@ def read_data(data: bytes | None) -> dict[str, Any] | None:
     return value if isinstance(value, dict) else None
 
 
+def project_keys(data: dict[str, Any]) -> set[str]:
+    """Every key path in a project.json's data, as handoffs' list writes them."""
+    return {PROJECT + key for key in key_paths(data, Part(PROJECT_FILE, "", {}), set())}
+
+
+def project_problems(path: Path, before: list[bytes], after: bytes) -> list[str]:
+    """What's wrong with a project.json a run wrote beside a handoff: each key path it added that
+    handoffs' list doesn't have."""
+    added = project_keys(read_data(after) or {})
+    for earlier in before:
+        added -= project_keys(read_data(earlier) or {})
+    missing = sorted(added - read_list(HANDOFFS_LIST))
+    if not missing:
+        return []
+    return [
+        f"{path} gained key paths that handoffs' list doesn't have: {', '.join(missing)}. A change "
+        f"to what the code writes there is a layout change: before 1.0.0, add them to "
+        f"{HANDOFFS_LIST}; from 1.0.0, raise handoffs/'s layout version, save a list for the new "
+        "layout, and add a conversion step (see docs/development/testing.md)."
+    ]
+
+
 def problems(path: Path, before: list[bytes], after: bytes, toolkit: Path, root: Path) -> list[str]:
     """What's wrong with what a run wrote to one of the files a list covers, in the sandbox at
     root, given its bytes after the run, and before it and after each write the test made during
-    it: for a file in a dev-home's rules/, see rules_problems; for another, a layout version the
-    run wrote that has no list, and each key path it added that its layout's list doesn't have.
-    A file that isn't a JSON object isn't checked: the code never writes one."""
+    it: for a file in a dev-home's rules/, see rules_problems; for a project.json in its handoffs/,
+    see project_problems; for another, a layout version the run wrote that has no list, and each
+    key path it added that its layout's list doesn't have. A file that isn't a JSON object isn't
+    checked: the code never writes one."""
     relative = path.relative_to(root).parts
     if len(relative) > 2 and relative[1] == RULES_FOLDER:
         return rules_problems(path, relative[2:], before)
+    if len(relative) > 2 and relative[1] == HANDOFFS_FOLDER:
+        return project_problems(path, before, after)
     part = part_named(path.name)
     data = read_data(after)
     if data is None:

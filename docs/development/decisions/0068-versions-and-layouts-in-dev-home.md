@@ -43,7 +43,7 @@ Decided by the developer on 2026-10-18, and changed on 2026-10-22 (setting names
   setting's name counts as a made-up name, since its declaration and `formerNames` already handle
   one being added, renamed, or removed (`docs/development/settings.md`), so a new key in a
   folder's entry is a layout change and a new setting isn't. `handoffs/`'s files are the paths
-  `facts.py` names for handoffs, with each one's `project.json` and its keys once that's built
+  `facts.py` names for handoffs, with the keys of the `project.json` beside each
   ([0119: Which project a handoff belongs to](0119-which-project-a-handoff-belongs-to.md)), and a
   folder cut to fit the path budget counts as the path it was
   cut from, since one rule cuts them all

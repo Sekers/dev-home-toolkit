@@ -1,7 +1,7 @@
 ---
 name: handoff
 description: Read, update, or audit this project's private session handoff (where the work stands, what's next up, what's waiting on the user or on others, to-dos, and bugs), kept in the private dev-home repo, and file handoff items as GitHub issues when asked. Use when the user runs /handoff or $handoff, asks where things stand or where we left off, asks to update or audit the handoff or change what's next up, or asks to file a handoff item as a GitHub issue.
-allowed-tools: "Bash({{PYTHON}} -I {{SHARED_SKILL_SCRIPTS_DIR}}/prepare.py) Bash({{PYTHON}} -I {{SHARED_SKILL_SCRIPTS_DIR}}/prepare.py *) PowerShell({{PYTHON}} -I {{SHARED_SKILL_SCRIPTS_DIR}}/prepare.py) PowerShell({{PYTHON}} -I {{SHARED_SKILL_SCRIPTS_DIR}}/prepare.py *) Bash({{PYTHON}} -I {{SHARED_SKILL_SCRIPTS_DIR}}/facts.py) Bash({{PYTHON}} -I {{SHARED_SKILL_SCRIPTS_DIR}}/facts.py *) PowerShell({{PYTHON}} -I {{SHARED_SKILL_SCRIPTS_DIR}}/facts.py) PowerShell({{PYTHON}} -I {{SHARED_SKILL_SCRIPTS_DIR}}/facts.py *) Bash({{PYTHON}} -I {{SKILL_DIR}}/issue_status.py) Bash({{PYTHON}} -I {{SKILL_DIR}}/issue_status.py *) PowerShell({{PYTHON}} -I {{SKILL_DIR}}/issue_status.py) PowerShell({{PYTHON}} -I {{SKILL_DIR}}/issue_status.py *) Bash({{PYTHON}} -I {{TOOLKIT_DIR}}/sync.py) Bash({{PYTHON}} -I {{TOOLKIT_DIR}}/sync.py *) PowerShell({{PYTHON}} -I {{TOOLKIT_DIR}}/sync.py) PowerShell({{PYTHON}} -I {{TOOLKIT_DIR}}/sync.py *) Bash(gh label list *) PowerShell(gh label list *) Bash(gh issue list *) PowerShell(gh issue list *)"
+allowed-tools: "Bash({{PYTHON}} -I {{SHARED_SKILL_SCRIPTS_DIR}}/prepare.py) Bash({{PYTHON}} -I {{SHARED_SKILL_SCRIPTS_DIR}}/prepare.py *) PowerShell({{PYTHON}} -I {{SHARED_SKILL_SCRIPTS_DIR}}/prepare.py) PowerShell({{PYTHON}} -I {{SHARED_SKILL_SCRIPTS_DIR}}/prepare.py *) Bash({{PYTHON}} -I {{SHARED_SKILL_SCRIPTS_DIR}}/facts.py) Bash({{PYTHON}} -I {{SHARED_SKILL_SCRIPTS_DIR}}/facts.py *) PowerShell({{PYTHON}} -I {{SHARED_SKILL_SCRIPTS_DIR}}/facts.py) PowerShell({{PYTHON}} -I {{SHARED_SKILL_SCRIPTS_DIR}}/facts.py *) Bash({{PYTHON}} -I {{SHARED_SKILL_SCRIPTS_DIR}}/place_handoff.py) Bash({{PYTHON}} -I {{SHARED_SKILL_SCRIPTS_DIR}}/place_handoff.py *) PowerShell({{PYTHON}} -I {{SHARED_SKILL_SCRIPTS_DIR}}/place_handoff.py) PowerShell({{PYTHON}} -I {{SHARED_SKILL_SCRIPTS_DIR}}/place_handoff.py *) Bash({{PYTHON}} -I {{SKILL_DIR}}/issue_status.py) Bash({{PYTHON}} -I {{SKILL_DIR}}/issue_status.py *) PowerShell({{PYTHON}} -I {{SKILL_DIR}}/issue_status.py) PowerShell({{PYTHON}} -I {{SKILL_DIR}}/issue_status.py *) Bash({{PYTHON}} -I {{TOOLKIT_DIR}}/sync.py) Bash({{PYTHON}} -I {{TOOLKIT_DIR}}/sync.py *) PowerShell({{PYTHON}} -I {{TOOLKIT_DIR}}/sync.py) PowerShell({{PYTHON}} -I {{TOOLKIT_DIR}}/sync.py *) Bash(gh label list *) PowerShell(gh label list *) Bash(gh issue list *) PowerShell(gh issue list *)"
 ---
 
 # Handoff
@@ -256,12 +256,11 @@ is. Next up follows its own section's rules instead.
    which one, if any, is this project under an old name or address, saying that you'll move it,
    commit, and push. Mark each in another PC's folder under `handoffs/pcs/` (this PC's is
    `environment` in lowercase) as that PC's: moving it takes it from that PC. When the user names
-   one, move it to `<handoff>`, with every other file in its folder, then run the command below,
-   where `<old path>` is where it was, relative to dev-home, and add both paths of each other
-   file you moved:
-   `{{PYTHON}} -I {{TOOLKIT_DIR}}/sync.py --message "handoff: <name>" "<old path>" "<handoff>"`.
-   If none is, offer to create one from `{{SKILL_DIR}}/template.md`: "Create it, commit, and
-   push?". On a yes, create it and commit it as in "Changing the handoff".
+   one, run this in the project, where `<old path>` is that handoff's path from `handoffs/` on:
+   `{{PYTHON}} -I {{SHARED_SKILL_SCRIPTS_DIR}}/place_handoff.py --skill handoff --stamp {{SKILL_STAMP}} move "<old path>"`.
+   If none is, offer to create one: "Create it, commit, and push?". On a yes, run the same
+   command, with `create` in place of `move "<old path>"`. The script does all of it, the commit
+   and push included, and step 5 of "Changing the handoff" says what its lines mean.
 
 ## Read (the default)
 

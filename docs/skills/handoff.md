@@ -312,3 +312,9 @@ another PC's folder under `pcs/` as that PC's, since moving one takes it from th
 as you might when a folder moves to a new PC. It offers to move the one you pick, with its further
 files, or, if none is this project's, to create a new handoff. Either way, it asks first, then
 commits and pushes.
+
+Creating or moving a handoff also writes a small `project.json` beside it, for a repo on GitHub or a
+folder under `pcs/`. It holds what tells the project apart when its address or folder changes: the
+repo's permanent ID on GitHub, which a rename doesn't change, or where the folder is, written from
+your home folder, such as `~/Documents/Notes`. When GitHub can't be reached, or you aren't signed in
+to `gh`, a new handoff is made without the ID.

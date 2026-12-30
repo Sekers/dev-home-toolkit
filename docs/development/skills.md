@@ -202,11 +202,13 @@ AGENTS.md points here; its rules apply too.
 - One job per script, named for the job. `facts.py` reports facts about where a session is
   running, one topic at a time. `prepare.py` prepares dev-home for a skill command: it runs the
   sync inside its own process, checks the skill's stamp, then prints the facts for the topics
-  it's given.
+  it's given. `place_handoff.py` creates a project's handoff or moves an earlier one, only after
+  the end user's yes.
 - Every skill command that syncs starts with `prepare.py`, so the agent gets everything it needs
   before its own work in one call. Anything a skill needs at that point that takes no judgment
   goes in the scripts, not in steps for the agent. `prepare.py` always exits 0 and says
-  everything in its lines, and it never commits: skills commit through `sync.py --message`.
+  everything in its lines, and it never commits: skills commit through `sync.py --message`, and
+  through `place_handoff.py`, whose commit is the sync's own.
 - `facts.py` only reports, and only from this PC: it changes nothing and never uses the network.
   That's what makes it safe to pre-approve. The tests read its code, and watch it as it runs (see
   [0050: Testing scripts that only report](decisions/0050-testing-scripts-that-only-report.md)).
@@ -218,7 +220,7 @@ AGENTS.md points here; its rules apply too.
   newer `facts.py` than the `prepare.py` already running. So keep the names and arguments of
   what `prepare.py` calls there, and `facts.py` changes nothing the whole process shares, such as
   environment variables or the current folder, outside its `__main__` block (a test checks).
-- Python 3.12 or later, the standard library only, and ASCII only (tests check both). Both
+- Python 3.12 or later, the standard library only, and ASCII only (tests check both). The
   scripts write UTF-8, and read git's output as UTF-8, so an accented letter reaches the agent as
   it is. They find a program such as git by its full path in `PATH`, never in the current folder,
   which is a project's.

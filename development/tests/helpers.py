@@ -141,11 +141,16 @@ class Run:
 
 
 @contextlib.contextmanager
-def held(path: Path) -> Iterator[None]:
-    """Holds a file so that nothing else can open it meanwhile, as a program that locks it does."""
+def held(path: Path, *, readable: bool = False) -> Iterator[None]:
+    """Holds a file so that nothing else can open it meanwhile, as a program that locks it does.
+    With readable, others can read it, but not change, move, or delete it."""
     if sys.platform != "win32":
         pytest.skip("only Windows lets a program keep others from opening a file")
-    handle = _winapi.CreateFile(str(path), _winapi.GENERIC_READ, 0, 0, _winapi.OPEN_EXISTING, 0, 0)
+    # 1 is FILE_SHARE_READ, which _winapi doesn't name.
+    share = 1 if readable else 0
+    handle = _winapi.CreateFile(
+        str(path), _winapi.GENERIC_READ, share, 0, _winapi.OPEN_EXISTING, 0, 0
+    )
     try:
         yield
     finally:
@@ -248,6 +253,22 @@ def git(*args: str, cwd: Path | None = None, env: Mapping[str, str] | None = Non
 def write_text(path: Path, text: str) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(text, encoding="utf-8", newline="\n")
+
+
+@contextlib.contextmanager
+def hook(repo_git_dir: Path, name: str, script: str) -> Iterator[None]:
+    """A git hook for the length of the block, which git runs with its own sh on Windows too.
+    The repo's own config names its hooks folder, in case the user's global config names
+    another."""
+    path = repo_git_dir / "hooks" / name
+    write_text(path, "#!/bin/sh\n" + script)
+    hooks = (repo_git_dir / "hooks").as_posix()
+    git("--git-dir", str(repo_git_dir), "config", "core.hooksPath", hooks)
+    try:
+        yield
+    finally:
+        path.unlink()
+        git("--git-dir", str(repo_git_dir), "config", "--unset", "core.hooksPath")
 
 
 def recommended_list() -> dict[str, Any]:
@@ -433,14 +454,15 @@ def check_in_sandbox(argv: list[str]) -> None:
 
 def layout_snapshot(box: Sandbox) -> dict[Path, bytes]:
     """The bytes of each file a layout list covers (see layouts.py), in each folder directly in
-    the sandbox: the copy's local-settings.json, and each dev-home's dev-home.json and every file
-    in its rules/, those of the dev-homes a test clones or creates included. A dev-home is a
-    folder with dev-home.json, as setup tells one, so a Claude Code folder's rules/ isn't taken
-    for one."""
+    the sandbox: the copy's local-settings.json, and each dev-home's dev-home.json, every file in
+    its rules/, and each project.json in its handoffs/, those of the dev-homes a test clones or
+    creates included. A dev-home is a folder with dev-home.json, as setup tells one, so a Claude
+    Code folder's rules/ isn't taken for one."""
     paths = [path for part in layouts.PARTS for path in box.root.glob(f"*/{part.file}")]
-    for rules in box.root.glob(f"*/{layouts.RULES_FOLDER}"):
-        if (rules.parent / "dev-home.json").is_file():
-            paths += [path for path in rules.rglob("*") if path.is_file()]
+    for content in box.root.glob("*/dev-home.json"):
+        rules = content.with_name(layouts.RULES_FOLDER)
+        paths += [path for path in rules.rglob("*") if path.is_file()]
+        paths += content.with_name(layouts.HANDOFFS_FOLDER).rglob(layouts.PROJECT_FILE)
     found: dict[Path, bytes] = {}
     for path in sorted(paths):
         with contextlib.suppress(OSError):

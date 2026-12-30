@@ -5,7 +5,6 @@ clone of that remote stands in for the developer pushing updates. The tests run 
 share the sandbox, so each one starts from where the one before it left off.
 """
 
-import contextlib
 import json
 import os
 import re
@@ -25,6 +24,7 @@ from helpers import (
     Sandbox,
     finish,
     git,
+    hook,
     layouts_checked,
     link_target,
     on_this_pc,
@@ -135,22 +135,6 @@ def push_from(repo: Path, relative: str, message: str) -> None:
     git("-C", str(repo), "add", "--", relative)
     git("-C", str(repo), "commit", "--quiet", "-m", message)
     git("-C", str(repo), "push", "--quiet")
-
-
-@contextlib.contextmanager
-def hook(repo_git_dir: Path, name: str, script: str) -> Iterator[None]:
-    """A git hook for the length of the block, which git runs with its own sh on Windows too.
-    The repo's own config names its hooks folder, in case the user's global config names
-    another."""
-    path = repo_git_dir / "hooks" / name
-    write_text(path, "#!/bin/sh\n" + script)
-    hooks = (repo_git_dir / "hooks").as_posix()
-    git("--git-dir", str(repo_git_dir), "config", "core.hooksPath", hooks)
-    try:
-        yield
-    finally:
-        path.unlink()
-        git("--git-dir", str(repo_git_dir), "config", "--unset", "core.hooksPath")
 
 
 def test_a_plain_sync_says_dev_home_is_up_to_date(box: Sandbox) -> None:

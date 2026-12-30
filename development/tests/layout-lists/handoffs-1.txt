@@ -1,6 +1,6 @@
-# dev-home's handoffs/ in layout 1: the path of each handoff facts.py names, and the sections of
-# the handoff skill's template. layouts.py says what the placeholders stand for, and
-# docs/development/testing.md when this list changes.
+# dev-home's handoffs/ in layout 1: the path of each handoff facts.py names, the key paths of the
+# project.json beside one, and the sections of the handoff skill's template. layouts.py says what
+# the placeholders stand for, and docs/development/testing.md when this list changes.
 handoffs/github/<owner>/<repo>/HANDOFF.md
 handoffs/gitlab/<group>/<project>/HANDOFF.md
 handoffs/gitlab/<group>/<subgroups>/<project>/HANDOFF.md
@@ -8,6 +8,9 @@ handoffs/bitbucket/<owner>/<repo>/HANDOFF.md
 handoffs/azure-devops/<organization>/<project>/<repo>/HANDOFF.md
 handoffs/other/<host>/<path>/HANDOFF.md
 handoffs/pcs/<pc>/<folder>-<hash>/HANDOFF.md
+project.json: folder
+project.json: repo.host
+project.json: repo.id
 section: **State as of
 section: ## Next up
 section: ## Check results
