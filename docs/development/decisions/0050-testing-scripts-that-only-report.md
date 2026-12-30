@@ -44,8 +44,10 @@ graphql`, with queries that only read. The tests check all three in two layers.
 
 **Why:**
 
-- A skill pre-approves these scripts, so they run without asking, and anything they changed
-  would change without anyone seeing it first.
+- A skill pre-approves these scripts, or `prepare.py`, which runs `match_handoff.py` inside its own
+  process, so they run without asking, and anything they changed would change without anyone seeing
+  it first. `prepare.py` itself isn't watched, since its sync changes things, so a test runs
+  `match_handoff.py` alone.
 - Each layer catches what the other misses. Reading the code can't follow a module passed around
   at run time, or tell what an object's method does, which is why it allows only the methods it
   lists. The audit hooks see what a call actually does, but only what the tests make a script

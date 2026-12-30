@@ -38,9 +38,9 @@ agent listing every handoff:
    - for a git repo, a handoff whose State line names a commit this clone has
    - for a folder outside git, a handoff under `pcs/` for a folder of the same name
 2. With no match, the agent offers to create one, listing nothing.
-3. With matches, a second script, `match_handoff.py`, says what each is, and what to ask and run.
-   When the project and the match are both repos on GitHub, it compares their IDs, looking up by
-   its address any that isn't saved:
+3. With matches, `match_handoff.py`, which `prepare.py` runs in the same call once the facts are
+   printed, says what each is, and what to ask and run. When the project and the match are both
+   repos on GitHub, it compares their IDs, looking up by its address any that isn't saved:
    - the same: the agent offers to move the handoff or, when it already moved, to give this clone
      the new address
    - different: it's another repo, such as a fork, and the match is dropped
@@ -48,11 +48,12 @@ agent listing every handoff:
    each folder is and on which PC, the handoff's first to-dos, and how many of the files it names
    are in this folder, and asks.
 
-When a clone lacks the commit its handoff's State line names, and the handoff has an ID, the second
-script compares the IDs too. The same means the clone is behind. Different means a new repo has the
-old name, so the agent asks whether the handoff is still this repo's, as it is when someone deletes
-a repo and makes it again. If it isn't, the agent offers to move it to its own repo's place, or to
-delete it when that repo is gone, and to create a new one here.
+When a clone lacks the commit its handoff's State line names, and the handoff has an ID,
+`match_handoff.py` compares the IDs too, before any `/handoff` command uses or changes the handoff.
+The same means the clone is behind. Different means a new repo has the old name, so the agent asks
+whether the handoff is still this repo's, as it is when someone deletes a repo and makes it again.
+If it isn't, the agent offers to move it to its own repo's place, or to delete it when that repo is
+gone, and to create a new one here.
 
 **Sharing a handoff:** when a project's handoff goes under `pcs/`, and the match is another PC's,
 the answers are the same folder, on both PCs; move the handoff here; and a different folder. For
@@ -90,6 +91,10 @@ or when one already exists at the new place.
   found mostly means a new project, which now costs no network call and no list. The commits found
   the right handoff in 15 of 20 clones, in about 27 ms, and dev-home's history answered in 26 to
   116 ms (measured 2026-12-30).
+- `prepare.py` runs the comparison, not the agent: a check that keeps an agent from changing another
+  repo's handoff shouldn't depend on the agent noticing a rare case, 1 of 505 `/handoff` starts on
+  one PC (counted 2026-12-30). It also saves a turn, and a script for Codex to list in every
+  session. `facts.py` still never uses the network.
 - The IDs decide, never the commits: two repos that share history match each other's handoffs.
 - Asking about a folder: two PCs can have unrelated folders with the same path. The files a handoff
   names are a clue too, not proof: with 16 handoffs, 0% to 69% of them were in the right repo, and
@@ -117,6 +122,11 @@ aren't looked up yet, a match by commit is always asked about.
   content never share one
   ([0070: Who owns each file in dev-home](0070-who-owns-each-file-in-dev-home.md)).
 - Folders named by ID: nobody could read them, and every `/handoff` would need the network.
+- For the comparison: the agent running `match_handoff.py` as a command of its own (see "Why"); a
+  shorter limit than the 60 seconds `gh` gets elsewhere, which could leave the check out on a slow
+  connection; and skipping it when the sync couldn't reach GitHub, which would save next to nothing:
+  with no network, `gh` fails within 0.1 seconds, and when a firewall drops the connection, after 21
+  (measured 2026-12-30).
 - Asking GitHub first whenever nothing is found: a request for every new project, and no help on
   another host.
 - For a shared handoff: a `shared/` folder whose `project.json` lists each PC's folder (two PCs that

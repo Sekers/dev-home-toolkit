@@ -14,7 +14,7 @@ issue.
 
 | Command | Claude Code | Codex |
 | --- | --- | --- |
-| dev-home-toolkit's scripts, with any arguments: `setup.py`, `sync.py`, `prepare.py`, `facts.py`, `place_handoff.py`, the handoff skill's `issue_status.py` and `match_handoff.py`, and the dev-home skill's `check_handoffs.py` | Without asking, while a skill that runs it is in use | Without asking, outside its sandbox, in every session |
+| dev-home-toolkit's scripts, with any arguments: `setup.py`, `sync.py`, `prepare.py`, `facts.py`, `place_handoff.py`, the handoff skill's `issue_status.py`, and the dev-home skill's `check_handoffs.py` | Without asking, while a skill that runs it is in use | Without asking, outside its sandbox, in every session |
 | `gh label list` and `gh issue list`, which only read | Without asking, while the handoff skill is in use | Without asking, outside its sandbox, in every session |
 | `gh issue create`, which files a public issue | As your permission mode says, such as a prompt, or Claude Code's own classifier in auto mode | As your approval setting says, to run it outside its sandbox, such as a prompt, or Codex's own reviewer under "Approve for me" |
 | Any other command | As your own settings say | As your own settings and rules say |
@@ -83,7 +83,7 @@ Codex's rules differ from Claude Code's approvals in these ways:
   the file.
 - **They cost a little in every session.** In each session where Codex can ask you for approval,
   as it does by default, it lists every `allow` rule, yours included, in the instructions it gives
-  the model. dev-home-toolkit's rules take about 330 to 410 tokens of each such session.
+  the model. dev-home-toolkit's rules take about 290 to 360 tokens of each such session.
 - **Codex matches a rule only when it can take the command apart into plain words.** A command it
   can't, such as one with a `$` in double quotes, runs inside its sandbox instead, where a sync
   fails. That's

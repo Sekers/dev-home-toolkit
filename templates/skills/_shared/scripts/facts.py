@@ -39,8 +39,9 @@ why, and no facts, and exits 1. Both options are for dev-home-toolkit's own skil
 
 prepare.py runs this file's code inside its own process, after a sync that may have brought in a
 newer copy of this file than the prepare.py already running. So keep the names and arguments of
-what prepare.py calls: parse_request, skill_changed, collect, and FactsError. An argument added
-later, such as collect's skill, is optional, so an older prepare.py still calls it as it did.
+what prepare.py uses: parse_request, skill_changed, collect, GENERATED_SKILLS, and FactsError, and
+what the lines it reads say: service, missing, and checked. An argument added later, such as
+collect's skill, is optional, so an older prepare.py still calls it as it did.
 Three scripts load it too: the handoff skill's issue_status.py and match_handoff.py, and
 place_handoff.py, each of whose descriptions says what it uses here.
 And nothing here may change what the whole process shares, such as environment variables or the

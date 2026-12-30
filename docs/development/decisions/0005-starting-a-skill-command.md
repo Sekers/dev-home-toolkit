@@ -4,8 +4,10 @@
 
 **Decision:** `templates/skills/_shared/scripts/prepare.py` runs the sync inside its own process
 (the code of `sync.py`, from `internal/shared/`), then loads `facts.py` into the same process,
-checks the skill's stamp, and prints the facts for the topics a skill names. It's the first
-command of every skill command that syncs. Skills still commit through `sync.py --message`.
+checks the skill's stamp, and prints the facts for the topics a skill names. When the facts leave
+open whose handoff it is, it then runs the handoff skill's `match_handoff.py` in the same process
+([0119: Which project a handoff belongs to](0119-which-project-a-handoff-belongs-to.md)). It's the
+first command of every skill command that syncs. Skills still commit through `sync.py --message`.
 
 **The problem:** each command an agent runs costs a turn of the model, and turns cost more time
 than the scripts do. A plain `/handoff` took five: `facts.ps1`, `sync.ps1`, reading the handoff,

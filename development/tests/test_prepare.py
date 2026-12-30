@@ -4,11 +4,15 @@ Its sync is real: the sandbox's copy of this repo is a git clone with a remote, 
 so the sync's update check and setup run too. test_sync.py covers the sync itself.
 """
 
+import importlib.util
+import io
 import os
 import re
 import shutil
+import sys
 from collections.abc import Iterator
 from pathlib import Path
+from types import ModuleType
 
 import pytest
 
@@ -52,6 +56,16 @@ def box(request: pytest.FixtureRequest) -> Iterator[Sandbox]:
 @pytest.fixture(scope="module")
 def project(box: Sandbox) -> Path:
     return new_repo(box, "project", origin="https://github.com/you/tool.git")
+
+
+def load_prepare(box: Sandbox) -> ModuleType:
+    """The sandbox's generated prepare.py, to call its functions in this process."""
+    path = box.generated / SHARED_SKILL_SCRIPTS / "prepare.py"
+    spec = importlib.util.spec_from_file_location(f"prepare_{box.root.name[-8:]}", path)
+    assert spec is not None and spec.loader is not None
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
 
 
 def index_of(lines: list[str], pattern: str) -> int:
@@ -221,6 +235,42 @@ def test_when_the_syncs_setup_changes_the_skill_says_reload_and_no_facts(
     assert result.keys == [], str(result)
     assert new_command != command, "the skill on disk has a new stamp"
     assert run_command(box, command, cwd=project).keys == FACT_KEYS, "and the old one is back"
+
+
+@pytest.mark.parametrize(
+    ("lines", "needed"),
+    [
+        ([], False),
+        (["service: github", "missing: no match", "checked: none"], False),
+        (["service: github", "missing: 1 match", "checked: none"], True),
+        (["service: pcs", "missing: 12 matches"], True),
+        (["service: github", "checked: 3f9c2ab"], False),
+        (["service: github", "checked: missing 3f9c2ab"], True),
+        # Only GitHub's IDs can be compared so far.
+        (["service: gitlab", "checked: missing 3f9c2ab"], False),
+        (["service: other", "checked: missing 3f9c2ab"], False),
+    ],
+)
+def test_compares_handoffs_only_when_the_facts_leave_open_whose_it_is(
+    box: Sandbox, lines: list[str], needed: bool
+) -> None:
+    assert load_prepare(box).needs_comparison(lines) is needed
+
+
+def test_the_facts_are_out_before_the_comparison_asks_github(
+    box: Sandbox, project: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # GitHub's answer can take a while, and an agent product shows what a slow command has written.
+    prepare = load_prepare(box)
+    out = io.BytesIO()
+    seen: list[str] = []
+    monkeypatch.setattr(sys, "stdout", io.TextIOWrapper(out, "utf-8"))
+    monkeypatch.setattr(prepare, "run_sync", lambda arguments: None)
+    monkeypatch.setattr(prepare, "needs_comparison", lambda lines: True)
+    monkeypatch.setattr(prepare, "compare", lambda facts: seen.append(out.getvalue().decode()))
+    monkeypatch.chdir(project)
+    assert prepare.main(["environment"]) == 0
+    assert len(seen) == 1 and seen[0].startswith("environment: "), seen
 
 
 def test_commits_nothing(box: Sandbox, project: Path) -> None:

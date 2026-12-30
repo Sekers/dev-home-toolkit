@@ -325,8 +325,9 @@ it ask GitHub whether both are the same repo. Two repos that share history, such
 original, aren't. On another host, or when GitHub can't be reached, you decide.
 
 GitHub lets a new repo take a renamed one's old name. When your clone lacks the commit its handoff
-was last checked against, the agent also asks GitHub whether the handoff is still this repo's. If
-it's the other repo's, it offers to move it there and create a new one here.
+was last checked against, every `/handoff` command also asks GitHub whether the handoff is still
+this repo's, before it uses or changes it. If it's the other repo's, the agent offers to move it
+there and create a new one here.
 
 What tells a project apart is in a small `project.json` beside its handoff, for a repo on GitHub or
 a folder under `pcs/`: the repo's permanent ID on GitHub, which a rename doesn't change, or where

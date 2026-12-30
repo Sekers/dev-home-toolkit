@@ -1,8 +1,8 @@
 """Says whether another handoff is the current project's, or whether its own still is, and what to
 ask the user about it.
 
-The handoff skill runs it in the project's folder in two cases (decision 0119, "Which project a
-handoff belongs to"):
+prepare.py runs it, right after it prints the facts, when they show one of two cases (decision 0119,
+"Which project a handoff belongs to"):
 
 - The project has no handoff in its place, and facts.py's missing-handoff topic found matches. For
   a repo on GitHub, it asks GitHub, in one gh request, for the permanent ID of the repo and of each
@@ -38,20 +38,16 @@ only when the folder it's for is on this PC and still there, so it probably isn'
 moved. There are up to three to-do lines. files-here counts the files the handoff names in backticks
 that are in this project's folder.
 
-It prints a PROBLEM line when it stops, and always exits 0: everything it has to say is in its
+It prints a PROBLEM line when it stops, and always returns 0: everything it has to say is in its
 lines. It changes nothing: it starts only git, with commands that only read, and gh, with a GraphQL
-query that only reads. It takes no --skill or --stamp, because the command's start-up has just
-checked the skill's stamp.
+query that only reads. prepare.py runs it inside its own process, by calling main with no arguments,
+and may be older than this file, so keep that call working. The tests also run this file as a script
+of its own, to watch that it changes nothing.
 
 It loads issue_status.py, beside it, for load_facts, find_gh, ask, and Answer, and through that
 facts.py, for own_handoff_place, find_matches, has_handoff, read_json, state_paragraph,
 handoff_items, from_home, is_file, pc_folder, computer_name, CONTENT_DIR, and FactsError, so both
 keep those names.
-
-Example, shortened: the skill gives the full path of python.exe, which is
-internal/.python/python.exe in dev-home-toolkit's folder, and of this script.
-
-    python.exe -I match_handoff.py
 """
 
 import importlib.util

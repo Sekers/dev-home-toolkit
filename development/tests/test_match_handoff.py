@@ -3,8 +3,9 @@ missing-handoff topic, another PC's handoff that this PC shares, and match_hando
 skill's own, which says what each match is.
 
 The tests never reach GitHub. Those of match_handoff.py run its code in this process, from a
-sandbox's generated copy, with gh faked; one runs the skill's command as a process, with no gh in
-PATH. Each test finds the sandbox's dev-home as the first one did.
+sandbox's generated copy, with gh faked; others run it as a process, alone and through the skill's
+first command, whose prepare.py runs it, with no gh in PATH. Each test finds the sandbox's dev-home
+as the first one did.
 """
 
 import importlib.util
@@ -617,16 +618,62 @@ def test_an_id_that_isnt_one_never_reaches_the_query(
     assert github.queries == []
 
 
-def test_the_skills_command_without_gh_shows_the_clues_and_changes_nothing(
-    box: Sandbox, repo: Path
-) -> None:
-    # Run through the launcher that fails at anything it changes.
-    commit_files(box, {f"{OLD}/HANDOFF.md": handoff(head(repo))})
+def no_gh() -> dict[str, str]:
+    """The environment change that leaves gh out of PATH."""
     folders = os.environ["PATH"].split(os.pathsep)
-    path = os.pathsep.join(f for f in folders if not shutil.which("gh", path=f))
-    command = skill_command(box, "handoff", "match_handoff.py")
-    result = run_command(box, command, cwd=repo, env={"PATH": path})
+    return {"PATH": os.pathsep.join(f for f in folders if not shutil.which("gh", path=f))}
+
+
+def states(result: Run) -> list[str]:
+    """The first words of match_handoff.py's lines in a run's output, in order."""
+    words = "SAME|ADDRESS|CLUE|ASK|NONE|BEHIND|OTHER|UNKNOWN"
+    return [line.split()[0] for line in result.lines if re.match(rf"(?:{words}) ", line)]
+
+
+def test_run_alone_it_changes_nothing(box: Sandbox, repo: Path) -> None:
+    # Through the launcher that fails at anything it changes, which prepare.py's runs don't get,
+    # since the sync before it does change things.
+    commit_files(box, {f"{OLD}/HANDOFF.md": handoff(head(repo))})
+    script = box.generated / "skills" / "handoff" / "match_handoff.py"
+    command = f"{box.python.as_posix()} -I {script.as_posix()}"
+    result = run_command(box, command, cwd=repo, env=no_gh())
     assert result.code == 0, str(result)
     assert result.has_line(r"^UNKNOWN\s+GitHub couldn't be asked .*isn't installed"), str(result)
     assert result.has_line(rf"^CLUE\s+{OLD}/HANDOFF\.md"), str(result)
-    assert result.has_line(r"^ASK\s"), str(result)
+    assert states(result) == ["UNKNOWN", "CLUE", "ASK"], str(result)
+
+
+def test_the_skills_first_command_compares_after_the_facts_and_only_when_they_leave_it_open(
+    box: Sandbox, repo: Path
+) -> None:
+    command = skill_command(box, "handoff", "prepare.py")
+
+    def run() -> Run:
+        result = run_command(box, command, cwd=repo, env=no_gh())
+        assert result.code == 0 and not result.has_line(r"^PROBLEM\s"), str(result)
+        return result
+
+    result = run()
+    assert result.facts["missing"] == "no match" and states(result) == [], str(result)
+
+    commit_files(box, {f"{OLD}/HANDOFF.md": handoff(head(repo))})
+    result = run()
+    assert states(result) == ["UNKNOWN", "CLUE", "ASK"], str(result)
+    last_fact = next(i for i, line in enumerate(result.lines) if line.startswith("offerUpdates:"))
+    assert result.lines[last_fact + 1].startswith("UNKNOWN "), str(result)
+
+    # Its own handoff, naming a commit the clone has, then one it lacks.
+    commit_files(box, {f"{TOOL}/HANDOFF.md": handoff(head(repo))})
+    assert states(run()) == []
+    commit_files(box, {f"{TOOL}/HANDOFF.md": handoff("3f9c2ab")})
+    result = run()
+    assert result.facts["checked"] == "missing 3f9c2ab", str(result)
+    assert states(result) == ["UNKNOWN"], str(result)
+
+
+def test_only_the_handoff_skill_asks_for_the_facts_that_say_to_compare(box: Sandbox) -> None:
+    words = skill_command(box, "handoff", "prepare.py").split()
+    assert {"handoff", "missing-handoff", "newer-commits"} <= set(words), words
+    for skill in ("knowledge", "dev-home"):
+        others = skill_command(box, skill, "prepare.py").split()
+        assert not {"missing-handoff", "newer-commits"} & set(others), others

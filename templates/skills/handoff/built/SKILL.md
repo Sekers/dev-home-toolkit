@@ -1,7 +1,7 @@
 ---
 name: handoff
 description: Read, update, or audit this project's private session handoff (where the work stands, what's next up, what's waiting on the user or on others, to-dos, and bugs), kept in the private dev-home repo, and file handoff items as GitHub issues when asked. Use when the user runs /handoff or $handoff, asks where things stand or where we left off, asks to update or audit the handoff or change what's next up, or asks to file a handoff item as a GitHub issue.
-allowed-tools: "Bash({{PYTHON}} -I {{SHARED_SKILL_SCRIPTS_DIR}}/prepare.py) Bash({{PYTHON}} -I {{SHARED_SKILL_SCRIPTS_DIR}}/prepare.py *) PowerShell({{PYTHON}} -I {{SHARED_SKILL_SCRIPTS_DIR}}/prepare.py) PowerShell({{PYTHON}} -I {{SHARED_SKILL_SCRIPTS_DIR}}/prepare.py *) Bash({{PYTHON}} -I {{SHARED_SKILL_SCRIPTS_DIR}}/facts.py) Bash({{PYTHON}} -I {{SHARED_SKILL_SCRIPTS_DIR}}/facts.py *) PowerShell({{PYTHON}} -I {{SHARED_SKILL_SCRIPTS_DIR}}/facts.py) PowerShell({{PYTHON}} -I {{SHARED_SKILL_SCRIPTS_DIR}}/facts.py *) Bash({{PYTHON}} -I {{SHARED_SKILL_SCRIPTS_DIR}}/place_handoff.py) Bash({{PYTHON}} -I {{SHARED_SKILL_SCRIPTS_DIR}}/place_handoff.py *) PowerShell({{PYTHON}} -I {{SHARED_SKILL_SCRIPTS_DIR}}/place_handoff.py) PowerShell({{PYTHON}} -I {{SHARED_SKILL_SCRIPTS_DIR}}/place_handoff.py *) Bash({{PYTHON}} -I {{SKILL_DIR}}/issue_status.py) Bash({{PYTHON}} -I {{SKILL_DIR}}/issue_status.py *) PowerShell({{PYTHON}} -I {{SKILL_DIR}}/issue_status.py) PowerShell({{PYTHON}} -I {{SKILL_DIR}}/issue_status.py *) Bash({{PYTHON}} -I {{SKILL_DIR}}/match_handoff.py) Bash({{PYTHON}} -I {{SKILL_DIR}}/match_handoff.py *) PowerShell({{PYTHON}} -I {{SKILL_DIR}}/match_handoff.py) PowerShell({{PYTHON}} -I {{SKILL_DIR}}/match_handoff.py *) Bash({{PYTHON}} -I {{TOOLKIT_DIR}}/sync.py) Bash({{PYTHON}} -I {{TOOLKIT_DIR}}/sync.py *) PowerShell({{PYTHON}} -I {{TOOLKIT_DIR}}/sync.py) PowerShell({{PYTHON}} -I {{TOOLKIT_DIR}}/sync.py *) Bash(gh label list *) PowerShell(gh label list *) Bash(gh issue list *) PowerShell(gh issue list *)"
+allowed-tools: "Bash({{PYTHON}} -I {{SHARED_SKILL_SCRIPTS_DIR}}/prepare.py) Bash({{PYTHON}} -I {{SHARED_SKILL_SCRIPTS_DIR}}/prepare.py *) PowerShell({{PYTHON}} -I {{SHARED_SKILL_SCRIPTS_DIR}}/prepare.py) PowerShell({{PYTHON}} -I {{SHARED_SKILL_SCRIPTS_DIR}}/prepare.py *) Bash({{PYTHON}} -I {{SHARED_SKILL_SCRIPTS_DIR}}/facts.py) Bash({{PYTHON}} -I {{SHARED_SKILL_SCRIPTS_DIR}}/facts.py *) PowerShell({{PYTHON}} -I {{SHARED_SKILL_SCRIPTS_DIR}}/facts.py) PowerShell({{PYTHON}} -I {{SHARED_SKILL_SCRIPTS_DIR}}/facts.py *) Bash({{PYTHON}} -I {{SHARED_SKILL_SCRIPTS_DIR}}/place_handoff.py) Bash({{PYTHON}} -I {{SHARED_SKILL_SCRIPTS_DIR}}/place_handoff.py *) PowerShell({{PYTHON}} -I {{SHARED_SKILL_SCRIPTS_DIR}}/place_handoff.py) PowerShell({{PYTHON}} -I {{SHARED_SKILL_SCRIPTS_DIR}}/place_handoff.py *) Bash({{PYTHON}} -I {{SKILL_DIR}}/issue_status.py) Bash({{PYTHON}} -I {{SKILL_DIR}}/issue_status.py *) PowerShell({{PYTHON}} -I {{SKILL_DIR}}/issue_status.py) PowerShell({{PYTHON}} -I {{SKILL_DIR}}/issue_status.py *) Bash({{PYTHON}} -I {{TOOLKIT_DIR}}/sync.py) Bash({{PYTHON}} -I {{TOOLKIT_DIR}}/sync.py *) PowerShell({{PYTHON}} -I {{TOOLKIT_DIR}}/sync.py) PowerShell({{PYTHON}} -I {{TOOLKIT_DIR}}/sync.py *) Bash(gh label list *) PowerShell(gh label list *) Bash(gh issue list *) PowerShell(gh issue list *)"
 ---
 
 # Handoff
@@ -255,17 +255,15 @@ is. Next up follows its own section's rules instead.
 3. A `missing` line means that file doesn't exist. For `missing: no match`, offer to create it:
    "Create it, commit, and push?". On a yes, run this in the project:
    `{{PYTHON}} -I {{SHARED_SKILL_SCRIPTS_DIR}}/place_handoff.py --skill handoff --stamp {{SKILL_STAMP}} create`.
-   For any matches, run `{{PYTHON}} -I {{SKILL_DIR}}/match_handoff.py` in the project, and do what
-   its lines say. They give the question to ask, and for each answer, the words to run
-   `place_handoff.py` with in place of `create`. When the user names another handoff as this
-   project's, those words are `move "<its path>"`, with its path from `handoffs/` on, or
-   `share "<its path>"` when it's another PC's and the same folder is on both, and when they want to
-   stop sharing another PC's handoff, `unshare`. `place_handoff.py` commits and pushes too, and
-   step 5 of "Changing the handoff" says what its lines mean. After a `move`, `share`, or
+   For any matches, the lines after the facts say what each is, what to ask, and for each answer,
+   the words to run `place_handoff.py` with in place of `create`. When the user names another
+   handoff as this project's, those words are `move "<its path>"`, with its path from `handoffs/`
+   on, or `share "<its path>"` when it's another PC's and the same folder is on both, and when they
+   want to stop sharing another PC's handoff, `unshare`. `place_handoff.py` commits and pushes too,
+   and step 5 of "Changing the handoff" says what its lines mean. After a `move`, `share`, or
    `unshare`, start the command again, since the facts have changed.
-4. When `checked` starts with `missing` and `service` is `github`, a new repo may have taken an old
-   one's name. Run `match_handoff.py`, as in step 3, before you use or change the handoff, and do
-   what its line says.
+4. An `OTHER` line after the facts says that a new repo has taken an old one's name: do what it says
+   before you use or change the handoff.
 
 ## Read (the default)
 
@@ -280,7 +278,8 @@ is. Next up follows its own section's rules instead.
    If it can't start because `{{PYTHON}}` doesn't exist, tell the user that dev-home-toolkit needs
    Python 3.12 or later: to install it if they have none, then run `py {{TOOLKIT_DIR}}/setup.py` in
    a terminal. Then stop.
-   Pass on anything it prints beyond `OK` and the facts:
+   Pass on anything it prints beyond `OK`, the facts, and the lines after them that "Find this
+   project's handoff" explains:
    - `RELOAD`: this skill has changed since you loaded it, so these steps are out of date. Show
      the line, and stop: the user runs the command again to load the new steps.
    - `OFFLINE`: GitHub couldn't be reached. When the line says dev-home may be behind, say
@@ -308,7 +307,7 @@ is. Next up follows its own section's rules instead.
      reflect them yet.
    - `behind` above 0, or `checked` starts with `missing`: say that this checkout lacks commits
      the handoff's last check had, so the user should pull the project before relying on the
-     handoff or the code. Leave that out when `match_handoff.py` printed `OTHER`.
+     handoff or the code. Leave that out after an `OTHER` line.
    - `newer` is `unknown`: never say the handoff matches the code, since nothing compared them.
 
    When Next up is empty, or what you've read shows that its plan no longer fits, end the summary

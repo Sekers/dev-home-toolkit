@@ -21,7 +21,8 @@ The skills also run six Python scripts of their own, which only agents run:
   what it did, and puts everything back when it can't commit.
 - `match_handoff.py`, the handoff skill's own, says whether another handoff is this project's, or
   whether its own still is, for [a project that was renamed or
-  moved](../skills/handoff.md#when-a-project-is-renamed-or-moved). It changes nothing.
+  moved](../skills/handoff.md#when-a-project-is-renamed-or-moved). `prepare.py` runs it, only when
+  its facts leave that open. It changes nothing.
 - `issue_status.py`, the handoff skill's own, asks GitHub whether the issues a handoff tracks are
   still open, for `/handoff update` and `/handoff audit`.
 - `check_handoffs.py`, the dev-home skill's own, looks at every handoff for

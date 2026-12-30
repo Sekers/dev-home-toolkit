@@ -202,8 +202,9 @@ AGENTS.md points here; its rules apply too.
 - One job per script, named for the job. `facts.py` reports facts about where a session is
   running, one topic at a time. `prepare.py` prepares dev-home for a skill command: it runs the
   sync inside its own process, checks the skill's stamp, then prints the facts for the topics
-  it's given. `place_handoff.py` creates, moves, shares, keeps, or deletes a handoff, only after
-  the end user's yes.
+  it's given, and when they leave open whose handoff it is, runs the handoff skill's
+  `match_handoff.py`. `place_handoff.py` creates, moves, shares, keeps, or deletes a handoff, only
+  after the end user's yes.
 - Every skill command that syncs starts with `prepare.py`, so the agent gets everything it needs
   before its own work in one call. Anything a skill needs at that point that takes no judgment
   goes in the scripts, not in steps for the agent. `prepare.py` always exits 0 and says
@@ -217,10 +218,11 @@ AGENTS.md points here; its rules apply too.
   `REPORTING_ATTRIBUTES` in `development/tests/helpers.py`) is a safety change: say so
   in the commit. Anything a skill needs done, rather than told, goes
   in a script of its own.
-- `prepare.py` loads `facts.py` into its own process, after a sync that may have brought in a
-  newer `facts.py` than the `prepare.py` already running. So keep the names and arguments of
-  what `prepare.py` calls there, and `facts.py` changes nothing the whole process shares, such as
-  environment variables or the current folder, outside its `__main__` block (a test checks).
+- `prepare.py` loads `facts.py`, and `match_handoff.py` when it's needed, into its own process,
+  after a sync that may have brought in newer copies than the `prepare.py` already running. So keep
+  the names and arguments of what `prepare.py` calls there, and `facts.py` changes nothing the whole
+  process shares, such as environment variables or the current folder, outside its `__main__` block
+  (a test checks).
 - Python 3.12 or later, the standard library only, and ASCII only (tests check both). The
   scripts write UTF-8, and read git's output as UTF-8, so an accented letter reaches the agent as
   it is. They find a program such as git by its full path in `PATH`, never in the current folder,

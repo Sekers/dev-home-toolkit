@@ -13,17 +13,23 @@ with it:
   has changed since the agent loaded it, it prints a RELOAD line saying so, and no facts, because
   the agent's steps are out of date.
 - prints the lines of the facts.py topics named after the options, if any.
+- when those lines say that another handoff may be this project's, or that a clone of a repo on
+  GitHub lacks the commit its handoff names, runs match_handoff.py, the handoff skill's own, which
+  prints what it found and what to ask the user. For a repo on GitHub, it asks GitHub, in one
+  request. Only the handoff skill asks for the topics that say so, so no other skill's command does
+  this.
 
-The sync's lines come first, then the RELOAD line or the facts. It always exits 0. Everything it
-has to say is in its lines: the sync's status lines, RELOAD, the facts, and a PROBLEM line when
-the sync, facts.py, or this script stops. A failing exit code would make the agent product report
-the whole call as failed, and the agent could stop or retry instead of doing what the skill says
-about each line.
+The sync's lines come first, then the RELOAD line or the facts, then match_handoff.py's lines. The
+facts are printed before it asks GitHub, so a slow answer never holds them back. It always exits 0.
+Everything it has to say is in its lines: the sync's status lines, RELOAD, the facts,
+match_handoff.py's, and a PROBLEM line when the sync, facts.py, match_handoff.py, or this script
+stops. A failing exit code would make the agent product report the whole call as failed, and the
+agent could stop or retry instead of doing what the skill says about each line.
 
 The sync runs inside this process: it's the code of sync.py in dev-home-toolkit's root, which this
 script loads from internal/shared/ there, as sync.py does, and the sync runs update's and
-setup's code there too. facts.py runs inside this process as well. Everything this process
-prints is written as UTF-8.
+setup's code there too. facts.py and match_handoff.py run inside this process as well. Everything
+this process prints is written as UTF-8.
 
 Committing is never done here: a skill commits through sync.py --message.
 
@@ -33,7 +39,8 @@ internal/.python/python.exe in dev-home-toolkit's folder, and of this script.
     python.exe -I prepare.py --skill handoff --stamp s3f9c2ab1d0e4 handoff environment newer-commits
 
 Syncs dev-home, checks that the handoff skill hasn't changed, then prints where this project's
-handoff is, the computer's name, and the project's commits since the handoff's last check.
+handoff is, the computer's name, and the project's commits since the handoff's last check. When the
+clone lacks the commit of that check, it also says whether the handoff is still this repo's.
 
     python.exe -I prepare.py --skill knowledge --stamp s3f9c2ab1d0e4 --fetch auto
 
@@ -97,8 +104,25 @@ def run_sync(sync_args: list[str]) -> None:
         )
 
 
+def needs_comparison(lines: list[str]) -> bool:
+    """Whether the facts leave open whose handoff it is: the project has none in its place, and
+    others may be its own, or it's a clone of a repo on GitHub that lacks the commit its handoff
+    names, since a new repo can take an old one's name."""
+    if any(line.startswith("missing: ") and line != "missing: no match" for line in lines):
+        return True
+    lacks_commit = any(line.startswith("checked: missing ") for line in lines)
+    return lacks_commit and "service: github" in lines
+
+
+def compare(facts: ModuleType) -> None:
+    """Runs match_handoff.py, which prints whose handoff it is, and what to ask the user."""
+    path = facts.GENERATED_SKILLS / "handoff" / "match_handoff.py"
+    load_from_path("dev_home_match_handoff", path).main()
+
+
 def main(argv: list[str]) -> int:
-    """Syncs, then checks the skill's stamp and prints the facts. Always returns 0."""
+    """Syncs, then checks the skill's stamp, prints the facts, and compares handoffs when the facts
+    leave open which is the project's. Always returns 0."""
     try:
         sync_args, facts_args = without_fetch(argv)
         run_sync(sync_args)
@@ -110,7 +134,10 @@ def main(argv: list[str]) -> int:
                 write_status("RELOAD", changed)
             elif request.topics:
                 lines = facts.collect(request.topics, request.skill)
-                print("\n".join(lines))
+                # Out before GitHub is asked, so a slow answer never holds the facts back.
+                print("\n".join(lines), flush=True)
+                if needs_comparison(lines):
+                    compare(facts)
         except facts.FactsError as error:
             write_status("PROBLEM", f"facts.py stopped, so there are no facts: {error}")
     except Exception as error:
