@@ -1,8 +1,10 @@
 # dev-home
 
 These sync your dev-home with GitHub when you ask, list each skill and whether it's added to your
-agents, and show and change dev-home-toolkit's settings. The exact steps agents follow are in the
-skill itself: [`SKILL.md`](../../templates/skills/dev-home/built/SKILL.md).
+agents, check every project's handoff, and show and change dev-home-toolkit's settings. The exact
+steps agents follow are in the skill itself:
+[`SKILL.md`](../../templates/skills/dev-home/built/SKILL.md), with the steps for `check-handoffs` in
+[`check-handoffs.md`](../../templates/skills/dev-home/check-handoffs.md).
 
 | Command | What it does |
 | --- | --- |
@@ -11,6 +13,7 @@ skill itself: [`SKILL.md`](../../templates/skills/dev-home/built/SKILL.md).
 | `/dev-home configure` | First asks about anything setup is waiting on your answer for. Then shows every setting with its value, and changes one you choose. The agent shows you the exact change first, and makes it only after your yes. |
 | `/dev-home configure <change>` | The same, starting from your change, such as `/dev-home configure check GitHub every 6 hours`. |
 | `/dev-home skills` | Lists every skill, dev-home-toolkit's own and then yours, with what each is for, whether it's added to your agents on this PC, and if not, why, and any program or Python version it needs that's missing. It changes nothing. |
+| `/dev-home check-handoffs` | Checks every project's handoff, not only the current one's, for a repo that was renamed or is gone, a folder that isn't there, or no update in a while. It moves or deletes a handoff only after your yes. See [Checking your handoffs](#checking-your-handoffs). |
 
 - **A sync commits nothing by itself.** For a file in your dev-home that nobody has touched for
   15 minutes, the agent says what changed in it, then asks whether to commit and push it. A file
@@ -60,3 +63,27 @@ skill itself: [`SKILL.md`](../../templates/skills/dev-home/built/SKILL.md).
 - **Every command works in Codex as in Claude Code,** since Codex runs dev-home-toolkit's own
   commands outside its sandbox, where your GitHub sign-in works (see
   [Commands that run without asking](../reference/approvals.md)).
+
+## Checking your handoffs
+
+`/handoff` looks only at the project you're in, so nothing tells you that a project you no longer
+open was renamed or deleted. `/dev-home check-handoffs` looks at every handoff in your dev-home. It
+runs only when you type it or ask for it, and works in any folder.
+
+| What it finds | What the agent does |
+| --- | --- |
+| A repo on GitHub that has a new name | Offers to move its handoff to that name, all of them in one question. |
+| A repo that's gone from GitHub | For each one, asks whether to delete the handoff, leave it for now, or keep it and never ask again. |
+| A folder that isn't on this PC any more | Asks whether you moved it or deleted it. If you moved it, run `/handoff` in its new place, which offers to move the handoff. If you deleted it, the agent offers to delete the handoff, and says so when another PC uses it too. |
+| Two handoffs for the same repo | Shows what each holds, and asks which one to keep. |
+| A handoff not updated in 60 days | Lists up to ten, the longest ago first, each with its repo's last push. It's only a list to look over: it offers nothing. |
+
+- **It calls a repo gone only when your own GitHub account owns it.** GitHub gives the same answer
+  for a repo that was deleted and one your account can't see, such as a company's private repo. So
+  the agent lists any other as one it couldn't check, and offers nothing.
+- **It says what it couldn't check:** projects on hosts other than GitHub, folders on your other
+  PCs (run it there to check those), and folders on a network or on a drive that isn't connected.
+- **It saves one thing without asking,** then commits and pushes it: the permanent ID of each repo
+  on GitHub that has none beside its handoff yet. The ID is what finds a repo after a rename (see
+  [When a project is renamed or moved](handoff.md#when-a-project-is-renamed-or-moved)).
+- **A deleted handoff stays in your dev-home's git history,** so you can get it back.

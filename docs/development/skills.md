@@ -202,13 +202,14 @@ AGENTS.md points here; its rules apply too.
 - One job per script, named for the job. `facts.py` reports facts about where a session is
   running, one topic at a time. `prepare.py` prepares dev-home for a skill command: it runs the
   sync inside its own process, checks the skill's stamp, then prints the facts for the topics
-  it's given. `place_handoff.py` creates, moves, shares, or deletes a handoff, only after the end
-  user's yes.
+  it's given. `place_handoff.py` creates, moves, shares, keeps, or deletes a handoff, only after
+  the end user's yes.
 - Every skill command that syncs starts with `prepare.py`, so the agent gets everything it needs
   before its own work in one call. Anything a skill needs at that point that takes no judgment
   goes in the scripts, not in steps for the agent. `prepare.py` always exits 0 and says
   everything in its lines, and it never commits: skills commit through `sync.py --message`, and
-  through `place_handoff.py`, whose commit is the sync's own.
+  through `place_handoff.py` and the `dev-home` skill's `check_handoffs.py`, whose commits are the
+  sync's own.
 - `facts.py` only reports, and only from this PC: it changes nothing and never uses the network.
   That's what makes it safe to pre-approve. The tests read its code, and watch it as it runs (see
   [0050: Testing scripts that only report](decisions/0050-testing-scripts-that-only-report.md)).

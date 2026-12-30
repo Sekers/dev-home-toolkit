@@ -1,9 +1,9 @@
-"""Creates the current project's handoff, or moves, shares, or deletes one, then commits and pushes
-that.
+"""Creates the current project's handoff, or moves, shares, keeps, or deletes one, then commits and
+pushes that.
 
-Called by: handoff
+Called by: dev-home, handoff
 
-Run it in the project's folder, only after the user's yes to what it will do:
+Run it only after the user's yes to what it will do. In the project's folder:
 
     create                  makes the handoff from the handoff skill's template, with its title,
                             today's date, and the project's current commit filled in
@@ -17,6 +17,13 @@ Run it in the project's folder, only after the user's yes to what it will do:
     share "<path>"          has this PC use another PC's handoff for this folder, for a folder
                             that's on both
     unshare                 has this PC stop doing that, which leaves the folder with no handoff
+
+In any folder:
+
+    move-to "<owner/repo>" "<path>"
+                            moves the handoff at that path to where that GitHub repo's goes
+    keep "<path>"           notes that the handoff at that path stays though its repo is gone from
+                            GitHub, so /dev-home check-handoffs doesn't ask about it again
     delete "<path>"         deletes the handoff at that path, which dev-home's git history keeps
 
 It keeps the project.json beside each handoff, which tells the project apart once its address or
@@ -32,7 +39,8 @@ why in a PROBLEM line, when:
 
 - the project already has a handoff, or there are files where one goes
 - this repo already has a handoff somewhere else, by its ID
-- a handoff to move or delete has uncommitted changes, since another session may be working on it
+- a handoff to move or delete, or the project.json of one to keep, has uncommitted changes, since
+  another session may be working on it
 - the commit fails, in which case it puts everything back
 
 The other lines are the sync's, such as COMMITTED and PUSHED, and OK for what it did. It always
@@ -59,20 +67,31 @@ from typing import Any
 # dev-home-toolkit's folder, filled in by setup.
 TOOLKIT_DIR = "{{TOOLKIT_DIR}}"
 
-# What each action needs after it.
+# How many words each action may have after it, and those that work on the current project, with
+# that many: the others work in any folder.
 ACTIONS = {
-    "create": 0,
-    "move": 1,
-    "move-to": 1,
-    "renew": 0,
-    "share": 1,
-    "unshare": 0,
-    "delete": 1,
+    "create": (0,),
+    "move": (1,),
+    "move-to": (1, 2),
+    "renew": (0,),
+    "share": (1,),
+    "unshare": (0,),
+    "keep": (1,),
+    "delete": (1,),
+}
+IN_A_PROJECT = {
+    ("create", 0),
+    ("move", 1),
+    ("move-to", 1),
+    ("renew", 0),
+    ("share", 1),
+    ("unshare", 0),
 }
 USAGE = (
     "Give --skill and --stamp, as the skill does, then one of: create, move, move-to, renew, "
-    "share, unshare, or delete. move, share, and delete take a handoff's path in dev-home after "
-    'them, and move-to an owner/repo, such as: move "handoffs/github/you/old-name/HANDOFF.md".'
+    "share, unshare, keep, or delete. move, share, keep, and delete take a handoff's path in "
+    "dev-home after them, and move-to an owner/repo and maybe a path, such as: move "
+    '"handoffs/github/you/old-name/HANDOFF.md".'
 )
 
 
@@ -101,8 +120,30 @@ def load_projects() -> ModuleType:
     return importlib.import_module(f"{package.__name__}.projects")
 
 
+def move_to(facts: ModuleType, projects: ModuleType, path: str, name: str) -> None:
+    """Moves the handoff at a path in dev-home to where that owner/repo's on GitHub goes."""
+    parts = facts.service_parts("github", name)
+    if parts is None:
+        write_status("PROBLEM", f"{name} isn't an owner/repo, so nothing was moved.")
+        return
+    handoff = f"handoffs/{facts.place_on('github', parts)}/HANDOFF.md"
+    projects.move_to(Path(facts.CONTENT_DIR), path, "/".join(parts), handoff)
+
+
+def act_anywhere(facts: ModuleType, action: str, given: list[str]) -> None:
+    """Does an action that works in any folder, given what came after it."""
+    projects = load_projects()
+    root = Path(facts.CONTENT_DIR)
+    if action == "move-to":
+        move_to(facts, projects, given[1], given[0])
+    elif action == "keep":
+        projects.keep(root, given[0])
+    else:
+        projects.delete(root, given[0])
+
+
 def act(facts: ModuleType, place: Any, action: str, given: str) -> None:
-    """Does one action, given what came after it."""
+    """Does an action on the current project, given what came after it."""
     head = facts.run_git("rev-parse", "--short", "HEAD") if place.in_repo else None
     projects = load_projects()
     project = projects.Project(
@@ -120,20 +161,13 @@ def act(facts: ModuleType, place: Any, action: str, given: str) -> None:
     elif action == "move":
         projects.move(root, given, project, home)
     elif action == "move-to":
-        parts = facts.service_parts("github", given)
-        if parts is None:
-            write_status("PROBLEM", f"{given} isn't an owner/repo, so nothing was moved.")
-            return
-        handoff = f"handoffs/{facts.place_on('github', parts)}/HANDOFF.md"
-        projects.move_to(root, project.handoff, "/".join(parts), handoff)
+        move_to(facts, projects, project.handoff, given)
     elif action == "renew":
         projects.renew(root, project, home)
     elif action == "share":
         projects.share(root, given, project, home)
-    elif action == "unshare":
-        projects.unshare(root, project)
     else:
-        projects.delete(root, given)
+        projects.unshare(root, project)
 
 
 def main(argv: list[str]) -> int:
@@ -144,20 +178,24 @@ def main(argv: list[str]) -> int:
             write_status("PROBLEM", USAGE)
             return 0
         given = argv[5:]
-        if len(given) != ACTIONS[action]:
+        if len(given) not in ACTIONS[action]:
             write_status("PROBLEM", USAGE)
             return 0
+        here = (action, len(given)) in IN_A_PROJECT
         facts = load_from_path("dev_home_facts", Path(__file__).with_name("facts.py"))
         try:
             changed = facts.skill_changed(facts.Request((), argv[1], argv[3]))
             if changed is not None:
                 write_status("RELOAD", changed)
                 return 0
-            place = facts.own_handoff_place()
+            place = facts.own_handoff_place() if here else None
         except facts.FactsError as error:
             write_status("PROBLEM", f"Nothing was changed: {error}")
             return 0
-        act(facts, place, action, "".join(given))
+        if here:
+            act(facts, place, action, "".join(given))
+        else:
+            act_anywhere(facts, action, given)
     except Exception as error:
         # Every failure becomes a line, so the agent always gets one to act on.
         write_status("PROBLEM", f"place_handoff.py stopped: {type(error).__name__}: {error}")

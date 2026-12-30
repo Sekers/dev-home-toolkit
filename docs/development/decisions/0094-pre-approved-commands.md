@@ -99,14 +99,15 @@ developer on 2026-12-17 (`gh issue create` follows each end user's permission mo
   written.
 - Codex lists every `allow` rule in the model's instructions in each session whose
   `approval_policy` lets it ask the end user (`on-request`, its default, or `granular`), in every
-  project, so the file's seven rules add about 200 to 250 tokens to each such session. The list
-  is 756 characters when dev-home-toolkit's folder path is 31 characters long, and each character
-  more or less in that path changes it by 10, since each of the five Python rules names the
+  project, so the file's ten rules add about 330 to 410 tokens to each such session. The list
+  is 1,247 characters when dev-home-toolkit's folder path is 31 characters long, and each character
+  more or less in that path changes it by 16, since each of the eight Python rules names the
   folder twice. Worked out from Codex's source at `rust-v0.170.0`
   (`prompts/src/permissions_instructions.rs` and `protocol/src/models.rs`, read 2026-11-19), which
   caps the list at 100 rules and 5,000 characters, shortest first. The developer accepted the cost
-  on 2026-11-19: without a rule, a command runs in the sandbox first and fails, then the agent
-  asks the end user to run it outside, and that extra turn reads the whole conversation again.
+  on 2026-11-19, when there were seven rules, at about 200 to 250 tokens: without a rule, a command
+  runs in the sandbox first and fails, then the agent asks the end user to run it outside, and that
+  extra turn reads the whole conversation again.
 - Codex matches a rule only when it can take the command apart into plain words, and otherwise
   runs the command in the sandbox. On Windows, its PowerShell splitter refuses an unquoted word
   that holds `@`, or that starts with a digit but isn't a whole number; on macOS and Linux, its

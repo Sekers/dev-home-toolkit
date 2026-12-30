@@ -200,6 +200,7 @@ def test_handoffs_list_holds_exactly_the_keys_the_code_writes_in_project_json(
         written |= layouts.project_keys(data)
     shared = projects.shared_data(on_this_pc, "handoffs/pcs/other/x-0123abcd", box.profile)
     written |= layouts.project_keys(shared)
+    written |= layouts.project_keys(projects.kept_data({}, "github.com"))
     listed = layouts.read_list(layouts.HANDOFFS_LIST)
     assert {line for line in listed if line.startswith(layouts.PROJECT)} == written
 

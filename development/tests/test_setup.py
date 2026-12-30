@@ -1139,8 +1139,9 @@ def test_a_skill_file_setup_cant_read_leaves_every_skill_as_it_was_and_the_rest_
     updated = {path for path in before if landed.get(path) != before[path]} - {gone}
     copies = {skills / path.parent.name / "SKILL.md" for path in built}
     copies |= {skills / path.relative_to(templates) for path in (changed[-1], image)}
-    # Every file with the changed handoff skill's stamp changes along.
-    assert copies <= updated <= copies | set((skills / "handoff").glob("*.md")), updated
+    # Every file with a changed skill's stamp changes along.
+    stamped = {path for folder in built for path in (skills / folder.parent.name).glob("*.md")}
+    assert copies <= updated <= copies | stamped, updated
     assert restored.code == 0 and not (skills / "handoff" / "images").exists(), str(restored)
 
 

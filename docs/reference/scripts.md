@@ -10,20 +10,24 @@ All three are Python. Run them with the Python install manager's `py`, such as
 `py C:\Programming\dev-home-toolkit\setup.py`. Each is a short entry point that loads its code from
 `internal/shared/`, and `--help` says what it does.
 
-The skills also run five Python scripts of their own, which only agents run:
+The skills also run six Python scripts of their own, which only agents run:
 
 - `prepare.py` starts each skill command that syncs, by running the sync inside its own process
   and then reporting what the skill needs, such as where the project's handoff is.
 - `facts.py` reports that alone, without syncing, which is how `/dev-home skills` lists the skills.
-- `place_handoff.py` creates a project's handoff, moves or deletes one, or has this PC share
-  another PC's, after your yes. For a repo on GitHub, it asks GitHub for the repo's permanent ID and
-  saves it beside the handoff. It commits and pushes what it did, and puts everything back when it
-  can't commit.
+- `place_handoff.py` creates a project's handoff, moves or deletes one, has this PC share another
+  PC's, or notes that one stays though its repo is gone, after your yes. For a repo on GitHub, it
+  asks GitHub for the repo's permanent ID and saves it beside the handoff. It commits and pushes
+  what it did, and puts everything back when it can't commit.
 - `match_handoff.py`, the handoff skill's own, says whether another handoff is this project's, or
   whether its own still is, for [a project that was renamed or
   moved](../skills/handoff.md#when-a-project-is-renamed-or-moved). It changes nothing.
 - `issue_status.py`, the handoff skill's own, asks GitHub whether the issues a handoff tracks are
   still open, for `/handoff update` and `/handoff audit`.
+- `check_handoffs.py`, the dev-home skill's own, looks at every handoff for
+  [`/dev-home check-handoffs`](../skills/dev-home.md#checking-your-handoffs). It changes one thing:
+  it saves the permanent ID of each repo on GitHub that has none beside its handoff, then commits
+  and pushes that.
 
 ## When they run
 
@@ -31,7 +35,7 @@ Nothing runs on a schedule. Each script runs only when you or an agent starts it
 
 | Script | When it runs |
 | --- | --- |
-| `sync.py` | Agents run it at the start of every `/handoff` command, for a plain `/knowledge`, before adding to the knowledge base, and for `/dev-home sync`, through the skills' `prepare.py`; that sync also checks for updates and runs setup, and checks GitHub for dev-home's changes as often as the command needs (see [How often a sync checks GitHub](#how-often-a-sync-checks-github)). Then they run it again to commit and push each change they make. That second sync pushes without fetching first, and fetches and merges only if GitHub rejects the push because it has commits this PC lacks. It skips the update check, and runs setup only if it brought in commits from GitHub, because the sync just before it did both. A lookup, `/knowledge <question>`, never syncs. Claude Code and Codex run it the same way (see [Commands that run without asking](approvals.md)). You can run it any time. |
+| `sync.py` | Agents run it at the start of every `/handoff` command, for a plain `/knowledge`, before adding to the knowledge base, and for `/dev-home sync` and `/dev-home check-handoffs`, through the skills' `prepare.py`; that sync also checks for updates and runs setup, and checks GitHub for dev-home's changes as often as the command needs (see [How often a sync checks GitHub](#how-often-a-sync-checks-github)). Then they run it again to commit and push each change they make. That second sync pushes without fetching first, and fetches and merges only if GitHub rejects the push because it has commits this PC lacks. It skips the update check, and runs setup only if it brought in commits from GitHub, because the sync just before it did both. A lookup, `/knowledge <question>`, never syncs. Claude Code and Codex run it the same way (see [Commands that run without asking](approvals.md)). You can run it any time. |
 | `update.py` | Each sync that isn't committing runs its check, quietly, and that check asks GitHub only once `updates.checkEveryHours` have passed (see [Updates](#updates)). You run it yourself to look at an update and install it, when `updates.installAutomatically` is off. |
 | `setup.py` | You run it once per PC, and again to change a setting, or to answer a question it hasn't asked yet. After that, syncs run it quietly, as above. That quiet run never asks anything. It changes Claude Code's or Codex's settings only to put back the change a folder you said yes to needs, with a backup. When you install an update with `update.py`, it runs setup as you would by hand, so in a terminal setup asks about anything new. |
 
@@ -54,7 +58,7 @@ command passes the one it needs:
 | Command | `--fetch` | Checks GitHub for dev-home's changes |
 | --- | --- | --- |
 | Every `/handoff` command, plain `/knowledge`, and adding to the knowledge base | `auto` | In multi-PC mode, every time. In single-PC mode, only once `devHome.checkEveryHours` have passed since the last check. |
-| `/dev-home sync`, and `sync.py` run by hand | `always` | Every time, in either mode. |
+| `/dev-home sync`, `/dev-home check-handoffs`, and `sync.py` run by hand | `always` | Every time, in either mode. |
 
 `devHome.checkEveryHours` is 12 unless you change it with `/dev-home configure`, and 0 means every
 time. A sync that skips the check still merges what an earlier check brought in, pushes commits

@@ -1,7 +1,7 @@
 ---
 name: dev-home
 description: Sync the private dev-home repo with GitHub, list each skill and whether it's added to the user's agents, or see and change dev-home-toolkit's settings on this PC, such as how often syncs check GitHub, whether updates install themselves, or whether dev-home is in use on more than one PC. Use when the user runs /dev-home or $dev-home, asks to sync dev-home (their handoffs and knowledge base) with GitHub, asks which skills dev-home gives them, or asks about or wants to change a dev-home-toolkit setting.
-allowed-tools: "Bash({{PYTHON}} -I {{SHARED_SKILL_SCRIPTS_DIR}}/prepare.py) Bash({{PYTHON}} -I {{SHARED_SKILL_SCRIPTS_DIR}}/prepare.py *) PowerShell({{PYTHON}} -I {{SHARED_SKILL_SCRIPTS_DIR}}/prepare.py) PowerShell({{PYTHON}} -I {{SHARED_SKILL_SCRIPTS_DIR}}/prepare.py *) Bash({{PYTHON}} -I {{SHARED_SKILL_SCRIPTS_DIR}}/facts.py) Bash({{PYTHON}} -I {{SHARED_SKILL_SCRIPTS_DIR}}/facts.py *) PowerShell({{PYTHON}} -I {{SHARED_SKILL_SCRIPTS_DIR}}/facts.py) PowerShell({{PYTHON}} -I {{SHARED_SKILL_SCRIPTS_DIR}}/facts.py *) Bash({{PYTHON}} -I {{TOOLKIT_DIR}}/setup.py) Bash({{PYTHON}} -I {{TOOLKIT_DIR}}/setup.py *) PowerShell({{PYTHON}} -I {{TOOLKIT_DIR}}/setup.py) PowerShell({{PYTHON}} -I {{TOOLKIT_DIR}}/setup.py *) Bash({{PYTHON}} -I {{TOOLKIT_DIR}}/sync.py) Bash({{PYTHON}} -I {{TOOLKIT_DIR}}/sync.py *) PowerShell({{PYTHON}} -I {{TOOLKIT_DIR}}/sync.py) PowerShell({{PYTHON}} -I {{TOOLKIT_DIR}}/sync.py *)"
+allowed-tools: "Bash({{PYTHON}} -I {{SHARED_SKILL_SCRIPTS_DIR}}/prepare.py) Bash({{PYTHON}} -I {{SHARED_SKILL_SCRIPTS_DIR}}/prepare.py *) PowerShell({{PYTHON}} -I {{SHARED_SKILL_SCRIPTS_DIR}}/prepare.py) PowerShell({{PYTHON}} -I {{SHARED_SKILL_SCRIPTS_DIR}}/prepare.py *) Bash({{PYTHON}} -I {{SHARED_SKILL_SCRIPTS_DIR}}/facts.py) Bash({{PYTHON}} -I {{SHARED_SKILL_SCRIPTS_DIR}}/facts.py *) PowerShell({{PYTHON}} -I {{SHARED_SKILL_SCRIPTS_DIR}}/facts.py) PowerShell({{PYTHON}} -I {{SHARED_SKILL_SCRIPTS_DIR}}/facts.py *) Bash({{PYTHON}} -I {{SHARED_SKILL_SCRIPTS_DIR}}/place_handoff.py) Bash({{PYTHON}} -I {{SHARED_SKILL_SCRIPTS_DIR}}/place_handoff.py *) PowerShell({{PYTHON}} -I {{SHARED_SKILL_SCRIPTS_DIR}}/place_handoff.py) PowerShell({{PYTHON}} -I {{SHARED_SKILL_SCRIPTS_DIR}}/place_handoff.py *) Bash({{PYTHON}} -I {{SKILL_DIR}}/check_handoffs.py) Bash({{PYTHON}} -I {{SKILL_DIR}}/check_handoffs.py *) PowerShell({{PYTHON}} -I {{SKILL_DIR}}/check_handoffs.py) PowerShell({{PYTHON}} -I {{SKILL_DIR}}/check_handoffs.py *) Bash({{PYTHON}} -I {{TOOLKIT_DIR}}/setup.py) Bash({{PYTHON}} -I {{TOOLKIT_DIR}}/setup.py *) PowerShell({{PYTHON}} -I {{TOOLKIT_DIR}}/setup.py) PowerShell({{PYTHON}} -I {{TOOLKIT_DIR}}/setup.py *) Bash({{PYTHON}} -I {{TOOLKIT_DIR}}/sync.py) Bash({{PYTHON}} -I {{TOOLKIT_DIR}}/sync.py *) PowerShell({{PYTHON}} -I {{TOOLKIT_DIR}}/sync.py) PowerShell({{PYTHON}} -I {{TOOLKIT_DIR}}/sync.py *)"
 ---
 
 # dev-home
@@ -9,8 +9,8 @@ allowed-tools: "Bash({{PYTHON}} -I {{SHARED_SKILL_SCRIPTS_DIR}}/prepare.py) Bash
 dev-home is the user's private repo, at `{{CONTENT_DIR}}`, which keeps their handoffs, knowledge
 base, own rules, and own skills on GitHub. dev-home-toolkit, at `{{TOOLKIT_DIR}}`, is the tooling
 that syncs it and sets it up on each PC. This skill syncs dev-home when the user asks, lists each
-skill and whether it's added to the user's agents, and shows and changes dev-home-toolkit's
-settings.
+skill and whether it's added to the user's agents, checks every handoff, and shows and changes
+dev-home-toolkit's settings.
 {{passage:running-commands}}
 
 {{passage:dev-home-sessions}}
@@ -19,7 +19,8 @@ settings.
 
 {{COMMAND_FORMS}}
 
-The first word after `/dev-home` picks the command: `sync`, `configure`, or `skills`.
+The first word after `/dev-home` picks the command: `sync`, `configure`, `skills`, or
+`check-handoffs`.
 
 | Command | What it does |
 | --- | --- |
@@ -28,16 +29,18 @@ The first word after `/dev-home` picks the command: `sync`, `configure`, or `ski
 | `/dev-home configure` | Shows dev-home-toolkit's settings, and changes one after the user's yes to the exact change. |
 | `/dev-home configure <change>` | The same, starting from the change the user describes, such as "check GitHub every 6 hours". |
 | `/dev-home skills` | Lists each skill, dev-home-toolkit's own and then the user's, and whether it's added to the user's agents. Changes nothing. |
+| `/dev-home check-handoffs` | Checks every project's handoff: offers to move those whose repo was renamed, and to delete those whose repo or folder is gone, and lists those not updated in a while. |
 
 With `/dev-home` alone, list these commands in a short reply and run nothing, so typing the
 skill's name never reaches GitHub. Any other text is a question or a request: answer it, and when
-it asks for a sync, a settings change, or the list of skills, follow the matching command below.
+it asks for a sync, a settings change, the list of skills, or a check of the handoffs, follow the
+matching command below.
 
 ## When to change, commit, and push
 
 These rules cover the files this skill works with in dev-home, which are any a sync lists as
-`STALE` or `LEFT`, and dev-home-toolkit's settings. For those, follow these rules rather than any
-rule written for the user's project repos.
+`STALE` or `LEFT`, the handoffs a check finds, and dev-home-toolkit's settings. For those, follow
+these rules rather than any rule written for the user's project repos.
 
 - `/dev-home sync`, or a plain request to sync dev-home, is all the go-ahead a sync needs. A sync
   never commits a changed file: it brings in other copies' commits, merging them when both have
@@ -49,6 +52,9 @@ rule written for the user's project repos.
   `STALE`.
 - A setting changes only after the user's yes to the exact change that `--what-if` showed (see
   "Configure"). Setup makes the change: never edit a settings file yourself.
+- `/dev-home check-handoffs` is the go-ahead for the check to save repos' IDs beside their
+  handoffs, commit, and push. Anything else it changes, such as moving or deleting a handoff,
+  waits for the user's yes to that.
 - One yes covers only the change it was given for, never a later one, even in the same session.
 
 ## Sync
@@ -134,3 +140,7 @@ backup of this PC's settings, and commits and pushes the shared one.
    out, the user changes `skills.<name>.addToAgents` (see "Configure"). If the user has none of
    their own, say where one goes: `{{CONTENT_DIR}}/skills/<name>/SKILL.md`. The list is this PC's
    copy, so a skill added on another PC shows up after the next sync.
+
+## Check handoffs
+
+Read all of `{{SKILL_DIR}}/check-handoffs.md`, which holds this command's steps, and follow it.

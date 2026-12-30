@@ -39,7 +39,7 @@ skill on its own. Claude Code and Codex support skills in the shared
 | [`knowledge`](docs/skills/knowledge.md) | Keeps your own knowledge base in your dev-home: general things you've learned about languages, programs, extensions, and AI agents, so no session has to work them out twice. Agents check it before researching or testing a general question, even partway through other work. |
 | [`think-it-through`](docs/skills/think-it-through.md) | Makes your agent think a decision through before recommending: its causes, every option, the cases, and the assumptions checked, ending with what each option gains and costs, and one question. With `fresh`, agents that have none of your conversation test the recommendation. It runs only when you type it. |
 | [`pre-commit-change-check`](docs/skills/pre-commit-change-check.md) | Starts a quick and cost-effective review of a change before you commit it. It looks for bugs in the changed code, other code that the change breaks and comments or docs that are wrong or out of date. Your agent fixes the problems it can confirm and reports the rest. It isn't meant to be as comprehensive as Claude Code's `/code-review` or Codex's `/review`. Agents run it before every commit unless you turn that off, and you can ask for it at any time. |
-| [`dev-home`](docs/skills/dev-home.md) | Syncs your dev-home with GitHub when you ask, lists each skill and whether it's added to your agents, and shows and changes dev-home-toolkit's settings, such as how often syncs check GitHub. |
+| [`dev-home`](docs/skills/dev-home.md) | Syncs your dev-home with GitHub when you ask, lists each skill and whether it's added to your agents, checks your handoffs for projects that were renamed, moved, or deleted, and shows and changes dev-home-toolkit's settings, such as how often syncs check GitHub. |
 
 Works with Claude Code, Codex, or both. Windows only, for now. To start, see
 [Set up a PC](#set-up-a-pc).
@@ -294,7 +294,7 @@ Everything beyond getting started is in the `docs/` folder:
 | Skills | [Knowledge base](docs/skills/knowledge.md) | Every `/knowledge` command, and when agents check the knowledge base or offer to add to it. |
 | Skills | [Think it through](docs/skills/think-it-through.md) | `/think-it-through` and `/think-it-through fresh`: what the agent works through, what you get back, and what `fresh` costs. |
 | Skills | [Pre-commit change check](docs/skills/pre-commit-change-check.md) | `/pre-commit-change-check`: what it checks, what its report means, and how to stop it running before every commit. |
-| Skills | [dev-home](docs/skills/dev-home.md) | `/dev-home sync`, `configure`, and `skills`: syncing when you ask, changing a setting, and listing your skills. |
+| Skills | [dev-home](docs/skills/dev-home.md) | `/dev-home sync`, `configure`, `skills`, and `check-handoffs`: syncing when you ask, changing a setting, listing your skills, and checking every handoff. |
 | Guide | [Your rules](docs/guide/your-rules.md) | Where each of your rules goes, for every agent or one, on every PC or one, and how your agents get them. |
 | Reference | [The scripts](docs/reference/scripts.md) | `setup.py`, `sync.py`, and `update.py`: when each one runs, what their status words mean, how updates are installed, and where they come from. |
 | Reference | [What setup changes on your PC](docs/reference/setup-changes.md) | Every link, file, and setting that setup adds, why, and how to remove it all. |

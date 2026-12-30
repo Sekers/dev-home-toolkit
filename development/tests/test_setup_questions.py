@@ -2125,7 +2125,7 @@ def test_the_skills_row_opens_each_skill_and_preference_and_changes_the_one_pick
         r"^dev-home-toolkit settings: Skills$",
         r"^Skills added to your agents on this PC$",
         r"^  1  dev-home                 always$",
-        r"^     Sync your dev-home with GitHub, list your skills, and change settings$",
+        r"^     Sync your dev-home with GitHub, check handoffs, list skills, and change settings$",
         r"^  2  handoff                  not answered yet \(defaults to yes\)$",
         r"^     Keep a private note for each project: where the work stands and what's next$",
         r"^  4  pre-commit-change-check  not answered yet \(defaults to yes\)$",

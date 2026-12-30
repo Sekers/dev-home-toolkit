@@ -1,6 +1,6 @@
 # 0119: Which project a handoff belongs to
 
-**Built:** yes, except: `/dev-home check-handoffs` and `repo.keepWhenGone`.
+**Built:** yes.
 
 **Decision:** a handoff is filed by its project's address or folder
 ([0089: Where a handoff lives](0089-where-a-handoff-lives.md)), and a `project.json` beside it
@@ -67,8 +67,10 @@ same commit.
   again ([0040: Answers to offers](0040-answers-to-offers.md); a reminder would do nothing, since
   the command runs only when asked). It calls a repo gone only when the account signed in to GitHub
   owns it
-- asks whether a folder that's missing from this PC was moved or deleted. It checks only this PC's
-  folders, and none on a network
+- asks whether a folder that's missing from this PC was moved or deleted, and names any other PC
+  that uses its handoff, since a delete takes it from there too. It checks only this PC's folders,
+  and none on a network
+- names the handoffs that are for the same repo, and asks which one to keep
 - lists up to ten handoffs not updated in 60 days, with each repo's last push
 - adds the IDs that are missing, and says what it couldn't check
 

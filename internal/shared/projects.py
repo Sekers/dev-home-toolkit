@@ -542,6 +542,37 @@ def unshare(root: Path, project: Project) -> int:
     return 0
 
 
+def kept_data(data: dict[str, Any], host: str) -> dict[str, Any]:
+    """What project.json holds for a repo on host whose handoff stays though the repo is gone, from
+    what it holds now."""
+    known = saved_id(data, host)
+    repo = {"host": host, **({"id": known} if known else {}), "keepWhenGone": True}
+    return {"repo": repo, **{key: value for key, value in data.items() if key != "repo"}}
+
+
+def keep(root: Path, value: str) -> int:
+    """Notes that the handoff value names stays though its repo is gone from GitHub, so that the
+    check of every handoff doesn't ask about it again. Returns 0, or 1 when it changed nothing."""
+    folder = named_folder(root, value)
+    if folder is None:
+        return problem(f"There's no handoff at {value} in dev-home, so nothing was changed.")
+    name = folder.relative_to(root).as_posix()
+    host = HOSTS.get(name.split("/")[1])
+    if host is None:
+        return problem(f"{name} isn't for a repo on GitHub. Nothing was changed.")
+    path = folder / PROJECT_FILE
+    busy = uncommitted(root, [path])
+    if busy:
+        return problem(f"{name} was not changed: {busy}.")
+    text = project_text(kept_data(read_project(folder), host))
+    title = name.removeprefix(f"{HANDOFFS}/").partition("/")[2]
+    why = make(root, f"handoff: keep {title}", lambda c: c.write(path, text), [])
+    if why:
+        return problem(f"{name} was not changed: {why}.")
+    status_line("OK", f"{name} stays, and won't be asked about again.")
+    return 0
+
+
 def delete(root: Path, value: str) -> int:
     """Deletes the handoff that value names, with its files and each project.json that says a PC
     uses it. dev-home's git history keeps them. Returns 0, or 1 when it deleted nothing."""

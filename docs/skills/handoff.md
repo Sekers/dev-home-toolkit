@@ -333,6 +333,10 @@ a folder under `pcs/`: the repo's permanent ID on GitHub, which a rename doesn't
 the folder is, written from your home folder, such as `~/Documents/Notes`. When GitHub can't be
 reached, or you aren't signed in to `gh`, a new handoff is made without the ID.
 
+To check every project's handoff at once, such as for repos you've since deleted, run
+[`/dev-home check-handoffs`](dev-home.md#checking-your-handoffs). It also saves the IDs that are
+missing.
+
 ### One folder on two PCs
 
 A folder that isn't in a repo on a server can still be on two PCs, such as when OneDrive, Dropbox,

@@ -1,6 +1,6 @@
 # 0029: The dev-home skill
 
-**Built:** yes, except: `/dev-home check-handoffs`.
+**Built:** yes.
 
 **Decision:** a general `dev-home` skill. `/dev-home` alone lists its commands. `/dev-home sync`
 fetches, merges, and pushes in either mode, lists the files left uncommitted, and keeps to

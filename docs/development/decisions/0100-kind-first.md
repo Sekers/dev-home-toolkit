@@ -44,9 +44,9 @@ which skills folder wins, since each skill has one text).
   the lines of setup, sync, and `configure.py` take the host's name from the table instead of
   writing "GitHub". Until a second host is built, dev-home's host is GitHub; how setup tells which
   host a dev-home is on is decided then ([0086: dev-home's host](0086-dev-homes-host.md)). The
-  GitHub code that's about projects (`issue_status.py`, `match_handoff.py`, `projects.py`, and
-  `facts.py`'s finding of where a project is hosted) and `update.py`'s check of dev-home-toolkit's
-  own repo stay as they are.
+  GitHub code that's about projects (`issue_status.py`, `match_handoff.py`, `projects.py`,
+  `handoff_check.py`, and `facts.py`'s finding of where a project is hosted) and `update.py`'s check
+  of dev-home-toolkit's own repo stay as they are.
 
 **Why:**
 

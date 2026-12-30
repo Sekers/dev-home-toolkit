@@ -11,6 +11,7 @@ handoffs/pcs/<pc>/<folder>-<hash>/HANDOFF.md
 project.json: folder
 project.json: repo.host
 project.json: repo.id
+project.json: repo.keepWhenGone
 project.json: sharedHandoff
 section: **State as of
 section: ## Next up

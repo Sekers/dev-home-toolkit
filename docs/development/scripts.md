@@ -32,7 +32,8 @@ their caches, and the tests' `.test-sandbox/` ([0016: The root](decisions/0016-t
   of items `facts.py` copies); `projects.py` (creating, moving, and sharing handoffs, and the
   `project.json` beside each, for the skills' `place_handoff.py`, whose way of writing a folder
   `facts.py` copies: [0119: Which project a handoff belongs
-  to](decisions/0119-which-project-a-handoff-belongs-to.md)); `programs.py` (finding a program,
+  to](decisions/0119-which-project-a-handoff-belongs-to.md)); `handoff_check.py` (the check of
+  every handoff, for the `dev-home` skill's `check_handoffs.py`); `programs.py` (finding a program,
   running one, and running setup);
   `settings.py` (this PC's `local-settings.json`, dev-home's `dev-home.json`, the settings
   `setting-definitions.json` beside it declares, what skills declare in their

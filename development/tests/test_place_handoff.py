@@ -674,6 +674,38 @@ def test_renew_saves_the_id_the_repo_has_now(
     assert projects.renew(box.content, elsewhere, box.profile) == 1, "it has no handoff"
 
 
+def test_keep_notes_that_the_handoff_stays_and_loses_nothing(
+    box: Sandbox, projects: ModuleType, gh: FakeGh, capsys: pytest.CaptureFixture[str]
+) -> None:
+    saved = {"host": "github.com", "id": "R_gone"}
+    files = {
+        f"{TOOL}/HANDOFF.md": ITEM,
+        f"{TOOL}/project.json": project_json({"repo": saved, "folder": "~/tool"}),
+        f"{OLD}/HANDOFF.md": ITEM,
+        f"{HOME}/HANDOFF.md": ITEM,
+    }
+    before = commit_files(box, files)
+    write_text(box.content / TOOL / "project.json", "{}\n")
+    assert projects.keep(box.content, TOOL) == 1
+    assert "another session may be working on it" in lines(capsys)[-1]
+    git("-C", str(box.content), "checkout", "--quiet", "--", TOOL)
+    assert projects.keep(box.content, HOME) == 1, "it isn't for a repo"
+    assert projects.keep(box.content, f"{TOOL}x") == 1, "it has no handoff"
+    with hook(box.content / ".git", "pre-commit", "exit 1\n"):
+        assert projects.keep(box.content, OLD) == 1
+    assert handoff_files(box) == before
+    with layouts_checked(box):
+        assert projects.keep(box.content, f"{TOOL}/HANDOFF.md") == 0
+        assert last_commit(box)[0] == on_this_pc(box, "handoff: keep you/tool")
+        assert projects.keep(box.content, OLD) == 0
+    kept = project_json({"repo": saved | {"keepWhenGone": True}, "folder": "~/tool"})
+    alone = project_json({"repo": {"host": "github.com", "keepWhenGone": True}})
+    changed = {f"{TOOL}/project.json": kept, f"{OLD}/project.json": alone}
+    assert handoff_files(box) == before | changed
+    assert gh.asked == [], "the repo is gone, so there's nothing to ask"
+    assert_clean(box)
+
+
 def test_a_folder_is_written_from_the_home_folder(box: Sandbox, projects: ModuleType) -> None:
     home = box.root / "home é"
     (home / "Notes").mkdir(parents=True)
@@ -785,6 +817,24 @@ def test_each_other_action_by_command(box: Sandbox) -> None:
     assert_clean(box)
 
 
+def test_a_handoff_named_by_its_path_changes_from_any_folder(box: Sandbox) -> None:
+    # The check of every handoff runs wherever the end user is, such as in a folder whose own
+    # handoff has nothing to do with it.
+    folder = box.root / "Anywhere"
+    folder.mkdir()
+    before = commit_files(box, {f"{OLD}/HANDOFF.md": ITEM})
+    result = run_script(box, folder, "move-to", "You/New-Name", f"{OLD}/HANDOFF.md")
+    new = "handoffs/github/you/new-name"
+    assert result.has_line(rf"^OK\s+Moved the handoff from {OLD} to {new}\."), str(result)
+    result = run_script(box, folder, "keep", f"{new}/HANDOFF.md")
+    assert result.has_line(rf"^OK\s+{new} stays, "), str(result)
+    result = run_script(box, folder, "delete", f"{new}/HANDOFF.md")
+    assert result.has_line(rf"^OK\s+Deleted {new}\."), str(result)
+    del before[f"{OLD}/HANDOFF.md"]
+    assert handoff_files(box) == before
+    assert_clean(box)
+
+
 def test_an_old_stamp_changes_nothing(box: Sandbox) -> None:
     project = new_repo(box, "stamped", origin="https://github.com/you/stamped")
     before = handoff_files(box)
@@ -794,7 +844,18 @@ def test_an_old_stamp_changes_nothing(box: Sandbox) -> None:
     assert handoff_files(box) == before
 
 
-@pytest.mark.parametrize("words", [(), ("make",), ("move",), ("create", "x"), ("move", "a", "b")])
+@pytest.mark.parametrize(
+    "words",
+    [
+        (),
+        ("make",),
+        ("move",),
+        ("create", "x"),
+        ("move", "a", "b"),
+        ("move-to", "a", "b", "c"),
+        ("keep",),
+    ],
+)
 def test_words_it_doesnt_know_change_nothing(box: Sandbox, words: tuple[str, ...]) -> None:
     before = handoff_files(box)
     result = run_script(box, box.root, *words)
