@@ -6164,7 +6164,7 @@ def test_configure_switches_copies_then_commits_and_pushes_it(box: Sandbox) -> N
     subjects = git("-C", str(box.remote), "log", "-2", "--format=%s", "main")
     assert result.code == 0, str(result)
     assert result.has_line(r"^CHANGE\s+dev-home's copies: "), str(result)
-    assert result.has_line(r'^\s+\+\s+"multiMachine": false$'), str(result)
+    assert result.has_line(r'^\s+\+\s+"multiMachine": false,$'), str(result)
     one = on_this_pc(box, "dev-home: one active copy")
     assert result.has_line(rf'^COMMITTED\s+"{re.escape(one)}"'), str(result)
     assert result.has_line(r"^PUSHED\s+1 commit to GitHub\."), str(result)

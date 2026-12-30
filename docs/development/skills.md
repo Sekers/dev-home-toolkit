@@ -18,8 +18,11 @@ AGENTS.md points here; its rules apply too.
   starts with, and `AGENTS.md` and `CLAUDE.md`, which setup writes on every run
   ([0070: Who owns each file in dev-home](decisions/0070-who-owns-each-file-in-dev-home.md)).
   An end user's own file, such as the knowledge index or a `my-rules.md`, never goes there:
-  setup's code creates it when it's missing. Until the version check of decision 0070 is built, a
-  change to a committed file there reaches only new dev-homes.
+  setup's code creates it when it's missing.
+- A change to `README.md`, `.gitignore`, or `.gitattributes` in `templates/dev-home/` raises their
+  version, which is how it reaches the dev-homes there are: add the new fingerprint at the end of
+  `internal/shared/dev-home-files.json`. `test_dev_home_files.py` fails until you do, and gives it.
+  They hold no placeholders, since they're the same on every PC.
 - A file only one agent gets, such as Codex's command rules, has no template: that agent's module
   in `internal/shared/agents/` makes it, in `agent_files`, from the commands the skills pre-approve
   ([0094: Pre-approved commands](decisions/0094-pre-approved-commands.md)).
@@ -55,9 +58,9 @@ AGENTS.md points here; its rules apply too.
   Setup takes a folder in `templates/skills/` for a skill only when it holds a `SKILL.md`, so
   `_shared/` is never linked. `templates/operating-rules/` is
   filled in on every setup run too, but goes straight into each agent's rules file (see
-  "Operating rules", below). `templates/dev-home/` has no copy there either: setup fills it in
-  for a new dev-home, apart from `AGENTS.md` and `CLAUDE.md`, which hold each PC's commands, so
-  setup fills them in on every run and writes them straight into dev-home, never committed.
+  "Operating rules", below). `templates/dev-home/` has no copy there either: setup writes its
+  files straight into dev-home, and fills in `AGENTS.md` and `CLAUDE.md`, which hold each PC's
+  commands and are never committed.
   Python adds `__pycache__` folders under `internal/.generated/` when the scripts run, and setup
   leaves those, and any link, alone.
 - A file and its folder keep the same name at every stage: template, generated copy, and link,

@@ -11,10 +11,11 @@ name is its path in local-settings.json. With neither a console nor a setting, i
 for a person's answer, then the settings and how to change them.
 
 What waits is what setup's questions at a console ask about files: a file setup set aside in this
-PC's unanswered/ folders, and a hand edit to dev-home's AGENTS.md or CLAUDE.md. For each, the
+PC's unanswered/ folders, a hand edit to dev-home's AGENTS.md or CLAUDE.md, and which
+dev-home-toolkit dev-home uses, when its files come from another than this PC's. For each, the
 listing shows what it holds, the answers, and the command that gives one, named by the file's path
-in dev-home, as <path>=<answer>@<fingerprint>. The fingerprint is of the file as the listing shows
-it, so setup acts on an answer only while the file is still what the person saw. The person's
+in dev-home, dev-home.json for the last, as <path>=<answer>@<fingerprint>. The fingerprint is of
+what the listing shows, so setup acts on an answer only while that's still so. The person's
 answer is the go-ahead, so an agent runs it with no preview, and the work acts on it as on an
 answer at a console (see Setup.answer_question).
 
@@ -81,7 +82,7 @@ from .settings import (
 )
 
 if TYPE_CHECKING:
-    from .setup import Guidance, RecommendedOffer, Setup, Waiting, WaitingFile
+    from .setup import Guidance, OtherToolkit, RecommendedOffer, Setup, Waiting, WaitingFile
 
 NAMES = (*(setting.path for setting in SETTINGS), *FOLDER_SETTINGS, "multiMachine")
 # How the list for an agent marks each recommended setting, where only some are recommended in a
@@ -309,7 +310,8 @@ def show_waiting(run: "Setup", settings: LocalSettings) -> None:
     gives one, after a paragraph on how to ask. Nothing while nothing waits."""
     waiting = run.waiting(settings)
     recommended = run.recommended_offers(settings)
-    if not (recommended or (waiting is not None and (waiting.files or waiting.guidance))):
+    asked = waiting is not None and (waiting.files or waiting.guidance or waiting.toolkit)
+    if not (recommended or asked):
         return
     run.line(color("Waiting for your answer", CYAN))
     run.line()
@@ -319,6 +321,8 @@ def show_waiting(run: "Setup", settings: LocalSettings) -> None:
             show_waiting_file(run, waiting, file)
         for found in waiting.guidance:
             show_waiting_guidance(run, waiting, found)
+        if waiting.toolkit is not None:
+            show_waiting_toolkit(run, waiting.toolkit)
     for entry, folder, offers in recommended:
         show_waiting_recommended(run, entry, folder, offers)
     run.line()
@@ -448,6 +452,34 @@ def show_waiting_guidance(run: "Setup", waiting: "Waiting", found: "Guidance") -
         "  ",
     )
     run.line(f"  Command: --configure '{found.name}=delete@{fingerprint(current)}'")
+
+
+def show_waiting_toolkit(run: "Setup", other: "OtherToolkit") -> None:
+    """dev-home's files that come from another dev-home-toolkit, as the listing shows them."""
+    # Loaded here, since setup loads this module.
+    from .setup import OTHER_TOOLKIT, SAME_SOURCE, SWITCH_THIS_PC
+
+    run.line()
+    run.line(DEV_HOME_SETTINGS)
+    wrapped(run, f"{OTHER_TOOLKIT} {SAME_SOURCE}", "  ")
+    run.line()
+    run.line("  Answer:")
+    answer_rows(
+        run,
+        [
+            (
+                "this-pc",
+                "dev-home uses this PC's from now on: writes its files there, commits, and pushes",
+            )
+        ],
+    )
+    wrapped(
+        run,
+        "Each other PC then says the same until its dev-home-toolkit comes from the same source as "
+        f"this one's. {SWITCH_THIS_PC} With no answer, dev-home's files stay as they are.",
+        "  ",
+    )
+    run.line(f"  Command: --configure '{DEV_HOME_SETTINGS}=this-pc@{fingerprint(other.seen)}'")
 
 
 # What the settings are now

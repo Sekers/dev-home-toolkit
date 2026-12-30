@@ -16,11 +16,13 @@ Options:
     --quiet   What a sync runs, as quiet_check() inside its own process. Never asks. Checks
               GitHub once updates.checkEveryHours (in local-settings.json; 24 by default, and 0
               for every time) have passed since the last fetch, and otherwise uses what that
-              fetch found. Then prints at most one line, in the sync's format: OFFLINE when
-              GitHub can't be reached, UPDATE while commits are waiting, or PULLED once it has
-              pulled them, which it does only when updates.installAutomatically is on, as it is
-              unless local-settings.json turns it off. Leaves setup to the sync, which runs it
-              next.
+              fetch found. In a sync, it also checks at once when dev-home has files from a newer
+              dev-home-toolkit, which another PC runs, once for each such version (decision 0068,
+              "Versions and layouts in dev-home"). Then prints at most one line, in the sync's
+              format: OFFLINE when GitHub can't be reached, UPDATE while commits are waiting, or
+              PULLED once it has pulled them, which it does only when
+              updates.installAutomatically is on, as it is unless local-settings.json turns it
+              off. Leaves setup to the sync, which runs it next.
 
 Run without --quiet, it always checks GitHub.
 
@@ -39,6 +41,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
+from . import dev_home_files
 from .git import GIT_MISSING, last_fetch_age, run_git
 from .output import CYAN, GREEN, RED, color, commit_count, first_line, git_reason, status_line
 from .paths import comparable
@@ -83,11 +86,12 @@ def main(argv: Sequence[str]) -> int:
     return quiet_check()[0] if quiet else ask_and_install()
 
 
-def quiet_check() -> tuple[int, bool]:
-    """What a sync runs: checks GitHub, never asks, and installs waiting commits only when
-    updates.installAutomatically is on. Returns the exit code, and whether it installed commits,
-    since the sync's setup then needs the new code."""
-    return check(quiet=True)
+def quiet_check(content_root: Path | None = None) -> tuple[int, bool]:
+    """What a sync of the dev-home at content_root runs: checks GitHub, never asks, and installs
+    waiting commits only when updates.installAutomatically is on. Returns the exit code, and
+    whether it installed commits, since the sync's setup then needs the new code."""
+    newer = dev_home_files.newer_version(content_root) if content_root is not None else 0
+    return check(quiet=True, newer=newer)
 
 
 def ask_and_install() -> int:
@@ -101,9 +105,13 @@ def ask_and_install() -> int:
     return check(quiet=False, ask=choose)[0]
 
 
-def check_is_due() -> bool:
+def check_is_due(newer: int = 0) -> bool:
     """Whether a quiet check fetches: once updates.checkEveryHours have passed since the last
-    successful fetch. A clone whose .git isn't a folder, such as a worktree, fetches every time."""
+    successful fetch, or at once when dev-home has a newer version of its files, whose number newer
+    is, that no check has looked for yet. A clone whose .git isn't a folder, such as a worktree,
+    fetches every time."""
+    if newer and newer != dev_home_files.looked_for():
+        return True
     hours = hours_setting(read_settings() or {}, "updates.checkEveryHours")[0]
     git_dir = TOOLKIT_ROOT / ".git"
     if hours == 0 or not git_dir.is_dir():
@@ -113,11 +121,11 @@ def check_is_due() -> bool:
 
 
 def check(
-    *, quiet: bool, ask: Callable[[str, bool], bool | None] | None = None
+    *, quiet: bool, ask: Callable[[str, bool], bool | None] | None = None, newer: int = 0
 ) -> tuple[int, bool]:
     """Checks for updates, and installs them: quietly when updates.installAutomatically is on,
     or, run by hand, after ask, the console's question, gives a yes. Without ask, a run by hand
-    installs nothing, as with no answer."""
+    installs nothing, as with no answer. newer is as check_is_due takes it."""
     # Git would otherwise use any repo this folder sits in, such as a zip download unpacked inside
     # another project, and offer to update that repo instead.
     if not (TOOLKIT_ROOT / ".git").exists():
@@ -139,7 +147,7 @@ def check(
         return stop(quiet, "This clone has no upstream branch to update from."), False
 
     # Between checks, a quiet check uses what the last fetch found.
-    fetch = run_git(TOOLKIT_ROOT, "fetch", "--quiet") if not quiet or check_is_due() else None
+    fetch = run_git(TOOLKIT_ROOT, "fetch", "--quiet") if not quiet or check_is_due(newer) else None
     if fetch is not None and fetch.code != 0:
         if quiet:
             status_line(
@@ -149,6 +157,8 @@ def check(
             return 0, False
         problem = f"Could not reach GitHub. git: {first_line(fetch.err + fetch.out)}"
         return stop(quiet, problem), False
+    if fetch is not None and newer:
+        dev_home_files.note_looked_for(newer)
 
     # Everything below uses this exact commit, not @{upstream}: a sync in another session can
     # fetch newer commits while the question waits, and a yes pulls only what was shown.

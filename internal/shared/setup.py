@@ -86,7 +86,13 @@ commits them: the knowledge index, with only its title, and a my-rules.md, empty
 rules/ for every agent set up here. One that git still has, the end user's change not committed
 yet, isn't committed over: the index is put back as git has it, and a my-rules.md waits. A new
 dev-home starts with the files in templates/dev-home/, which dev-home-toolkit owns, and
-dev-home.json (decision 0070, "Who owns each file in dev-home"). Two of those, AGENTS.md and
+dev-home.json (decision 0070, "Who owns each file in dev-home"). Three of those, README.md,
+.gitignore, and .gitattributes, are the same on every PC, and a sync's setup keeps them current,
+going by the version dev-home.json has for them (see dev_home_files.py): it commits and pushes the
+current text over an older one, or over an edit, which git's history then has, and leaves them
+alone while they have uncommitted changes or come from a newer dev-home-toolkit. When they come
+from a different one, such as a fork, it says so on every run until every PC uses the same, or a
+person chooses this PC's, at a console or through an agent with --configure. Two more, AGENTS.md and
 CLAUDE.md, hold this PC's commands, so they're never committed: dev-home's .gitignore lists them,
 and setup writes them on every run, keeping a copy of what it wrote in last-written/, as for the
 agents' rules files. Any other text there is a hand edit, which goes to the Recycle Bin before
@@ -215,6 +221,7 @@ from typing import Any
 from . import (
     configure,
     console,
+    dev_home_files,
     generated,
     hosts,
     python_link,
@@ -350,18 +357,29 @@ FOLDER_NOTE = (
     "paths filled in; last-written/, a copy of the rules file it last wrote in each agent's\n"
     "folder, of Codex's command rules in each Codex home, and of dev-home's AGENTS.md and\n"
     "CLAUDE.md; skill-states.json, what it decided for each skill on this PC; while there are\n"
-    "any, failed-pythons.json, the Pythons that didn't run when setup checked them; and\n"
-    "new-dev-home.lock, the file it locks while it clones or creates dev-home. Don't edit it:\n"
+    "any, failed-pythons.json, the Pythons that didn't run when setup checked them;\n"
+    "update-check.json, once another PC has run a newer dev-home-toolkit than this one, the\n"
+    "version of dev-home's files a sync then looked for an update for; and new-dev-home.lock,\n"
+    "the file setup locks while it clones or creates dev-home. Don't edit anything here:\n"
     "the next setup run rewrites it. Python writes the __pycache__ folders when the scripts run,\n"
     "to start them faster, and setup leaves those alone.\n"
 )
 OPERATING_TEMPLATE = TOOLKIT_ROOT / "templates" / "operating-rules" / "operating-rules.md"
+# What setup says when dev-home's files come from another dev-home-toolkit than this PC's.
+OTHER_TOOLKIT = (
+    f"dev-home's {and_list(dev_home_files.FILES)} come from a different dev-home-toolkit than this "
+    "PC's, such as a fork, so setup leaves them alone."
+)
+SAME_SOURCE = "Every PC that shares a dev-home needs dev-home-toolkit from the same source."
+SWITCH_THIS_PC = (
+    'To change where this PC\'s comes from instead, see "Where updates come from" in its '
+    "docs/reference/scripts.md."
+)
 # What the note of each file setup moves into rules/ from an agent's rules file says it holds
 # (decision 0066).
 MOVED_WHOLE = "The whole file, as it was before setup wrote its own there."
 MOVED_LINES = "Lines setup didn't write in that file, under the headings they were under there."
-# The files dev-home-toolkit owns in a dev-home that a new one starts with, filled in with this
-# PC's paths (decision 0070, "Who owns each file in dev-home").
+# The files dev-home-toolkit owns in a dev-home (decision 0070, "Who owns each file in dev-home").
 DEV_HOME_TEMPLATES = TOOLKIT_ROOT / "templates" / "dev-home"
 # The two of those with this PC's commands, which setup writes in dev-home on every run and never
 # commits, since dev-home's .gitignore lists them: its guidance for agents working there.
@@ -586,16 +604,32 @@ class WaitingFile:
 
 
 @dataclass(frozen=True)
+class OtherToolkit:
+    """The version of the files dev-home-toolkit keeps in dev-home, as this PC's dev-home-toolkit
+    has it, ours, and as dev-home does, theirs, when theirs comes from a different one, such as a
+    fork (see Setup.other_toolkit)."""
+
+    ours: dev_home_files.Version
+    theirs: dev_home_files.Version
+
+    @property
+    def seen(self) -> bytes:
+        """What an answer is about, whose fingerprint --configure shows and takes back."""
+        return json.dumps([self.ours.entry, self.theirs.entry]).encode("utf-8")
+
+
+@dataclass(frozen=True)
 class Waiting:
     """What waits for a person's answer, as --configure lists it for an agent and takes answers
     to it (see Setup.waiting): dev-home's folder; this PC's folder under rules/pcs/; each file in
-    unanswered/ that setup asks about; and each of dev-home's AGENTS.md and CLAUDE.md with a hand
-    edit."""
+    unanswered/ that setup asks about; each of dev-home's AGENTS.md and CLAUDE.md with a hand
+    edit; and the other dev-home-toolkit dev-home's files come from, if they do."""
 
     content_root: Path
     pc: str
     files: list[WaitingFile]
     guidance: list[Guidance]
+    toolkit: OtherToolkit | None = None
 
 
 # What a recommended setting's answer says after "yes, " when the folder's value changed since
@@ -766,6 +800,9 @@ class Setup:
         # What became of each hand edit to dev-home's AGENTS.md and CLAUDE.md at this run's
         # questions, by the file's name (see ask_about_guidance).
         self.guidance_choices: dict[str, GuidanceChoice] = {}
+        # Set once a person chooses that dev-home uses this PC's dev-home-toolkit, not the other
+        # one its files come from, as setup showed the two (see other_toolkit).
+        self.toolkit_choice: OtherToolkit | None = None
         # Where a person chose at this run's questions that lines setup didn't write go, by the
         # path of the agent's rules file or of the file in unanswered/ (see ask_about_rules).
         self.rules_choices: dict[str, RulesChoice] = {}
@@ -1863,7 +1900,9 @@ class Setup:
             self.unknown_placeholders.extend(rendered.unknown)
             contents[file.relative_to(DEV_HOME_TEMPLATES).as_posix()] = rendered.data
         # A new dev-home has one active copy: nothing else can be using it yet.
-        contents[DEV_HOME_SETTINGS] = dev_home_text({}, False).encode("utf-8")
+        version = dev_home_files.this_toolkit()
+        files = {dev_home_files.KEY: version.entry} if version is not None else {}
+        contents[DEV_HOME_SETTINGS] = dev_home_text(files, False).encode("utf-8")
         contents[KNOWLEDGE_INDEX] = KNOWLEDGE_INDEX_TEXT.encode("utf-8")
         for relative, data in contents.items():
             target = path / relative
@@ -2306,6 +2345,215 @@ class Setup:
             self.status("PROBLEM", f"Could not put back {path} from git. git: {error}")
             return
         self.status("WROTE", f"The knowledge index, put back from the last commit: {path}")
+
+    # dev-home's README.md, .gitignore, and .gitattributes
+
+    def other_toolkit(self, content_root: Path) -> OtherToolkit | None:
+        """The other dev-home-toolkit that dev-home's files come from, such as a fork: the same
+        version has other texts, or dev-home has a newer version that this one's updates don't
+        bring. None when they come from this one, an older or newer version of it included, and
+        while that can't be told, as before an update check has looked for the newer version."""
+        ours = dev_home_files.this_toolkit()
+        found = read_dev_home_settings(content_root)
+        if ours is None or found.layout:
+            return None
+        theirs = dev_home_files.version_in(found.data)
+        if theirs.number < ours.number or theirs == ours:
+            return None
+        if theirs.number > ours.number:
+            if dev_home_files.looked_for() != theirs.number:
+                return None
+            waiting = run_git(TOOLKIT_ROOT, "rev-list", "--count", "HEAD..@{upstream}")
+            if waiting.code != 0 or waiting.text.strip() != "0":
+                return None
+        return OtherToolkit(ours, theirs)
+
+    def ask_about_toolkit(self, content_root: Path) -> None:
+        """At a console, before the work: when dev-home's files come from another
+        dev-home-toolkit, asks whether dev-home uses this PC's from now on. The work acts on a yes
+        only while that's still so (see sync_dev_home_files)."""
+        if not self.can_ask or self.what_if:
+            return
+        other = self.other_toolkit(content_root)
+        if other is None:
+            return
+        self.line()
+        self.explain(f"{OTHER_TOOLKIT} {SAME_SOURCE}")
+        self.explain(
+            f"A yes writes this PC's {and_list(dev_home_files.FILES)} in dev-home, then commits "
+            "and pushes them. Each of your other PCs then says the same until its "
+            f"dev-home-toolkit comes from the same source as this one's. {SWITCH_THIS_PC}"
+        )
+        if self.choose("Use this PC's dev-home-toolkit for this dev-home from now on?", False):
+            self.toolkit_choice = other
+
+    def sync_dev_home_files(self, content_root: Path) -> None:
+        """Keeps the files dev-home-toolkit owns and commits in dev-home current (see
+        dev_home_files.py, and decision 0070, "Who owns each file in dev-home"). An older version's
+        texts, or none, become this one's, and an edit is put back, both in one commit with the
+        version in dev-home.json. Git's history has what was there, so a file with uncommitted
+        changes waits until they're committed. A newer version's stay, and so do another
+        dev-home-toolkit's, unless a person chose this PC's. Only a sync's setup writes them, since
+        the sync has just brought in what other PCs pushed, or a run with that choice: a run by
+        hand could write over a version it hasn't seen."""
+        ours = dev_home_files.this_toolkit()
+        found = read_dev_home_settings(content_root)
+        if ours is None or found.layout:
+            return
+        theirs = dev_home_files.version_in(found.data)
+        other = self.other_toolkit(content_root)
+        chosen = other is not None and other == self.toolkit_choice
+        listed = and_list(dev_home_files.FILES)
+        if not chosen and other is not None:
+            self.status(
+                "PROBLEM",
+                f"{OTHER_TOOLKIT} {SAME_SOURCE} To use this PC's for this dev-home, answer with "
+                f"/dev-home configure, or run {by_hand('setup.py')} in a terminal, and it asks. "
+                f"{SWITCH_THIS_PC}",
+            )
+            return
+        if not chosen and theirs.number > ours.number:
+            self.status(
+                "UPDATE",
+                "Another PC that shares this dev-home runs a newer dev-home-toolkit, so this one "
+                f"leaves dev-home's {listed} alone until it's updated.",
+            )
+            return
+
+        texts = dev_home_files.templates()
+        held: dict[str, bytes | None] = {}
+        for name in dev_home_files.FILES:
+            path = content_root / name
+            try:
+                held[name] = path.read_bytes() if path.is_file() else None
+            except OSError as error:
+                self.status("PROBLEM", f"dev-home's {name} couldn't be read. {error}")
+                return
+        changed = [
+            name
+            for name, data in held.items()
+            if data is None or dev_home_files.as_written(data) != texts[name]
+        ]
+        edited = theirs == ours
+        if edited and not changed:
+            self.status("OK", f"dev-home's {listed}")
+            return
+        if not (self.sync_holds_lock or chosen):
+            self.status("OK", f"dev-home's {listed}: the next sync updates them")
+            return
+        busy = self.uncommitted_in(content_root, (*dev_home_files.FILES, DEV_HOME_SETTINGS))
+        if busy is None or DEV_HOME_SETTINGS in busy:
+            return
+        writing = [name for name in changed if name not in busy]
+        if edited and not writing:
+            return
+        if not self.should(content_root, f"Write dev-home-toolkit's {and_list(writing)} in"):
+            return
+
+        before = {name: held[name] for name in writing}
+        if not edited:
+            before[DEV_HOME_SETTINGS] = found.text.encode("utf-8")
+        what = and_list(writing) if writing else f"the version of {listed}"
+        verb = "put back" if edited else "update" if writing else "record"
+        try:
+            for name in writing:
+                path = content_root / name
+                if is_link(path):
+                    path.unlink()
+                path.write_bytes(texts[name])
+            if not edited:
+                text = dev_home_files.settings_text(found.data, ours)
+                write_settings_file(content_root / DEV_HOME_SETTINGS, text, bom=False, backup=False)
+            # Loaded only now, so a sync that can't load stops only this commit, not setup.
+            sync = importlib.import_module(f"{__package__}.sync")
+            result = sync.setup_commit(
+                content_root, list(before), f"dev-home: {verb} {what}", holds_lock=True
+            )
+            committed = result.committed
+            if result.code != 0:
+                # The sync has said what went wrong.
+                self.problems.append(f"Committing dev-home's {what}")
+        except Exception as error:
+            committed = False
+            self.status("PROBLEM", f"Could not {verb} dev-home's {what}: {describe(error)}")
+        if not committed:
+            # Left there, they'd count as uncommitted changes, which every later run waits for.
+            self.put_back_files(content_root, before)
+            return
+        if writing:
+            self.status("WROTE", self.files_written(writing, held, texts, theirs, edited, chosen))
+
+    def files_written(
+        self,
+        writing: Sequence[str],
+        held: Mapping[str, bytes | None],
+        texts: Mapping[str, bytes],
+        theirs: dev_home_files.Version,
+        edited: bool,
+        chosen: bool,
+    ) -> str:
+        """What sync_dev_home_files says it wrote, with the patterns a person may have added to an
+        ignore or attributes file, which the new text doesn't have."""
+        said = [f"dev-home's {and_list(writing)},"]
+        if edited:
+            said.append(
+                "put back to dev-home-toolkit's text, which setup keeps current, so an edit there "
+                "doesn't last."
+            )
+        else:
+            said.append("updated to this dev-home-toolkit's text.")
+        if any(held[name] is not None for name in writing):
+            said.append("What was there before is in dev-home's git history.")
+        # In between two versions, a line that's gone is one dev-home-toolkit took out itself.
+        if edited or chosen or theirs.number == 0:
+            for name in writing:
+                lost = dev_home_files.lost_patterns(held[name] or b"", texts[name])
+                if name == "README.md" or not lost:
+                    continue
+                more = f", and {len(lost) - 10} more" if len(lost) > 10 else ""
+                said.append(
+                    f"{name} no longer has: {', '.join(lost[:10])}{more}. Lines of your own go in "
+                    f"a {name} in a subfolder, such as skills/{name}."
+                )
+        if chosen:
+            said.append(SAME_SOURCE)
+        return " ".join(said)
+
+    def uncommitted_in(self, content_root: Path, names: Sequence[str]) -> set[str] | None:
+        """Which of those files at dev-home's top have changes git doesn't have in a commit, other
+        than being deleted, which loses nothing when setup puts the file back, or None, said in a
+        PROBLEM line, when git can't tell."""
+        listed = run_git(
+            content_root, "status", "--porcelain", "-z", "--untracked-files=all", "--", *names
+        )
+        if listed.code != 0:
+            self.status(
+                "PROBLEM",
+                f"Could not tell from git whether dev-home's {and_list(names)} have uncommitted "
+                f"changes, so setup left them alone. git: {first_line(listed.err + listed.out)}",
+            )
+            return None
+        # Each entry is two letters, a space, and a path. A staged rename adds its old path after
+        # it, with no letters, which counts as one of these files being changed too.
+        busy = set()
+        for entry in listed.text.split("\0"):
+            if entry in names:
+                busy.add(entry)
+            elif len(entry) > 3 and entry[:2] != " D":
+                busy.add(entry[3:])
+        return busy
+
+    def put_back_files(self, content_root: Path, before: Mapping[str, bytes | None]) -> None:
+        """Puts files in dev-home back as they were before a commit that wasn't made."""
+        for name, data in before.items():
+            path = content_root / name
+            try:
+                if data is None:
+                    path.unlink(missing_ok=True)
+                else:
+                    path.write_bytes(data)
+            except OSError as error:
+                self.status("PROBLEM", f"Could not put back {path}. {error}")
 
     # dev-home's AGENTS.md and CLAUDE.md
 
@@ -2806,7 +3054,7 @@ class Setup:
             if isinstance(found := self.find_guidance(content_root, values, name), Guidance)
             and found.edited
         ]
-        return Waiting(content_root, pc, files, guidance)
+        return Waiting(content_root, pc, files, guidance, self.other_toolkit(content_root))
 
     def answer_question(
         self, settings: LocalSettings, name: str, operator: str, value: str
@@ -2814,11 +3062,12 @@ class Setup:
         """Takes an agent's answer through --configure to a question setup waits on (see waiting),
         named by its file's path in dev-home, as <name>=<answer>@<fingerprint>, where the
         fingerprint is the one --configure showed with it, so setup acts only on what the person
-        saw. The work then acts on it, as on an answer at a console. A drop goes to the Recycle Bin
-        at once, and when the bin can't take it, setup says so and stops. Returns False for a name
-        that isn't a question's, which may be a setting's; raises configure.AnswerError for an
-        answer setup can't take."""
-        if "/" not in name and name not in DEV_HOME_GUIDANCE:
+        saw. The question about another dev-home-toolkit is named by dev-home.json, which says
+        which one dev-home uses. The work then acts on it, as on an answer at a console. A drop
+        goes to the Recycle Bin at once, and when the bin can't take it, setup says so and stops.
+        Returns False for a name that isn't a question's, which may be a setting's; raises
+        configure.AnswerError for an answer setup can't take."""
+        if "/" not in name and name not in (*DEV_HOME_GUIDANCE, DEV_HOME_SETTINGS):
             return False
         waiting = self.waiting(settings)
         file: WaitingFile | None = None
@@ -2828,13 +3077,17 @@ class Setup:
                 (f for f in waiting.files if relative(waiting.content_root, f.path) == name), None
             )
             guidance = next((g for g in waiting.guidance if g.name == name), None)
-        if waiting is None or (file is None and guidance is None):
+        toolkit = waiting.toolkit if waiting is not None and name == DEV_HOME_SETTINGS else None
+        if waiting is None or (file is None and guidance is None and toolkit is None):
             raise configure.AnswerError(f"Nothing waits for an answer under {name}.")
         if file is not None:
             answers = [level for level, _ in level_choices(file.agent, waiting.pc)] + ["drop"]
             # Named only once the bin can't take a drop, as at a console.
             taken = [*answers, "delete"]
             current = file.current
+        elif toolkit is not None:
+            answers = taken = ["this-pc"]
+            current = toolkit.seen
         else:
             assert guidance is not None and guidance.current is not None
             answers = taken = ["delete"]
@@ -2856,6 +3109,9 @@ class Setup:
                 f"{name} changed since --configure showed it. Run --configure again to see it as "
                 "it is now."
             )
+        if toolkit is not None:
+            self.toolkit_choice = toolkit
+            return True
         if guidance is not None:
             self.guidance_choices[name] = GuidanceChoice("delete", current)
             return True
@@ -3475,9 +3731,11 @@ class Setup:
 
         # 4. The change to dev-home.json to confirm, shown and asked about before the work; what
         # to do with a hand edit to dev-home's AGENTS.md or CLAUDE.md that the Recycle Bin can't
-        # take; and where lines setup didn't write in each agent's rules file go.
+        # take; which dev-home-toolkit dev-home uses, when its files come from another; and where
+        # lines setup didn't write in each agent's rules file go.
         self.confirm_copies(content_root)
         self.ask_about_guidance(content_root)
+        self.ask_about_toolkit(content_root)
         self.ask_about_rules(content_root, settings)
 
         # 5. The work, on this PC's settings as it saves them: the file as it is by then, with
@@ -4078,6 +4336,7 @@ class Setup:
         pc = rules.pc_folder(computer_name())
         agents = [each.agent.id for each in agent_folders if each.set_up]
         self.sync_own_files(content_root, pc, agents)
+        self.sync_dev_home_files(content_root)
         self.sync_guidance(content_root, values)
 
         # 2. Python, for the skills' scripts. A test profile has its own AppData folder.

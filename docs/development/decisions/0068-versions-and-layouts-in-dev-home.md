@@ -1,7 +1,8 @@
 # 0068: Versions and layouts in dev-home
 
-**Built:** yes, except: the newest version, the early update check, `layoutVersions`, the layout
-test for `knowledge/`, and the release step's lock on released lists.
+**Built:** yes, except: the newest version, with the early update check that goes by it, though the
+one that goes by the version of dev-home's `README.md`, `.gitignore`, and `.gitattributes` is built;
+`layoutVersions`; the layout test for `knowledge/`; and the release step's lock on released lists.
 
 **Decision:** `dev-home.json` records the newest dev-home-toolkit version that has set dev-home
 up, and a layout version for each part of dev-home, and tests catch a layout change made without
@@ -12,22 +13,23 @@ Decided by the developer on 2026-10-18, and changed on 2026-10-22 (setting names
 
 - **The newest version** is a new field in `dev-home.json`, its name settled when building.
   `schemaVersion` doesn't change, since setup keeps keys it doesn't know there (`dev_home_text` in
-  `internal/shared/settings.py`). A PC on an older version leaves `built-in/` alone, and the other
-  files dev-home-toolkit owns in dev-home, with one line saying to update. A PC on the newest
-  deletes any built-in rule it doesn't know, as withdrawn. Unreleased code needs a version that
-  counts as newer than the last release, such as `1.5.0-dev` for work after 1.4.0: SemVer ranks a
-  pre-release above the release before it and below its own, while build metadata such as `+dev`
-  doesn't count in the order. The exact form is settled when building. Rolling every PC back
-  freezes those files until
-  the field is reset, such as through `/dev-home configure`.
-- **An early update check.** When `dev-home.json` records a newer version than this PC's own, the
-  sync checks GitHub right away, ignoring `updates.checkEveryHours`, and installs the update if
-  automatic updates are on. With them off, the update's line, whenever the waiting releases'
-  `urgency` gives one, also names the version another PC runs. Once per newer version: after a
-  check that reaches GitHub, the sync writes that version as `alreadyCheckedFor` in
-  `internal/.generated/update-check.json`, and a missing or unreadable file counts as no record.
-  Both interval checks, for updates and for dev-home, keep using `.git/FETCH_HEAD`'s time, but a
-  last fetch with no line for the upstream branch, only `not-for-merge` lines, doesn't count.
+  `internal/shared/settings.py`). A PC on an older version leaves `built-in/` alone, with one line
+  saying to update; `README.md`, `.gitignore`, and `.gitattributes` go by a version of their own
+  ([0070: Who owns each file in dev-home](0070-who-owns-each-file-in-dev-home.md)). A PC on the
+  newest deletes any built-in rule it doesn't know, as withdrawn. Unreleased code needs a version
+  that counts as newer than the last release, such as `1.5.0-dev` for work after 1.4.0: SemVer ranks
+  a pre-release above the release before it and below its own, while build metadata such as `+dev`
+  doesn't count in the order. The exact form is settled when building. Rolling every PC back freezes
+  those files until the field is reset, such as through `/dev-home configure`.
+- **An early update check.** When `dev-home.json` records a newer version than this PC's own, of
+  dev-home-toolkit or of those three files, the sync checks GitHub right away, ignoring
+  `updates.checkEveryHours`, and installs the update if automatic updates are on. With them off, the
+  update's line, whenever the waiting releases' `urgency` gives one, also names the version another
+  PC runs. Once per newer version: after a check that reaches GitHub, the sync writes that version
+  as `alreadyCheckedFor` in `internal/.generated/update-check.json`, and a missing or unreadable
+  file counts as no record. Both interval checks, for updates and for dev-home, keep using
+  `.git/FETCH_HEAD`'s time, but a last fetch with no line for the upstream branch, only
+  `not-for-merge` lines, doesn't count.
 - **Layout versions:** a `layoutVersions` field, such as `{ "rules": 1 }`, with a part added when
   its layout first needs one: `knowledge` with its subject lists
   ([0071: The knowledge index](0071-the-knowledge-index.md)),

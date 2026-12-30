@@ -335,12 +335,10 @@ def new_sandbox(name: str, *, toolkit_repo: bool = False) -> Sandbox:
     # dev-home, with a remote and some content.
     git("init", "--quiet", "--bare", "-b", "main", str(box.remote))
     git("clone", "--quiet", str(box.remote), str(box.content))
-    # Several active copies, so a sync fetches every time unless a test says otherwise. The
-    # .gitignore a new dev-home starts with keeps setup's AGENTS.md and CLAUDE.md out of git.
-    gitignore = box.toolkit / "templates" / "dev-home" / ".gitignore"
+    # Several active copies, so a sync fetches every time unless a test says otherwise. The files
+    # dev-home-toolkit keeps there start current, so a sync's setup has nothing to write.
     files = {
-        ".gitignore": gitignore.read_text(encoding="utf-8"),
-        "dev-home.json": '{\n  "schemaVersion": 1,\n  "multiMachine": true\n}\n',
+        **dev_home_files(box),
         "rules/_all-agents/mine/my-rules.md": "# My rules\n\n- Personal rule one.\n",
         "knowledge/README.md": "# Knowledge base\n",
         "handoffs/demo/HANDOFF.md": "# demo handoff\n",
@@ -361,6 +359,17 @@ def new_sandbox(name: str, *, toolkit_repo: bool = False) -> Sandbox:
         git("-C", str(box.toolkit), "push", "--quiet", "-u", "origin", "main")
         git("clone", "--quiet", str(box.toolkit_remote), str(box.upstream))
     return box
+
+
+def dev_home_files(box: Sandbox, *, several: bool = True) -> dict[str, str]:
+    """dev-home.json, and the files dev-home-toolkit keeps current in dev-home, as a dev-home
+    that's up to date has them. Its .gitignore keeps setup's AGENTS.md and CLAUDE.md out of git."""
+    module = shared_module(box, "dev_home_files")
+    version = module.this_toolkit()
+    assert version is not None, "test_dev_home_files.py says what to do"
+    settings = {"schemaVersion": 1, "multiMachine": several}
+    texts = {name: data.decode("utf-8") for name, data in module.templates().items()}
+    return {**texts, "dev-home.json": module.settings_text(settings, version)}
 
 
 def sandbox_for(

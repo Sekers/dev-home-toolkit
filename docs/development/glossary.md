@@ -145,6 +145,9 @@ as "both tools" for Claude Code and Codex.
 - **Urgency** (`urgency`): how much a release's update notice asks for the end user's attention:
   `low`, `normal`, or `critical` (not built yet).\
   _Avoid_: priority, severity, importance.
+- **Files' version** (`files`): the number that dev-home's `README.md`, `.gitignore`, and
+  `.gitattributes` have together, with the fingerprint of their texts, in `dev-home.json`.\
+  _Avoid_: dev-home's version; the files version, which could mean any files.
 - **Layout version**: the number of one part of dev-home's layout, such as `rules` or
   `knowledge`, in `dev-home.json`'s `layoutVersions`. A part with no number is at layout 1 (not
   built yet).\

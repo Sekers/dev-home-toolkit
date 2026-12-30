@@ -28,10 +28,11 @@ setup removes or overwrites anything. Decided by the developer on 2026-10-18, an
   in the `mine/` they pick, or delete it for good. Through `/dev-home configure`, the agent asks
   the same in chat, as [0026: setup.py --configure](0026-setup-py-configure.md) says. No backup
   file is left anywhere.
-- **The same rule covers a hand edit** to any file dev-home-toolkit owns in dev-home, the per-PC
-  `AGENTS.md` and `CLAUDE.md` and built-in rules' files included: the edited text goes to the bin
-  before setup puts the file back
-  ([0070: Who owns each file in dev-home](0070-who-owns-each-file-in-dev-home.md)).
+- **The same rule covers a hand edit** to the per-PC `AGENTS.md` and `CLAUDE.md` in dev-home, and to
+  built-in rules' files: the edited text goes to the bin before setup puts the file back
+  ([0070: Who owns each file in dev-home](0070-who-owns-each-file-in-dev-home.md)). An edit to
+  `README.md`, `.gitignore`, or `.gitattributes` there needs no bin: setup replaces it only once
+  it's committed, so git's history has it (the developer, 2026-12-30).
   A quiet sync puts files back too, and can't ask. So when the bin can't take a hand edit on a
   quiet sync, setup leaves the file as edited, and prints a `PROBLEM` line naming it on each sync,
   until a run that can ask. When the bin can't take a hand edit on a run that can ask, at a

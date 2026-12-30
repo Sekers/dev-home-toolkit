@@ -783,7 +783,7 @@ class Sync:
         of this sync."""
         try:
             update = importlib.import_module(f"{__package__}.update")
-            code, self.updated = update.quiet_check()
+            code, self.updated = update.quiet_check(self.root)
             if code != 0:
                 self.problems += 1
         except Exception as error:

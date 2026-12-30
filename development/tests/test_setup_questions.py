@@ -1458,6 +1458,35 @@ def test_a_typo_at_saving_the_copies_answer_asks_again(
     assert subjects == [on_this_pc(box, "dev-home: one active copy")], subjects
 
 
+@pytest.mark.parametrize("answer", ["y", "n", ""], ids=["y", "n", "Enter"])
+def test_asks_which_toolkit_dev_home_uses_when_its_files_come_from_another(
+    box: Sandbox, person: Person, capsys: pytest.CaptureFixture[str], answer: str
+) -> None:
+    files = shared_module(box, "dev_home_files")
+    ours = files.this_toolkit()
+    theirs = files.Version(ours.number, "0" * 12)
+    text = files.settings_text({"schemaVersion": 1, "multiMachine": True}, theirs)
+    home, remote = own_dev_home(box, f"another-toolkit-{answer or 'enter'}", text)
+    question = r"^Use this PC's dev-home-toolkit for this dev-home from now on\? \[y/N\]: $"
+    person.answers.update({question: answer})
+    run = shared_module(box, "setup").Setup(quiet=False, what_if=False)
+    run.ask_about_toolkit(home)
+    run.sync_dev_home_files(home)
+    returned = run.finish()
+    out = capsys.readouterr().out
+    assert any(re.search(question, asked) for asked in person.asked), person.asked
+    saved = json.loads((home / "dev-home.json").read_text(encoding="utf-8"))["files"]
+    subjects = git("-C", str(remote), "log", "-1", "--format=%s")
+    if answer == "y":
+        assert returned == 0 and saved == ours.entry, out
+        listed = "README.md, .gitignore, and .gitattributes"
+        assert subjects == [on_this_pc(box, f"dev-home: update {listed}")], subjects
+    else:
+        assert returned == 1 and saved == theirs.entry, out
+        assert subjects == ["test: dev-home"], subjects
+        assert "come from a different dev-home-toolkit than this PC's" in out, out
+
+
 @pytest.mark.parametrize(
     ("answer", "several"), [("y", True), ("n", False), ("", False)], ids=["y", "n", "Enter"]
 )
@@ -3766,11 +3795,15 @@ def test_creates_a_new_dev_home_from_templates_and_dev_home_json(
     )
     assert (new_home / "rules" / "_all-agents" / "mine" / "my-rules.md").read_bytes() == b""
     assert signing == ["false"]
-    # A new dev-home starts with one active copy, without a question.
+    # A new dev-home starts with one active copy, without a question, and with the version of
+    # dev-home-toolkit's files it has.
+    files = shared_module(box, "dev_home_files")
     assert json.loads((new_home / "dev-home.json").read_text(encoding="utf-8")) == {
         "schemaVersion": 1,
         "multiMachine": False,
+        "files": files.this_toolkit().entry,
     }
+    assert {name: (new_home / name).read_bytes() for name in files.FILES} == files.templates()
     copies = (ELSEWHERE, ELSEWHERE_YES, ELSEWHERE_NO)
     assert not any(re.search(p, asked) for p in copies for asked in person.asked), person.asked
     create = ("repo", "create", "my-dev-home", "--private", "--source", str(new_home))

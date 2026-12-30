@@ -96,7 +96,7 @@ PC, and says so when it can't.
 | `SETTING` | dev-home is set to one active copy, but a sync brought in commits from another copy. If another copy is in use, switch the setting with `/dev-home configure`. |
 | `LEFT` | A file on this PC changed in the last 15 minutes, and the change isn't in a commit yet. Another session may be working on it, so the agent leaves it alone. |
 | `STALE` | A file on this PC whose change isn't in a commit yet, and that nobody has touched for 15 minutes. The agent says what changed in it, then asks whether to commit and push it. Stale means nobody is working on it, not that it's behind GitHub. |
-| `UPDATE` | New dev-home-toolkit commits are waiting. |
+| `UPDATE` | New dev-home-toolkit commits are waiting, or another PC that shares your dev-home runs a newer one than this PC. |
 | `NEW` | From setup, about one of four things. Skills new to this PC, each with whether it was added to your agents, and any program or Python version it needs that this PC seems to lack: that line comes once, and to change what it chose, use `/dev-home configure`. Or a Claude Code folder or Codex home setup has no answer for, which it leaves as it is: that line comes on every sync until you answer, with `/dev-home configure` or in setup in a terminal: set it up, no, or remind me in N days. Or settings dev-home-toolkit recommends for a Claude Code folder set up, such as leaving Claude Code's name out of your commits, which it leaves as they are: that line comes on every sync until you answer, the same two ways: all recommended, none, each, or remind me in N days. Or rules setup found in an agent's rules file but didn't write, which it set aside in your dev-home: that line comes on every sync until you say where they go, with `/dev-home configure` or in setup in a terminal (see [Rule files](rule-files.md#where-they-go)). A `NEW` line also says when setup left out a recommended setting you said yes to, because its value changed after you answered; setup then asks again. |
 | `LARGE` | From setup: your rules for one agent on this PC are past the size `rules.warnAboveKiB` sets, 32 KiB unless set. Every session loads them, so they cost tokens in every session. The line comes on every sync until you shorten them or raise the size with `/dev-home configure`, where 0 turns it off. |
 | `LONG` | A file's path inside your dev-home is past 139 characters, which every path in dev-home should fit in, so on a PC whose dev-home is in a deeper folder, or whose Windows long-path setting is off, programs may fail to open it. The sync says so for a file it lists as uncommitted, one it commits, and one in the commits it sends to GitHub or brings in from there, and never stops anything because of it. Shorten the file's name or a folder's name above it. |
@@ -117,6 +117,8 @@ Your copy of dev-home-toolkit never changes by itself. Instead, each sync that i
 change, such as the one every `/handoff` starts with, checks for new commits to dev-home-toolkit.
 It asks GitHub once `updates.checkEveryHours` have passed since it last did, 24 by default, and
 in between uses what it found then; set it in `local-settings.json`, where 0 means every sync.
+When another PC that shares your dev-home already runs a newer dev-home-toolkit, a sync checks at
+once instead, if that version changed dev-home's `README.md`, `.gitignore`, or `.gitattributes`.
 `update.py` run by hand always asks GitHub. What happens when commits are waiting depends on your
 answer to setup's question about installing them automatically, `updates.installAutomatically`:
 
@@ -155,16 +157,26 @@ dev-home-toolkit folder. To see it:
 git -C C:\Programming\dev-home-toolkit remote -v
 ```
 
+**Every PC that shares a dev-home needs dev-home-toolkit from the same source:** the original, or
+the same fork. Different ones aren't supported, since each would write its own version of the files
+they share.
+
 To get updates from somewhere else, run one of these in your dev-home-toolkit folder:
 
 | You want updates from | Run |
 | --- | --- |
 | Your own fork, after cloning the original | `git remote set-url origin <your fork's address>` |
+| The original again, after using a fork | `git remote set-url origin <the original's address>`, then `git fetch origin`, then `git reset --keep origin/main`. That drops any commits of your own on this PC's copy, which your fork still has if you pushed them; git ignores your settings, so they stay. |
 | The original, after cloning your fork | `git remote add upstream <the original's address>`, then `git fetch upstream`, then `git branch --set-upstream-to=upstream/main main` |
 | The same repo at a new address, after it's renamed or moved | `git remote set-url origin <the new address>` |
 
 The original's address is the one in the README's clone command. The next `update.py`, or the
 next sync's check, uses the new source.
+
+When you share your dev-home between PCs, switch them one after another. On the first, a sync may
+say that dev-home's `README.md`, `.gitignore`, and `.gitattributes` come from a different
+dev-home-toolkit. Answer with `/dev-home configure`, or run `setup.py` in a terminal, to use this
+PC's from now on. Each of your other PCs then says the same until you've switched it too.
 
 - **With your fork as the source,** updates arrive only after you sync the fork with the
   original, such as with GitHub's "Sync fork" button or `gh repo sync <you>/dev-home-toolkit`.

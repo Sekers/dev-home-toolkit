@@ -87,23 +87,24 @@ nothing, and yellow for each value that differs from its answer), and by the dev
   already answered is refused, with the `+=` and `-=` that change its answer. `--what-if` shows
   any change first. With neither a console nor a setting, it prints the current settings and how
   to change them.
-- **Setup's questions about files go through it too,** for an agent: where rules setup set aside
-  in `unanswered/` go, and whether to delete a hand edit to dev-home's `AGENTS.md` or `CLAUDE.md`
-  that the Recycle Bin can't take
-  ([0064: Each agent's rules file](0064-each-agents-rules-file.md),
-  [0069: Dropped text](0069-dropped-text.md)). With neither a console nor a setting,
-  `--configure` first prints a "Waiting for your answer" section, only while one waits: how the
-  agent asks, then each question by its file's path in dev-home, with what the file holds, where
+- **Setup's questions about files go through it too,** for an agent: where rules setup set aside in
+  `unanswered/` go; whether to delete a hand edit to dev-home's `AGENTS.md` or `CLAUDE.md` that the
+  Recycle Bin can't take; and whether dev-home uses this PC's dev-home-toolkit when its files come
+  from a different one, a question named by `dev-home.json` ([0064: Each agent's rules
+  file](0064-each-agents-rules-file.md), [0069: Dropped text](0069-dropped-text.md), [0070: Who owns
+  each file in dev-home](0070-who-owns-each-file-in-dev-home.md)). With neither a console nor a
+  setting, `--configure` first prints a "Waiting for your answer" section, only while one waits: how
+  the agent asks, then each question by its file's path in dev-home, with what the file holds, where
   it loads, its answers, and its command, `--configure '<path>=<answer>@<fingerprint>'`, the
-  fingerprint being of the file as shown
-  ([0038: Recommended settings from chat](0038-recommended-settings-from-chat.md)). It lists the
-  same files the questions at a console ask about. The answers are the console's: for a waiting
-  file, one of the four `mine/` levels or `drop`, with `delete` named once the bin can't take a
-  drop, when setup changes nothing; for a hand edit, `delete`. The person's answer is the
-  go-ahead, so the agent runs it with no `--what-if` round, and setup takes it only while the
-  file still has that fingerprint. Each answer is a run of its own, and the work acts on it as on
-  an answer at a console, so a failed commit takes it all back. A refused answer gets no usage
-  text after it, since the listing says how to answer.
+  fingerprint being of the file as shown ([0038: Recommended settings from
+  chat](0038-recommended-settings-from-chat.md)). It lists the same files the questions at a console
+  ask about. The answers are the console's: for a waiting file, one of the four `mine/` levels or
+  `drop`, with `delete` named once the bin can't take a drop, when setup changes nothing; for a hand
+  edit, `delete`; for which dev-home-toolkit dev-home uses, `this-pc`. The person's answer is the
+  go-ahead, so the agent runs it with no `--what-if` round, and setup takes it only while the file
+  still has that fingerprint. Each answer is a run of its own, and the work acts on it as on an
+  answer at a console, so a failed commit takes it all back. A refused answer gets no usage text
+  after it, since the listing says how to answer.
 - In the list printed with neither a console nor a setting, which in practice an agent reads and
   sums up for the person, a setting nobody has answered shows as "not answered yet (defaults to
   ...)" with its default, such as "yes", and the copies setting as "not answered yet (until then,

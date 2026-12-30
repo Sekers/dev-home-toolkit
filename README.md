@@ -272,8 +272,8 @@ A typical day with the included skills:
 | `.drafts/` | Scratch space for text that leaves dev-home, such as GitHub issue bodies. Git ignores it. |
 
 Setup creates it from the files in this repo's `templates/dev-home/` folder, with `dev-home.json`
-and a knowledge index that has only its title. Setup never changes your files there, but puts two
-kinds back when they go missing:
+and a knowledge index that has only its title. Setup never changes your own files there, but puts
+two kinds back when they go missing:
 
 - **The knowledge index:** as your last commit has it, rows and all, or, when your last commit has
   none, with only its title.
@@ -282,7 +282,8 @@ kinds back when they go missing:
 
 `AGENTS.md` and `CLAUDE.md` are setup's own: it rewrites them on every run. An edit you make to
 either goes to the Recycle Bin before setup puts the file back, so put your own guidance for
-agents in `rules/`.
+agents in `rules/`. `README.md`, `.gitignore`, and `.gitattributes` are dev-home-toolkit's too:
+syncs keep them current, so your own ignore patterns go in a `.gitignore` in a subfolder.
 
 ## Documentation
 
@@ -378,7 +379,7 @@ Everything beyond getting started is in the `docs/` folder:
 | `templates/skills/` | The skills, one folder each. Filled in on every setup run, into `internal/.generated/`. |
 | `templates/skills/_shared/text/` | Text that several skills share, which `tasks.py build-skills` fills into each skill's built copy, the one setup installs. |
 | `templates/skills/_shared/scripts/` | Python scripts that the skills share and only agents run. Filled in on every setup run, into `internal/.generated/`. |
-| `templates/dev-home/` | The files dev-home-toolkit owns in each dev-home. A new dev-home starts with them, filled in, apart from `AGENTS.md` and `CLAUDE.md`, which every setup run fills in for that PC. |
+| `templates/dev-home/` | The files dev-home-toolkit owns in each dev-home. Syncs keep each dev-home's copies current, and every setup run fills in `AGENTS.md` and `CLAUDE.md` for that PC. |
 | `internal/` | dev-home-toolkit's own machinery, which nobody runs directly. |
 | `internal/shared/` | The code the scripts load, one file per job: `setup.py`, `sync.py`, and `update.py`, and the modules they share, such as `git.py` and `output.py`. Its `agents/` holds the table of agents and each agent's own code, and `hosts/` the same for the hosts dev-home can be on, so far only GitHub. The skills' `prepare.py` loads it too. |
 | `development/` | Only for changing dev-home-toolkit: the development tools' settings (`pyproject.toml`, `uv.lock`), the tests (`tests/`, run with pytest), and `tasks.py`, which runs the jobs only developers run, such as the checks a change needs. People who only use dev-home-toolkit never need it. |

@@ -1,8 +1,6 @@
 # 0085: Files dev-home ignores
 
-**Built:** yes, except: existing dev-homes get these lines only once setup keeps dev-home's
-`.gitignore` current, which
-[0070: Who owns each file in dev-home](0070-who-owns-each-file-in-dev-home.md) hasn't built yet.
+**Built:** yes.
 
 **Decision:** besides `.drafts/`, `AGENTS.md` and `CLAUDE.md`, and the files operating systems and
 VS Code leave, dev-home's `.gitignore` (`templates/dev-home/.gitignore`) ignores what programs

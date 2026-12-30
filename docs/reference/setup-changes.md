@@ -160,6 +160,14 @@ and your rules joined, which setup writes again at each sync.
   title, committed and pushed too. And after your yes, `dev-home.json`, which says whether dev-home
   is in active use on one PC or on several, so each sync knows how often to check GitHub. Every
   copy shares it, so setup commits and pushes the change; git's history is its backup.
+- **`README.md`, `.gitignore`, and `.gitattributes` in your dev-home:** dev-home-toolkit's own
+  files, the same on every PC. When an update changes them, the next sync brings them up to date,
+  and commits and pushes them. An edit you commit to one is replaced at the next sync, which says
+  so; dev-home's git history keeps your version. So your own ignore patterns go in a `.gitignore` in
+  a subfolder, such as `skills\.gitignore`, and your own attributes in a `.gitattributes` there.
+  `dev-home.json` says which version of the files your dev-home has. A PC with an older
+  dev-home-toolkit leaves them alone, and so does one whose dev-home-toolkit comes from a different
+  source, which asks (see [Where updates come from](scripts.md#where-updates-come-from)).
 - **`AGENTS.md` and `CLAUDE.md` in your dev-home:** what an agent working in dev-home needs to
   know, with this PC's commands, so they differ from PC to PC, and dev-home's `.gitignore`
   keeps them out of git. Setup rewrites both whenever it runs. An edit you make to either goes

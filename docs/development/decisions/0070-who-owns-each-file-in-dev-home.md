@@ -1,24 +1,19 @@
 # 0070: Who owns each file in dev-home
 
-**Built:** yes, except: keeping `README.md`, `.gitignore`, and `.gitattributes` current, with hand
-edits to them, which waits for the version check below, since without it two PCs on different
-versions would undo each other's copies; built-in rules' files, which come with that part;
-withdrawn files; and a release that changes line endings. Until then,
-a new dev-home starts with the other files in `templates/dev-home/`, filled in, and nothing
-updates them.
+**Built:** yes, except: built-in rules' files, which come with that part; withdrawn files; and a
+release that changes line endings.
 
 **Decision:** each file dev-home-toolkit puts in a dev-home has one owner. Either dev-home-toolkit
 owns it, and setup writes it and keeps it current, or the end user does, and setup creates it only
 when it's missing and never changes it. Decided by the developer on 2026-10-18, and changed on
 2026-10-23 (how setup tells a dev-home, where the files live in this repo, a missing file git
 still has, and no place for an end user's guidance for dev-home sessions alone) and 2026-12-30
-(`project.json`).
+(`project.json`; and how `README.md`, `.gitignore`, and `.gitattributes` are kept current).
 
 | File | Owner | What setup does |
 | --- | --- | --- |
 | `AGENTS.md`, `CLAUDE.md` | dev-home-toolkit | writes them on each PC with that PC's commands, always overwriting them; `.gitignore` lists both |
-| `README.md` | dev-home-toolkit | keeps it current |
-| `.gitignore`, `.gitattributes` | dev-home-toolkit | writes them whole and commits them with the sync, only from a PC on the newest version |
+| `README.md`, `.gitignore`, `.gitattributes` | dev-home-toolkit | keeps them current, by their version (below), and commits and pushes them |
 | `dev-home.json` | dev-home-toolkit | its code creates the file, and tells a dev-home by it |
 | Built-in rules' files in `built-in/`, and the `unanswered/` folders | dev-home-toolkit | writes, moves, and removes them ([0067: Built-in rules](0067-built-in-rules.md), [0064: Each agent's rules file](0064-each-agents-rules-file.md)) |
 | `project.json` beside a handoff | dev-home-toolkit | nothing: the script that creates or moves a handoff writes it, going by `handoffs/`'s layout version, not the newest version below ([0119: Which project a handoff belongs to](0119-which-project-a-handoff-belongs-to.md)) |
@@ -30,6 +25,30 @@ still has, and no place for an end user's guidance for dev-home sessions alone) 
   2026-10-23).
 - **Where the files live in this repo:** `templates/dev-home/`, which holds only the files
   dev-home-toolkit owns; setup's code makes `dev-home.json` and the end user's files.
+- **The version of the three committed files.** `README.md`, `.gitignore`, and `.gitattributes`
+  have one version number together, which goes up each time any of their templates changes, and a
+  fingerprint of their texts. `internal/shared/dev-home-files.json` lists the fingerprint of each
+  version, and a test fails when the templates don't match the last. `dev-home.json` says which one
+  dev-home has, in `files`. The setup that a sync runs compares the two
+  (`internal/shared/dev_home_files.py`):
+
+  | dev-home's version | What setup does |
+  | --- | --- |
+  | Lower, or none | writes this one's texts and version, in one commit, and pushes it |
+  | The same, and a file differs | it was edited: puts back the text, once the edit is committed |
+  | Higher | leaves the files alone; another PC runs a newer dev-home-toolkit, so the sync checks for the update at once ([0068: Versions and layouts in dev-home](0068-versions-and-layouts-in-dev-home.md)), and says so until this PC has it |
+  | The same with another fingerprint, or higher with no update to be had | leaves the files alone, says that they come from a different dev-home-toolkit, and asks |
+
+- **One dev-home, one source of dev-home-toolkit.** Every PC that shares a dev-home gets
+  dev-home-toolkit from the same source: the original, or the same fork. Different ones aren't
+  supported, and the last row above is how an end user finds out. To switch, to a fork or back to
+  the original, they change the source on one PC. A higher version then goes to dev-home by itself;
+  for any other, setup asks whether dev-home uses this PC's from now on, at a console or through
+  `/dev-home configure`. Each other PC then says the same until its source changes too.
+- **Never written:** over changes that aren't committed, so git's history always has what was
+  there; by a run of setup by hand, which hasn't just brought in what other PCs pushed, unless the
+  end user chose this PC's; and while the templates have no version of their own yet, as when a
+  developer whose own setup runs from that folder is changing them.
 - **The end user's own patterns:** ignore patterns go in a `.gitignore` inside a subfolder, such as
   `knowledge/.gitignore`, which every copy shares, or in `.git/info/exclude` for one copy;
   attributes go in a subfolder's `.gitattributes`, or in `.git/info/attributes`. Git reads all of
@@ -38,10 +57,11 @@ still has, and no place for an end user's guidance for dev-home sessions alone) 
   never share a file.
 - **Examples ship as built-in rules or skills,** never as files dropped into a dev-home, so they
   get the existing offers and answers.
-- **A hand edit to a file dev-home-toolkit owns,** any of those above, `AGENTS.md`, `CLAUDE.md`,
-  and built-in rules' files included, goes to the Recycle Bin
-  ([0069: Dropped text](0069-dropped-text.md)), then setup puts
-  the file back, with one line saying so and where the end user's own content goes. For dev-home's
+- **A hand edit to a file dev-home-toolkit owns** is dropped, and setup puts the file back, with
+  one line saying so and where the end user's own content goes. An edit to `README.md`,
+  `.gitignore`, or `.gitattributes` stays in git's history. Any other, to `AGENTS.md`, `CLAUDE.md`,
+  or a built-in rule's file, goes to the Recycle Bin first
+  ([0069: Dropped text](0069-dropped-text.md)). For dev-home's
   `AGENTS.md` and `CLAUDE.md`, that line says setup rewrites the file on every run, and that the
   end user's guidance for every session goes in their rules, in `rules/`; nothing holds guidance
   for dev-home sessions alone (the developer, 2026-10-23). When the bin can't take it on a quiet
@@ -57,10 +77,9 @@ still has, and no place for an end user's guidance for dev-home sessions alone) 
   and setup removes it.
 - **A release that changes `.gitattributes`'s line-ending rules** handles rewriting the files once,
   since they'd look changed until git rewrites them.
-- **Only the newest version writes** a committed file dev-home-toolkit owns, going by the version
-  recorded in `dev-home.json`
-  ([0068: Versions and layouts in dev-home](0068-versions-and-layouts-in-dev-home.md)),
-  so a PC that's behind never writes an older copy back.
+- **Only the newest version writes** a built-in rule's file, going by the newest dev-home-toolkit
+  version recorded in `dev-home.json` ([0068](0068-versions-and-layouts-in-dev-home.md)), so a PC
+  that's behind never writes an older copy back. The three files above go by their own.
 - **A change to the layout of the end user's own files,** such as the knowledge index or `rules/`,
   goes through layout versions and conversion steps, not through these files.
 
@@ -83,6 +102,15 @@ starter's macOS and Linux section in `.gitignore` reaches existing dev-homes by 
   sync's merges, LF line endings, and `merge=union` for the knowledge index. So they change with
   the code that relies on them, and leftovers, such as a `*.ps1` line from when the scripts were
   PowerShell, can be tidied for everyone.
+- A version of their own for the three committed files, not dev-home-toolkit's: they don't have to
+  wait for version numbers, and the number says exactly when these files changed, 3 of 169 commits
+  from 2026-10-23 to 2026-12-30. It tells an edit from a newer text, which the texts alone can't.
+  Comparing it takes 0.09 ms a sync, and about 45 ms more when a file has to be written, for git to
+  say whether it has uncommitted changes (measured 2026-12-30).
+- The fingerprint: without it, two PCs on different forks at the same number would keep replacing
+  each other's texts, with a commit each time and nothing saying why.
+- No folder paths in them: a path filled in would differ from PC to PC, and each would write its
+  own over the last, so `README.md` names dev-home-toolkit's folder no more.
 - One place defines `dev-home.json`, the code that already reads, asks about, and writes it. Each
   new field is added only there, never also in a starter copy that has to match.
 - One clear owner per file, now and as files are added, with no record of starter commits and no
@@ -114,6 +142,12 @@ where it came from.
 
 **Options set aside:**
 
+- For keeping the three files current: recognizing older texts in dev-home-toolkit's git history (it
+  can't tell an edit from a newer text, so an edited file would stay old); each PC keeping a copy of
+  what it last wrote (a new PC has none); dev-home-toolkit's commit in place of a number (one that
+  was rewritten can't be placed); and comparing where each PC gets dev-home-toolkit from (HTTPS and
+  SSH, or a fork that's up to date, would count as different, at 40 to 55 ms a sync).
+- Supporting PCs on different forks (the developer, 2026-12-30).
 - `.git/info/exclude` for `AGENTS.md` and `CLAUDE.md`, kept by setup on every run: invisible, and
   the developer wants `.gitignore` owned.
 - The end user owning `.gitattributes`: a change the sync or the knowledge index depends on might

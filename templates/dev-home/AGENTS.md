@@ -32,6 +32,8 @@ setup.py, and sync.py) lives in my clone of dev-home-toolkit, at `{{TOOLKIT_DIR}
   hyphen. Add a rule to `my-rules.md` in the right folder, never to the rules file setup joins
   them into for each agent. Keep them short: every line costs tokens in every session.
 - `skills/`: my personal skills, if any. Setup links them into Claude Code and Codex.
+- `README.md`, `.gitignore`, and `.gitattributes`: dev-home-toolkit's own, which a sync puts back
+  after an edit. An ignore pattern of mine goes in a `.gitignore` in a subfolder.
 - `.drafts/`: git-ignored scratch space for text that leaves this repo, such as GitHub issue
   bodies. Nothing in it is ever committed.
 
