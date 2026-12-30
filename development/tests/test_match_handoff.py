@@ -359,6 +359,7 @@ def test_a_renamed_repos_handoff_is_offered_a_move(
     (line,) = match(box, repo, github, monkeypatch, capsys)
     assert line.startswith(f"SAME      {OLD}/HANDOFF.md is this repo's"), line
     assert words_to_run(line) == [f'move "{OLD}/HANDOFF.md"'], line
+    assert "On a no, use it where it is this time" in line, line
     assert len(github.queries) == 1, "one request for them all"
 
 
@@ -571,6 +572,7 @@ def test_a_clone_that_lacks_the_commit_is_told_whether_the_handoff_is_its_repos(
     (line,) = match(box, repo, github, monkeypatch, capsys)
     assert line.startswith("OTHER "), line
     assert words_to_run(line) == ["renew", 'move-to "You/Toolbox"', "create"], line
+    assert line.endswith("On a no to that too, change nothing, and use no handoff here."), line
 
     # The old one is gone, as when a repo is deleted and made again.
     github.repos.clear()
@@ -578,6 +580,7 @@ def test_a_clone_that_lacks_the_commit_is_told_whether_the_handoff_is_its_repos(
     (line,) = match(box, repo, github, monkeypatch, capsys)
     assert line.startswith("OTHER ") and "gone from GitHub" in line, line
     assert words_to_run(line) == ["renew", f'delete "{TOOL}/HANDOFF.md"', "create"], line
+    assert line.endswith("On a no to that too, change nothing, and use no handoff here."), line
 
     github.failure = (4, "", "")
     (line,) = match(box, repo, github, monkeypatch, capsys)

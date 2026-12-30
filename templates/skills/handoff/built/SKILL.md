@@ -258,9 +258,14 @@ is. Next up follows its own section's rules instead.
    For any matches, run `{{PYTHON}} -I {{SKILL_DIR}}/match_handoff.py` in the project, and do what
    its lines say. They give the question to ask, and for each answer, the words to run
    `place_handoff.py` with in place of `create`. When the user names another handoff as this
-   project's, those words are `move "<its path>"`, with its path from `handoffs/` on, and when they
-   want to stop sharing another PC's handoff, `unshare`. `place_handoff.py` commits and pushes too,
-   and step 5 of "Changing the handoff" says what its lines mean.
+   project's, those words are `move "<its path>"`, with its path from `handoffs/` on, or
+   `share "<its path>"` when it's another PC's and the same folder is on both, and when they want to
+   stop sharing another PC's handoff, `unshare`. `place_handoff.py` commits and pushes too, and
+   step 5 of "Changing the handoff" says what its lines mean. After a `move`, `share`, or
+   `unshare`, start the command again, since the facts have changed.
+4. When `checked` starts with `missing` and `service` is `github`, a new repo may have taken an old
+   one's name. Run `match_handoff.py`, as in step 3, before you use or change the handoff, and do
+   what its line says.
 
 ## Read (the default)
 
@@ -293,18 +298,17 @@ is. Next up follows its own section's rules instead.
      own line, and continue.
    - `PROBLEM`: show it. When it's about syncing dev-home, say the handoff may be behind. Then
      continue, unless it says `facts.py` stopped (see "Find this project's handoff").
-3. Find this project's handoff (see above), read it, and summarize where things stand. Start
-   with Next up, as written, if it isn't empty. Next, give each item starting `Before work here:`
-   in the current environment's subsection under Environments, and no other environment's. Then,
-   from the facts:
+
+   Then find this project's handoff (see above).
+3. Read the handoff, and summarize where things stand. Start with Next up, as written, if it isn't
+   empty. Next, give each item starting `Before work here:` in the current environment's subsection
+   under Environments, and no other environment's. Then, from the facts:
    - `newer` above 0: say in one line how many commits the project has had since the State
      line's commit, and what they cover, from the `newer-commit` lines. The handoff may not
      reflect them yet.
    - `behind` above 0, or `checked` starts with `missing`: say that this checkout lacks commits
      the handoff's last check had, so the user should pull the project before relying on the
-     handoff or the code. But when `checked` starts with `missing` and `service` is `github`, first
-     run `match_handoff.py`, as in step 3 of "Find this project's handoff", and do what its line
-     says: a new repo may have taken an old one's name.
+     handoff or the code. Leave that out when `match_handoff.py` printed `OTHER`.
    - `newer` is `unknown`: never say the handoff matches the code, since nothing compared them.
 
    When Next up is empty, or what you've read shows that its plan no longer fits, end the summary

@@ -3,7 +3,7 @@
 What fresh agents' reads of a change, and independent reviews, cost and found in this repo, as
 evidence for deciding when to offer one (AGENTS.md's "Clarity for agents", and
 [A fresh agent's read](../fresh-agent-reads.md) for how to run one). Each case comes from the
-session that ran it, from 2026-10-12 to 2026-12-27. Token counts are as each agent product
+session that ran it, from 2026-10-12 to 2026-12-30. Token counts are as each agent product
 reported them.
 
 ## Reads that ran
@@ -28,6 +28,7 @@ reported them.
 | The second look at the wording, in the `pre-commit-change-check` skill ([0107](../decisions/0107-pre-commit-change-check.md)) | 2026-12-27, after `a05de26` | Opus 5.6, the session's effort | about 1,300 words: the skill and its page; fifteen scenarios | 68,446 tokens, 2 tool calls, about 70 seconds | 9 points in the skill: 4 led to new wording, 3 more to changes after the next read, and 2 set aside; and a line on the page that the skill doesn't bear out, fixed |
 | The same skill with the first read's four changes | 2026-12-27, before its commit | Opus 5.6, the session's effort, another agent | about 1,350 words: the skill and its page; the same fifteen scenarios | 68,241 tokens, 2 tool calls, about 67 seconds | 7 points, 6 of them raised by the first read too: 2 of the four changes were incomplete, which led to restructuring the steps instead of adding more exceptions; 3 set aside |
 | The same skill, restructured | 2026-12-27, before its commit | Opus 5.6, the session's effort, a third agent | about 1,350 words: the skill and its page; the same fifteen scenarios | 68,520 tokens, 2 tool calls, about 74 seconds | 6 points: 3 fixed before the commit, 2 of them brought in by the restructuring, and 3 set aside; 8 scenarios fully clear, against 5 in the first read and 4 in the second |
+| Finding, sharing, and checking handoffs, in the `handoff` and `dev-home` skills ([0119](../decisions/0119-which-project-a-handoff-belongs-to.md)) | 2026-12-30, after `670dd3c` | Opus 5.6, the session's effort | about 9,000 words: both skills' `SKILL.md`, `check-handoffs.md`, and three scripts' descriptions and printed lines; ten scenarios | 94,336 tokens, 7 tool calls, about 2.1 minutes | 11 points, all with something real in them: 10 led to new wording, and one, in a skill's description, partly waits for the developer |
 
 ## Reviews and audits that ran
 
@@ -66,7 +67,7 @@ reported them.
 ## Limits
 
 - Which points were real is the session's own judgment, each checked against the files.
-- Six of the 14 reads ran on Sonnet at xhigh in October 2026; models, efforts, and prices have
+- Six of the 19 reads ran on Sonnet at xhigh in October 2026; models, efforts, and prices have
   changed since.
 - The cases are the ones sessions recorded, not every read or review that ran.
 

@@ -85,7 +85,7 @@ COMMON_FILES = {"readme.md", "agents.md", "claude.md", "handoff.md", "changelog.
 TO_DOS = 3
 TO_DO_WORDS = 10
 
-RUN = "run place_handoff.py, as step 3 gives it, with"
+RUN = 'run place_handoff.py, as "Find this project\'s handoff" gives it, with'
 WHY = {
     "history": "dev-home's history says the handoff here moved there",
     "published": "it's this folder's, from before the repo had an address",
@@ -227,8 +227,9 @@ def write_question(facts: ModuleType, place: Any, matches: list[Any]) -> None:
     if place.service == "pcs" and elsewhere:
         write(
             "ASK",
-            f'{show} "Is {which} the same folder, on both PCs, did it move here, or is it a '
-            f"different folder? I'll commit and push.\" For the same folder, {RUN}: `share "
+            f'{show} "Is {which} the same folder, on both PCs (this PC will use that handoff), did '
+            "it move here (I'll move the handoff here), or is it a different folder (I'll create a "
+            f"new handoff)? I'll commit and push.\" For the same folder, {RUN}: `share "
             f'"{path}"`. For one that moved here: `move "{path}"`. For a different folder: '
             "`create`.",
         )
@@ -283,13 +284,15 @@ def same_repo(place: Any, folder: str, now: str) -> None:
             f"This repo is {now} on GitHub now, and this clone still has its old address. Its "
             f'handoff is {handoff}. Ask: "Give this clone the new address?" On a yes, '
             f"{new_address(place, now)}, then start the command again. On a no, use that handoff "
-            "this time, and never move it back.",
+            "this time, in place of the facts' `handoff` and `link`, and never move it back.",
         )
         return
     write(
         "SAME",
         f"{handoff} is this repo's, from when it had another name or address. Ask: "
-        f'"Move it here, commit, and push?" On a yes, {RUN}: `move "{handoff}"`.',
+        f'"Move it here, commit, and push?" On a yes, {RUN}: `move "{handoff}"`. On a no, use it '
+        "where it is this time, in place of the facts' `handoff` and `link`, and don't offer to "
+        "create one.",
     )
 
 
@@ -315,21 +318,26 @@ def lacks_commit(issues: ModuleType, facts: ModuleType, place: Any) -> None:
         write("BEHIND", f"The handoff is this repo's. {behind}")
         return
     now = value(answer, "saved", "nameWithOwner")
-    asked = f'Ask: "Is this handoff still for this repo?" On a yes, {RUN}: `renew`. On a no, ask: '
+    asked = (
+        "Ask: \"Is this handoff about the project in this folder? If so, I'll save this repo's ID "
+        f'beside it, commit, and push." On a yes, {RUN}: `renew`. On a no, '
+    )
+    neither = "On a no to that too, change nothing, and use no handoff here."
     if now:
         write(
             "OTHER",
             f"The handoff is for another repo that had this name before, {now} on GitHub now. "
-            f'{asked}"Move it to {now}, create a new one here, commit, and push?" On a yes, {RUN}: '
-            f'`move-to "{now}"`, then with: `create`.',
+            f'{asked}ask: "Move it to {now}, create a new one here, commit, and push?" On a yes, '
+            f'{RUN}: `move-to "{now}"`, then with: `create`. {neither}',
         )
         return
     write(
         "OTHER",
         "The handoff is for another repo that had this name before, which is gone from GitHub or "
         "which this account can't see, as when a repo is deleted and made again. "
-        f"{asked}\"Delete it, create a new one here, commit, and push? dev-home's git history "
-        f'keeps it." On a yes, {RUN}: `delete "{folder}/HANDOFF.md"`, then with: `create`.',
+        f'{asked}say what it still holds, and ask: "Delete it, create a new one here, commit, and '
+        f"push? dev-home's git history keeps it.\" On a yes, {RUN}: `delete "
+        f'"{folder}/HANDOFF.md"`, then with: `create`. {neither}',
     )
 
 

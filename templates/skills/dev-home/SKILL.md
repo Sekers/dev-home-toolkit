@@ -52,9 +52,9 @@ these rules rather than any rule written for the user's project repos.
   `STALE`.
 - A setting changes only after the user's yes to the exact change that `--what-if` showed (see
   "Configure"). Setup makes the change: never edit a settings file yourself.
-- `/dev-home check-handoffs` is the go-ahead for the check to save repos' IDs beside their
-  handoffs, commit, and push. Anything else it changes, such as moving or deleting a handoff,
-  waits for the user's yes to that.
+- `/dev-home check-handoffs`, or a plain request for that check, is the go-ahead for it to save
+  repos' IDs beside their handoffs, commit, and push. Anything else it changes, such as moving or
+  deleting a handoff, waits for the user's yes to that.
 - One yes covers only the change it was given for, never a later one, even in the same session.
 
 ## Sync

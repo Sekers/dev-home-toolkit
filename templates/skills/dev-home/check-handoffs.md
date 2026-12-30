@@ -26,8 +26,10 @@ nobody has updated for a while. "Sync" and "When to change, commit, and push" ar
    question names. Run the command below for each handoff the answer covers, with the words given
    for it in place of `<words>`, and paths as the lines give them:
    `{{PYTHON}} -I {{SHARED_SKILL_SCRIPTS_DIR}}/place_handoff.py --skill dev-home --stamp {{SKILL_STAMP}} <words>`.
-   It commits and pushes each change. A clone that still has the repo's old address finds its
-   handoff at the next `/handoff` there, which offers it the new address.
+   It commits and pushes each change, and its lines are as in "Sync". After a `PROBLEM`, show it,
+   say that one wasn't done, and go on. After `RELOAD`, say what's left, and stop. A clone that
+   still has the repo's old address finds its handoff at the next `/handoff` there, which offers it
+   the new address.
    - `RENAMED`, all in one question: "Move these handoffs to their repos' new names, commit, and
      push?" On a yes: `move-to "<owner/repo>" "<path>"`, with the new name.
    - `GONE`, each in a question of its own, with what it still holds: "Delete this handoff, leave it
@@ -35,13 +37,15 @@ nobody has updated for a while. "Sync" and "When to change, commit, and push" ar
      dev-home's git history keeps what's deleted." To delete: `delete "<path>"`. To keep:
      `keep "<path>"`.
    - `FOLDER`, each in a question of its own: "Was this folder moved, or deleted?" If it was moved,
-     the user runs `/handoff` in its new place, which finds the handoff by the folder's name, or by
-     its path when the user gives that, and offers to move it. If it was deleted, ask "Delete its
-     handoff, commit, and push?", naming any other PC that uses it, which loses it too. On a yes:
-     `delete "<path>"`.
+     give the user the handoff's path, and have them run `/handoff` in the folder's new place: it
+     finds the handoff by the folder's name, or by that path if the name changed too, and offers to
+     move it. If it was deleted, ask "Delete its handoff, commit, and push?", naming any other PC
+     that uses it, which loses it too. On a yes: `delete "<path>"`. For any other answer, leave it.
    - `TWICE`, each in a question of its own: say what each holds, and ask which one to keep,
-     recommending the one under the repo's name now, which `/handoff` finds. Then show the exact
-     text you'd add to it from the other, and ask to save that, commit, push, and delete the other.
-     On a yes, make the edit, run
+     recommending the one under the repo's name now, which `/handoff` finds. Then ask to delete the
+     rest, commit, and push, showing the exact text you'd first add from them to the one that stays,
+     if any. On a yes, add that text, and run
      `{{PYTHON}} -I {{TOOLKIT_DIR}}/sync.py --message "handoff: <owner/repo>" "<path>"` for the one
-     that stays, and then `delete "<path>"` for the other.
+     that stays. Once that prints `COMMITTED`, or when there was nothing to add, `delete "<path>"`
+     for each of the rest. If the one that stays isn't under the repo's name now, ask to move it
+     there, as for `RENAMED`.
