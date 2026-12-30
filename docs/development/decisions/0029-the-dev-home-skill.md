@@ -1,6 +1,6 @@
 # 0029: The dev-home skill
 
-**Built:** yes.
+**Built:** yes, except: `/dev-home check-handoffs`.
 
 **Decision:** a general `dev-home` skill. `/dev-home` alone lists its commands. `/dev-home sync`
 fetches, merges, and pushes in either mode, lists the files left uncommitted, and keeps to
@@ -9,7 +9,10 @@ values, previews the exact change, and makes it after the person's yes. Typing `
 allows a sync, never a commit: it offers to commit a `STALE` file, and leaves a `LEFT` one alone
 unless the person says it's theirs. Both work the same in Codex, which runs dev-home-toolkit's
 commands outside its sandbox ([0094: Pre-approved commands](0094-pre-approved-commands.md)).
-Changed by the developer on 2026-11-18 (Codex).
+`/dev-home skills` lists the skills ([0030: /dev-home skills](0030-dev-home-skills.md)), and
+`/dev-home check-handoffs` looks for handoffs whose project was renamed, moved, or deleted
+([0119: Which project a handoff belongs to](0119-which-project-a-handoff-belongs-to.md)). Changed
+by the developer on 2026-11-18 (Codex) and 2026-12-30 (`check-handoffs`).
 
 Plain `/knowledge` stops being the sync someone asks for. It syncs as adding a note does, with
 `--fetch auto`: with several active copies it checks GitHub every time, and with one only once

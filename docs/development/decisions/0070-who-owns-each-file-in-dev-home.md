@@ -3,7 +3,7 @@
 **Built:** yes, except: keeping `README.md`, `.gitignore`, and `.gitattributes` current, with hand
 edits to them, which waits for the version check below, since without it two PCs on different
 versions would undo each other's copies; built-in rules' files, which come with that part;
-withdrawn files; and a release that changes line endings. Until then,
+`project.json`; withdrawn files; and a release that changes line endings. Until then,
 a new dev-home starts with the other files in `templates/dev-home/`, filled in, and nothing
 updates them.
 
@@ -11,7 +11,8 @@ updates them.
 owns it, and setup writes it and keeps it current, or the end user does, and setup creates it only
 when it's missing and never changes it. Decided by the developer on 2026-10-18, and changed on
 2026-10-23 (how setup tells a dev-home, where the files live in this repo, a missing file git
-still has, and no place for an end user's guidance for dev-home sessions alone).
+still has, and no place for an end user's guidance for dev-home sessions alone) and 2026-12-30
+(`project.json`).
 
 | File | Owner | What setup does |
 | --- | --- | --- |
@@ -20,6 +21,7 @@ still has, and no place for an end user's guidance for dev-home sessions alone).
 | `.gitignore`, `.gitattributes` | dev-home-toolkit | writes them whole and commits them with the sync, only from a PC on the newest version |
 | `dev-home.json` | dev-home-toolkit | its code creates the file, and tells a dev-home by it |
 | Built-in rules' files in `built-in/`, and the `unanswered/` folders | dev-home-toolkit | writes, moves, and removes them ([0067: Built-in rules](0067-built-in-rules.md), [0064: Each agent's rules file](0064-each-agents-rules-file.md)) |
+| `project.json` beside a handoff | dev-home-toolkit | nothing: the script that creates or moves a handoff writes it, going by `handoffs/`'s layout version, not the newest version below ([0119: Which project a handoff belongs to](0119-which-project-a-handoff-belongs-to.md)) |
 | `my-rules.md` in each `mine/` setup keeps | the end user | creates it, empty, whenever it's missing and the last commit doesn't have it either |
 | `knowledge/README.md` | the end user, through the knowledge skill | when it's missing, puts it back as the last commit has it, or creates it with only its title when the last commit has none |
 

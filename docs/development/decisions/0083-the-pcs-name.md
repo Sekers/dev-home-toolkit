@@ -8,7 +8,8 @@ lowercase, with a hyphen for anything but a letter or digit, cut to 32 character
 
 **Decision:** dev-home-toolkit names each place it's set up by a name saved there, in capitals,
 and uses that one name everywhere it names the place. A place is a PC, WSL, a virtual machine, a
-container, or a cloud session. Decided by the developer on 2026-10-23, changed on 2026-11-04.
+container, or a cloud session. Decided by the developer on 2026-10-23, changed on 2026-11-04 and
+2026-12-30 (`sharedHandoff` in point 8).
 
 1. **Saved per place,** as a setting `pc.name` in `local-settings.json` (declared in
    `setting-definitions.json`, asked like `devHome.folder`), proposed from the system's name on
@@ -61,7 +62,9 @@ container, or a cloud session. Decided by the developer on 2026-10-23, changed o
    these to NEW?". Yes moves them in one commit; no changes only the name, leaving the old ones as
    a retired PC's. It touches no file with uncommitted changes, naming them instead; a NEW already
    in dev-home gets 7's question first, and a file at the same path under both stops it; only
-   headings written exactly `### OLD` change, and others are listed.
+   headings written exactly `### OLD` change, and others are listed. It also updates each
+   `sharedHandoff` that points into the old folder
+   ([0119: Which project a handoff belongs to](0119-which-project-a-handoff-belongs-to.md)).
 9. **The system's name changes:** a notice only when the saved name is setup's proposal unchanged,
    only for names set on purpose (Windows' name, macOS's ComputerName, Linux's `/etc/hostname`,
    WSL's), once per new name with a no remembered, as one `NEW` line at the next skill command:

@@ -141,3 +141,4 @@ file and link to the new one.
 - [0116: When agents offer a handoff update](0116-when-agents-offer-a-handoff-update.md)
 - [0117: Settings for what skills do unasked](0117-settings-for-what-skills-do-unasked.md)
 - [0118: Skill files setup can't read](0118-skill-files-setup-cant-read.md)
+- [0119: Which project a handoff belongs to](0119-which-project-a-handoff-belongs-to.md)

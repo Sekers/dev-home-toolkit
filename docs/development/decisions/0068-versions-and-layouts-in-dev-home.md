@@ -7,8 +7,8 @@ test for `knowledge/`, and the release step's lock on released lists.
 up, and a layout version for each part of dev-home, and tests catch a layout change made without
 one. It needs version numbers
 ([0060: The release data file](0060-the-release-data-file.md)).
-Decided by the developer on 2026-10-18, and changed on 2026-10-22 (setting names in the lists)
-and 2026-11-02 (cut handoff folders in the list).
+Decided by the developer on 2026-10-18, and changed on 2026-10-22 (setting names in the lists),
+2026-11-02 (cut handoff folders in the list), and 2026-12-30 (`project.json` in the list).
 
 - **The newest version** is a new field in `dev-home.json`, its name settled when building.
   `schemaVersion` doesn't change, since setup keeps keys it doesn't know there (`dev_home_text` in
@@ -43,7 +43,9 @@ and 2026-11-02 (cut handoff folders in the list).
   setting's name counts as a made-up name, since its declaration and `formerNames` already handle
   one being added, renamed, or removed (`docs/development/settings.md`), so a new key in a
   folder's entry is a layout change and a new setting isn't. `handoffs/`'s files are the paths
-  `facts.py` names for handoffs, and a folder cut to fit the path budget counts as the path it was
+  `facts.py` names for handoffs, with each one's `project.json` and its keys once that's built
+  ([0119: Which project a handoff belongs to](0119-which-project-a-handoff-belongs-to.md)), and a
+  folder cut to fit the path budget counts as the path it was
   cut from, since one rule cuts them all
   ([0088: Path lengths](0088-path-lengths.md)). The list is saved in
   dev-home-toolkit's repo for each version. A difference fails the test until the version is
