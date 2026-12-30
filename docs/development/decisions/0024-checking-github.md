@@ -1,8 +1,9 @@
 # 0024: Checking GitHub
 
-**Built:** yes, except: the change of 2026-10-18: a sync doesn't check GitHub right away when
-`dev-home.json` records a newer dev-home-toolkit, and a fetch with only `not-for-merge` lines still
-counts.
+**Built:** yes, except: the change of 2026-10-18 in part: a sync checks GitHub right away when
+`dev-home.json` records a newer version of dev-home's `README.md`, `.gitignore`, and
+`.gitattributes`, but not yet for any other newer dev-home-toolkit; and a fetch with only
+`not-for-merge` lines still counts.
 
 **Decision:** two settings on each PC, in `local-settings.json`, each a whole number of hours,
 where 0 means every time:
