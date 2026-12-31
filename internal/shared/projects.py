@@ -31,6 +31,9 @@ HOSTS = {"github": "github.com"}
 GITHUB_NAME = re.compile(r"[a-z0-9_-]+/[a-z0-9._-]+")
 # What gh exits with when it isn't signed in.
 GH_SIGNED_OUT = 4
+# Has GitHub give every ID in its new format. Without it, an object created before that format came
+# gets its old ID, which GitHub is retiring, so one repo could have two (decision 0119).
+NEW_IDS = "X-Github-Next-Global-ID: 1"
 # As in the handoff skill's issue_status.py. gh answered such a question in 0.4 to 0.6 seconds
 # (measured 2026-12-30), so this is far past a slow answer.
 GH_TIMEOUT_SECONDS = 60
@@ -89,7 +92,7 @@ def github_id(name: str) -> RepoId:
     gh = find_program("gh")
     if gh is None:
         return RepoId("", "gh, the GitHub CLI, isn't installed, or isn't in PATH")
-    code, out, err = run_gh(gh, "api", f"repos/{name}", "--jq", ".node_id")
+    code, out, err = run_gh(gh, "api", "-H", NEW_IDS, f"repos/{name}", "--jq", ".node_id")
     if code == GH_SIGNED_OUT:
         return RepoId("", "gh isn't signed in to GitHub")
     found = out.strip()

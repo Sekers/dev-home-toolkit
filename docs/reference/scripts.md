@@ -27,8 +27,8 @@ The skills also run six Python scripts of their own, which only agents run:
   still open, for `/handoff update` and `/handoff audit`.
 - `check_handoffs.py`, the dev-home skill's own, looks at every handoff for
   [`/dev-home check-handoffs`](../skills/dev-home.md#checking-your-handoffs). It changes one thing:
-  it saves the permanent ID of each repo on GitHub that has none beside its handoff, then commits
-  and pushes that.
+  it saves the permanent ID of each repo on GitHub that has none beside its handoff, or has it in
+  GitHub's old format, then commits and pushes that.
 
 ## When they run
 

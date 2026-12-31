@@ -86,6 +86,7 @@ runs only when you type it or ask for it, and works in any folder.
 - **It says what it couldn't check:** projects on hosts other than GitHub, folders on your other
   PCs (run it there to check those), and folders on a network or on a drive that isn't connected.
 - **It saves one thing without asking,** then commits and pushes it: the permanent ID of each repo
-  on GitHub that has none beside its handoff yet. The ID is what finds a repo after a rename (see
+  on GitHub that has none beside its handoff yet, or has it in GitHub's old format. The ID is what
+  finds a repo after a rename (see
   [When a project is renamed or moved](handoff.md#when-a-project-is-renamed-or-moved)).
 - **A deleted handoff stays in your dev-home's git history,** so you can get it back.

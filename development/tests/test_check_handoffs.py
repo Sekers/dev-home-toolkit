@@ -66,6 +66,8 @@ class GitHub:
         self.repos: dict[str, dict[str, str | None]] = {}
         self.queries: list[str] = []
         self.failure: tuple[int, str, str] | None = None
+        # Each old ID it still finds a repo by, with the repo's new one, which its answers have.
+        self.old_ids: dict[str, str] = {}
         # Repos it gives another error for than for one that isn't there, and which.
         self.errors = {"company/secret": "FORBIDDEN", "you/broken": "SERVICE_UNAVAILABLE"}
 
@@ -75,8 +77,11 @@ class GitHub:
             self.repos[name.lower()] = node
 
     def __call__(self, gh: str, *args: str) -> tuple[int, str, str]:
-        assert args[:3] == ("api", "graphql", "-f") and args[3].startswith("query=query {"), args
-        query = args[3]
+        # GitHub gives a repo from before its new IDs an old one, unless this header asks.
+        header = "X-Github-Next-Global-ID: 1"
+        assert args[:5] == ("api", "graphql", "-H", header, "-f"), args
+        query = args[5]
+        assert query.startswith("query=query {"), args
         assert not re.search(r"\bmutation\b", query), query
         self.queries.append(query)
         if self.failure is not None:
@@ -91,7 +96,8 @@ class GitHub:
                 kind = self.errors.get(f"{owner}/{name}", "NOT_FOUND")
                 errors.append({"type": kind, "path": [alias], "message": "Could not resolve"})
         for alias, repo_id in re.findall(r'(\w+): node\(id: "([^"]*)"\)', query):
-            data[alias] = next((n for n in self.repos.values() if n["id"] == repo_id), None)
+            wanted = self.old_ids.get(repo_id, repo_id)
+            data[alias] = next((n for n in self.repos.values() if n["id"] == wanted), None)
             if data[alias] is None:
                 errors.append({"type": "NOT_FOUND", "path": [alias], "message": "Could not"})
         return (1 if errors else 0), json.dumps({"data": data, "errors": errors}), ""
@@ -185,6 +191,33 @@ def test_saves_each_missing_id_in_one_commit_and_keeps_what_else_is_there(
     )
     assert subject == on_this_pc(box, "handoff: save the GitHub IDs of 2 repos")
     assert files[1:] == ["handoffs/github/you/b/project.json", f"{SITE}/project.json"]
+
+
+def test_an_id_saved_in_githubs_old_format_is_replaced_by_the_new_one(
+    box: Sandbox, module: ModuleType, github: GitHub, capsys: pytest.CaptureFixture[str]
+) -> None:
+    # GitHub is retiring the old format. One it no longer finds would read as a repo that's gone.
+    kept = "handoffs/github/you/kept"
+    commit_files(
+        box,
+        {
+            f"{SITE}/HANDOFF.md": handoff(),
+            f"{SITE}/project.json": on_github("MDEwOlJlcG8x"),
+            f"{kept}/HANDOFF.md": handoff(),
+            f"{kept}/project.json": on_github("MDEwOlJlcG8y", keepWhenGone=True),
+        },
+    )
+    github.add("R_1", "You/Site")
+    github.add("R_2", "You/Kept")
+    github.old_ids = {"MDEwOlJlcG8x": "R_1", "MDEwOlJlcG8y": "R_2"}
+    lines = check(box, module, capsys)
+    assert lines == [
+        "OK        Saved the GitHub IDs of 2 repos.",
+        "OK        Checked 2 on GitHub and 0 on this PC.",
+    ]
+    texts = [(box.content / f / "project.json").read_text(encoding="utf-8") for f in (SITE, kept)]
+    assert texts == [on_github("R_1"), on_github("R_2", keepWhenGone=True)]
+    assert check(box, module, capsys) == lines[1:]
 
 
 def test_a_renamed_repo_is_found_by_its_id_though_another_has_its_old_name(

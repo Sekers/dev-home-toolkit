@@ -943,17 +943,24 @@ PROGRAM_RUNNERS = {"run_git", "run_gh"}
 
 
 def runs_gh_graphql(node: ast.Call) -> bool:
-    """Whether a call inside run_gh starts gh as gh api graphql -f query=<text>: the query in
-    the command, where the launcher and the tests that fake gh can check it, never in a file."""
+    """Whether a call inside run_gh starts gh as gh api graphql -H <NEW_IDS> -f query=<text>: the
+    query in the command, where the launcher and the tests that fake gh can check it, never in a
+    file. The launcher checks what the header says."""
     command = node.args[0] if node.args else None
-    if not isinstance(command, ast.List) or len(command.elts) != 5:
+    if not isinstance(command, ast.List) or len(command.elts) != 7:
         return False
-    words = [e.value if isinstance(e, ast.Constant) else None for e in command.elts[1:4]]
-    query = command.elts[4]
+    if not isinstance(command.elts[4], ast.Name) or command.elts[4].id != "NEW_IDS":
+        return False
+    words = [
+        e.value if isinstance(e, ast.Constant) else None
+        for n, e in enumerate(command.elts)
+        if n in (1, 2, 3, 5)
+    ]
+    query = command.elts[6]
     if isinstance(query, ast.JoinedStr) and query.values:
         query = query.values[0]
     return (
-        words == ["api", "graphql", "-f"]
+        words == ["api", "graphql", "-H", "-f"]
         and isinstance(query, ast.Constant)
         and str(query.value).startswith("query=")
     )

@@ -75,6 +75,9 @@ SEE_ALSO = re.compile(r"See\s+also:")
 ITEM_START = re.compile(r"^\s*(?:[-*+]\s|\d+[.)]\s|#{1,6}(?:\s|$)|$)")
 # What gh exits with when it isn't signed in.
 GH_SIGNED_OUT = 4
+# Has GitHub give every ID in its new format. Without it, an object created before that format came
+# gets its old ID, which GitHub is retiring, so one repo could have two (decision 0119).
+NEW_IDS = "X-Github-Next-Global-ID: 1"
 GH_TIMEOUT_SECONDS = 60
 # How many of an issue's last comments a not-planned close prints, and how much of each. A cut
 # comment ends with the issues the rest of it names, since those often say where the work went.
@@ -224,7 +227,7 @@ def run_gh(gh: str, text: str) -> GhResult:
     and only its own environment changes, since this may run inside another program's process."""
     try:
         done = subprocess.run(
-            [gh, "api", "graphql", "-f", f"query={text}"],
+            [gh, "api", "graphql", "-H", NEW_IDS, "-f", f"query={text}"],
             stdin=subprocess.DEVNULL,
             capture_output=True,
             encoding="utf-8",

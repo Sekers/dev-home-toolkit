@@ -22,6 +22,7 @@ from .projects import (
     HANDOFF_FILE,
     HANDOFFS,
     HOSTS,
+    NEW_IDS,
     PROJECT_FILE,
     Change,
     make,
@@ -166,7 +167,7 @@ def ask_github(handoffs: list[Handoff]) -> Answers:
         asked = {f"r{number}": each for number, each in enumerate(batch) if lookup("r", each)}
         parts = " ".join(lookup(alias, handoff) for alias, handoff in asked.items())
         query = f"query {{ viewer {{ login }} {parts} }}"
-        code, out, err = run_gh(gh, "api", "graphql", "-f", f"query={query}")
+        code, out, err = run_gh(gh, "api", "graphql", "-H", NEW_IDS, "-f", f"query={query}")
         try:
             answer = json.loads(out)
         except ValueError:
@@ -199,17 +200,22 @@ def ask_github(handoffs: list[Handoff]) -> Answers:
 
 
 def save_ids(root: Path, handoffs: list[Handoff], answers: Answers) -> None:
-    """Saves the ID of each repo that has none beside its handoff, in one commit for up to
-    FILES_AT_ONCE. A project.json with uncommitted changes is left for the next check."""
+    """Saves the ID of each repo that has none beside its handoff, or has it in GitHub's old
+    format, in one commit for up to FILES_AT_ONCE. A project.json with uncommitted changes is left
+    for the next check."""
     host = HOSTS[GITHUB]
     files: dict[Path, str] = {}
     for handoff in handoffs:
         repo = answers.found.get(handoff.folder)
-        # A repo found for one kept though its repo is gone is a new one that took the name.
-        if repo is None or saved_id(handoff.data, host) or handoff.kept:
+        saved = saved_id(handoff.data, host)
+        # A repo found by its saved ID is that repo, so another ID is its own in the new format. One
+        # found by its address, for a handoff kept though its repo is gone, is a new one that took
+        # the name.
+        if repo is None or saved == repo.id or (handoff.kept and not saved):
             continue
         rest = {key: value for key, value in handoff.data.items() if key != "repo"}
-        text = project_text({"repo": {"host": host, "id": repo.id}, **rest})
+        entry = {"host": host, "id": repo.id, **({"keepWhenGone": True} if handoff.kept else {})}
+        text = project_text({"repo": entry, **rest})
         files[root / handoff.folder / PROJECT_FILE] = text
     paths = list(files)
     for start in range(0, len(paths), FILES_AT_ONCE):

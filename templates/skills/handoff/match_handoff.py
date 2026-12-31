@@ -6,8 +6,8 @@ prepare.py runs it, right after it prints the facts, when they show one of two c
 
 - The project has no handoff in its place, and facts.py's missing-handoff topic found matches. For
   a repo on GitHub, it asks GitHub, in one gh request, for the permanent ID of the repo and of each
-  match's, and compares them. An ID the match's project.json doesn't hold is looked up by its
-  handoff's address.
+  match's, and compares them. A match is looked up by the ID in its project.json, or by its
+  handoff's address when that holds none.
 - The project is on GitHub, and its handoff's State line names a commit this clone lacks. It
   compares the repo's ID with the one in the handoff's project.json, since a new repo can take an
   old name.
@@ -121,6 +121,10 @@ def saved_id(facts: ModuleType, folder: str) -> str:
 def by_name(alias: str, name: str) -> str:
     owner, repo = name.split("/")
     return f'{alias}: repository(owner: "{owner}", name: "{repo}") {{ id nameWithOwner }}'
+
+
+def by_id(alias: str, repo_id: str) -> str:
+    return f'{alias}: node(id: "{repo_id}") {{ ... on Repository {{ id nameWithOwner }} }}'
 
 
 def value(answer: Any, alias: str, key: str) -> str:
@@ -246,7 +250,9 @@ def missing(issues: ModuleType, facts: ModuleType, place: Any) -> None:
         parts = [by_name("this", place.name)]
         for number, match in enumerate(matches):
             address = ON_GITHUB.fullmatch(match.folder)
-            if not ids[match.folder] and address and GITHUB_NAME.fullmatch(address.group(1)):
+            if ids[match.folder]:
+                parts.append(by_id(f"m{number}", ids[match.folder]))
+            elif address and GITHUB_NAME.fullmatch(address.group(1)):
                 parts.append(by_name(f"m{number}", address.group(1)))
         answer = ask_github(issues, facts, parts)
         repo_id = value(answer, "this", "id")
@@ -256,7 +262,8 @@ def missing(issues: ModuleType, facts: ModuleType, place: Any) -> None:
         else:
             left = []
             for number, match in enumerate(matches):
-                other = ids[match.folder] or value(answer, f"m{number}", "id")
+                # GitHub's own answer first, since a saved ID can be in its old format.
+                other = value(answer, f"m{number}", "id") or ids[match.folder]
                 if other == repo_id:
                     same_repo(place, match.folder, value(answer, "this", "nameWithOwner"))
                     return
@@ -300,17 +307,14 @@ def lacks_commit(issues: ModuleType, facts: ModuleType, place: Any) -> None:
     if place.service != "github" or not known or not GITHUB_NAME.fullmatch(place.name):
         write("UNKNOWN", f"The handoff has no ID to compare. {behind}")
         return
-    parts = [
-        by_name("this", place.name),
-        f'saved: node(id: "{known}") {{ ... on Repository {{ nameWithOwner }} }}',
-    ]
-    answer = ask_github(issues, facts, parts)
+    answer = ask_github(issues, facts, [by_name("this", place.name), by_id("saved", known)])
     repo_id = value(answer, "this", "id")
     if not repo_id:
         why = answer.failed or answer.errors.get("this") or "it gave no answer"
         write("UNKNOWN", f"GitHub couldn't be asked about this repo ({why}). {behind}")
         return
-    if repo_id == known:
+    # GitHub's own answer first, since the saved ID can be in its old format.
+    if repo_id == (value(answer, "saved", "id") or known):
         write("BEHIND", f"The handoff is this repo's. {behind}")
         return
     now = value(answer, "saved", "nameWithOwner")

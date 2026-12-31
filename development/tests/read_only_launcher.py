@@ -202,12 +202,15 @@ def words_of(args: object) -> list[str]:
     return [os.fsdecode(w) if isinstance(w, (str, bytes, os.PathLike)) else "" for w in args]
 
 
+# The one header gh may send, which only picks the format of the IDs in GitHub's answer.
+NEW_IDS = "X-Github-Next-Global-ID: 1"
+
+
 def allowed_command(args: object, programs: set[str], executable: object = None) -> bool:
     """Whether a command is a program the script may start, doing only what it may ask: git with
     a command in GIT_READS and no option that writes a file, or gh sending GitHub a GraphQL query
-    that only reads, given in the
-    command itself, as gh api graphql -f query=<the query>. executable is the program to start,
-    when it isn't the command's first word."""
+    that only reads, given in the command itself, as gh api graphql -H <NEW_IDS> -f query=<the
+    query>. executable is the program to start, when it isn't the command's first word."""
     words = words_of(args)
     if len(words) < 2:
         return False
@@ -221,10 +224,10 @@ def allowed_command(args: object, programs: set[str], executable: object = None)
             return False
         return words[1] in GIT_READS or " ".join(words[1:3]) in GIT_READS
     if name == "gh":
-        if len(words) != 5 or words[1:4] != ["api", "graphql", "-f"]:
+        if len(words) != 7 or words[1:6] != ["api", "graphql", "-H", NEW_IDS, "-f"]:
             return False
-        query = words[4].removeprefix("query=")
-        return words[4].startswith("query=query") and not re.search(r"\bmutation\b", query)
+        query = words[6].removeprefix("query=")
+        return words[6].startswith("query=query") and not re.search(r"\bmutation\b", query)
     return False
 
 

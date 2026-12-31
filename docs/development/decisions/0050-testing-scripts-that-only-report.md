@@ -23,7 +23,9 @@ graphql`, with queries that only read. The tests check all three in two layers.
    and the handoff skill's two git and `gh`, each through one function: `run_git`, with a command
    in `GIT_READS` and no `--output` option, which makes `git log` and `git rev-list` write a file,
    and `run_gh`, as
-   `gh api graphql -f query=<the query>`, so the query is in the command, never in a file.
+   `gh api graphql -H "X-Github-Next-Global-ID: 1" -f query=<the query>`, so the query is in the
+   command, never in a file. The header only picks the format of the IDs in the answer
+   ([0119: Which project a handoff belongs to](0119-which-project-a-handoff-belongs-to.md)).
    Adding a name to a list is a safety change, and its commit says so.
 2. Watching the runs. Every run of one of them as a process of its own, through the tests'
    `run_command`, goes through `development/tests/read_only_launcher.py`, which turns on

@@ -284,6 +284,8 @@ class GitHub:
 
     def __init__(self) -> None:
         self.repos: dict[str, tuple[str, str]] = {}
+        # Each old ID it still finds a repo by, with the repo's new one, which its answers have.
+        self.old_ids: dict[str, str] = {}
         self.queries: list[str] = []
         self.failure: tuple[int, str, str] | None = None
         self.module: Any = None
@@ -308,8 +310,9 @@ class GitHub:
             if not known:
                 errors.append({"path": [alias], "message": "Could not resolve to a Repository"})
         for alias, repo_id in re.findall(r'(\w+): node\(id: "([^"]*)"\)', text):
-            now = next((now for found, now in self.repos.values() if found == repo_id), None)
-            data[alias] = {"nameWithOwner": now} if now else None
+            wanted = self.old_ids.get(repo_id, repo_id)
+            now = next((now for found, now in self.repos.values() if found == wanted), None)
+            data[alias] = {"id": wanted, "nameWithOwner": now} if now else None
         answer = {"data": data, "errors": errors} if errors else {"data": data}
         return self.module.GhResult(1 if errors else 0, json.dumps(answer), "")
 
@@ -362,6 +365,24 @@ def test_a_renamed_repos_handoff_is_offered_a_move(
     assert words_to_run(line) == [f'move "{OLD}/HANDOFF.md"'], line
     assert "On a no, use it where it is this time" in line, line
     assert len(github.queries) == 1, "one request for them all"
+
+
+def test_an_id_saved_in_githubs_old_format_is_still_the_same_repos(
+    box: Sandbox,
+    repo: Path,
+    github: GitHub,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    saved = on_github("MDEwOlJlcG8x")
+    github.add("R_tool", "You/Tool")
+    github.old_ids = {"MDEwOlJlcG8x": "R_tool"}
+    commit_files(box, {f"{OLD}/HANDOFF.md": handoff(head(repo)), f"{OLD}/project.json": saved})
+    (line,) = match(box, repo, github, monkeypatch, capsys)
+    assert line.startswith("SAME "), line
+    commit_files(box, {f"{TOOL}/HANDOFF.md": handoff("3f9c2ab"), f"{TOOL}/project.json": saved})
+    (line,) = match(box, repo, github, monkeypatch, capsys)
+    assert line.startswith("BEHIND "), line
 
 
 def test_an_id_that_isnt_saved_is_looked_up_by_the_handoffs_address(

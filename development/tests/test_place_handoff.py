@@ -70,8 +70,10 @@ class FakeGh:
         self.failure: tuple[int, str, str] | None = None
 
     def __call__(self, gh: str, *args: str) -> tuple[int, str, str]:
-        assert args[0] == "api" and args[2:] == ("--jq", ".node_id"), args
-        name = args[1].removeprefix("repos/")
+        # GitHub gives a repo from before its new IDs an old one, unless this header asks.
+        assert args[:3] == ("api", "-H", "X-Github-Next-Global-ID: 1"), args
+        assert args[4:] == ("--jq", ".node_id"), args
+        name = args[3].removeprefix("repos/")
         self.asked.append(name)
         if self.failure is not None:
             return self.failure
@@ -737,7 +739,9 @@ def test_gh_is_never_let_to_prompt(projects: ModuleType, monkeypatch: pytest.Mon
     monkeypatch.setattr(projects.subprocess, "run", fake_run)
     monkeypatch.setattr(projects, "find_program", lambda name: "C:/gh/gh.exe")
     assert projects.github_id("you/tool").id == "R_1"
-    assert seen["argv"] == ["C:/gh/gh.exe", "api", "repos/you/tool", "--jq", ".node_id"]
+    header = "X-Github-Next-Global-ID: 1"
+    asked = ["api", "-H", header, "repos/you/tool", "--jq", ".node_id"]
+    assert seen["argv"] == ["C:/gh/gh.exe", *asked]
     assert seen["env"]["GH_PROMPT_DISABLED"] == "1" and seen["timeout"], seen
 
 

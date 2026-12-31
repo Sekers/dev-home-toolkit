@@ -7,8 +7,9 @@ nobody has updated for a while. "Sync" and "When to change, commit, and push" ar
 
 1. Sync, as step 1 of "Sync" says, and pass on what it prints. After `RELOAD`, stop.
 2. Run `{{PYTHON}} -I {{SKILL_DIR}}/check_handoffs.py`. It asks GitHub about every repo that has a
-   handoff, and saves the ID of each that has none beside its handoff, which it commits and pushes.
-   The command is the go-ahead for that. It prints a line for each thing it finds:
+   handoff, and saves the ID of each that has none beside its handoff, or has it in GitHub's old
+   format, which it commits and pushes. The command is the go-ahead for that. It prints a line for
+   each thing it finds:
    - `RENAMED`: a handoff, and the name its repo has on GitHub now.
    - `GONE`: a handoff whose repo is gone from GitHub, and what the handoff still holds.
    - `TWICE`: a repo's name on GitHub now, and the handoffs that are all for it.

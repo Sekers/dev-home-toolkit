@@ -459,8 +459,10 @@ def test_asks_gh_one_read_only_query_and_never_lets_it_prompt(
     result = module.run_gh("gh", module.query(issues))
     assert result.code == 0
     argv, env = seen[0]
-    assert argv[:4] == ["gh", "api", "graphql", "-f"], argv
-    assert argv[4].startswith("query=query { "), argv
+    # Every ID in the answer comes in GitHub's new format, whatever the repo's age.
+    header = "X-Github-Next-Global-ID: 1"
+    assert argv[:6] == ["gh", "api", "graphql", "-H", header, "-f"], argv
+    assert argv[6].startswith("query=query { "), argv
     assert env["GH_PROMPT_DISABLED"] == "1"
 
 

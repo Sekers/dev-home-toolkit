@@ -258,7 +258,8 @@ READS = [
     "run_git('cat-file', '--batch-check')",
     "import socket\nsocket.gethostname().split('.')[0].upper()",
     "def run_git(*args):\n    return subprocess.run(['git', *args])",
-    "def run_gh(gh, q):\n    return subprocess.run([gh, 'api', 'graphql', '-f', f'query={q}'])",
+    "def run_gh(gh, q):\n"
+    "    return subprocess.run([gh, 'api', 'graphql', '-H', NEW_IDS, '-f', f'query={q}'])",
     "sys.modules[spec.name] = module",
     "print(done.returncode, done.stdout)",
     "sorted(names, key=str.lower)",
@@ -321,9 +322,16 @@ def test_the_scripts_that_only_report_change_nothing_as_far_as_their_code_shows(
     )
 
 
+# The start of the one command gh may be given: a GraphQL query, whose IDs come in the new format.
+GRAPHQL = ["gh", "api", "graphql", "-H", "X-Github-Next-Global-ID: 1", "-f"]
+
+
 def test_a_script_may_start_only_its_own_programs() -> None:
     # facts.py may run git, but not gh, even through a function called run_gh.
-    code = "def run_gh(gh, text):\n    return subprocess.run([gh, 'api', 'graphql', '-f', text])"
+    code = (
+        "def run_gh(gh, q):\n"
+        "    return subprocess.run([gh, 'api', 'graphql', '-H', NEW_IDS, '-f', f'query={q}'])"
+    )
     assert find_changes_or_network_use(ast.parse(code), PROGRAMS["facts.py"])
 
 
@@ -339,13 +347,15 @@ def test_a_script_may_start_only_its_own_programs() -> None:
         (["git", "--no-optional-locks", "commit", "-m", "x"], {"git"}, False),
         (["git", "--no-optional-locks", "log", "--output=x"], {"git"}, False),
         (["git", "rev-list", "--output", "x", "HEAD"], {"git"}, False),
-        (["gh", "api", "graphql", "-f", "query=query { viewer { login } }"], {"git", "gh"}, True),
-        (["gh", "api", "graphql", "-f", "query=mutation { closeIssue }"], {"git", "gh"}, False),
+        ([*GRAPHQL, "query=query { viewer { login } }"], {"git", "gh"}, True),
+        ([*GRAPHQL, "query=mutation { closeIssue }"], {"git", "gh"}, False),
+        (["gh", "api", "graphql", "-f", "query=query { x }"], {"git", "gh"}, False),
+        (["gh", "api", "graphql", "-H", "X: 1", "-f", "query=query { x }"], {"git", "gh"}, False),
         (["gh", "issue", "close", "1"], {"git", "gh"}, False),
         (["gh", "api", "graphql", "--input", "query.json"], {"git", "gh"}, False),
-        (["gh", "api", "graphql", "-F", "query=@query.graphql"], {"git", "gh"}, False),
-        (["gh", "api", "graphql", "-f", "query=query { x }", "-X", "PUT"], {"git", "gh"}, False),
-        (["gh", "api", "graphql", "-f", "query=query { x }"], {"git"}, False),
+        ([*GRAPHQL[:-1], "-F", "query=@query.graphql"], {"git", "gh"}, False),
+        ([*GRAPHQL, "query=query { x }", "-X", "PUT"], {"git", "gh"}, False),
+        ([*GRAPHQL, "query=query { x }"], {"git"}, False),
         (["cmd.exe", "/c", "git rev-parse HEAD"], {"git"}, False),
     ],
     ids=[
@@ -360,6 +370,8 @@ def test_a_script_may_start_only_its_own_programs() -> None:
         "git rev-list writing a file",
         "gh query",
         "gh mutation",
+        "gh query without the header",
+        "gh query with another header",
         "gh issue close",
         "gh query from a file",
         "gh query from a file with -F",

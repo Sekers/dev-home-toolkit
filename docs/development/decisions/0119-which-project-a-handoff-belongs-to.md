@@ -73,7 +73,8 @@ same commit.
   and none on a network
 - names the handoffs that are for the same repo, and asks which one to keep
 - lists up to ten handoffs not updated in 60 days, with each repo's last push
-- adds the IDs that are missing, and says what it couldn't check
+- adds the IDs that are missing, replaces those in GitHub's old format, and says what it couldn't
+  check
 
 One shared script moves handoffs for both skills. It stops when a handoff has uncommitted changes,
 or when one already exists at the new place.
@@ -86,6 +87,11 @@ or when one already exists at the new place.
   read 2026-12-30), and GitHub's found a repo that had been renamed (tested the same day).
 - The text ID, not the number: GitHub's REST API description has no lookup by number (read
   2026-12-30), though one answered.
+- Every request asks for GitHub's new ID format, with the header `X-Github-Next-Global-ID: 1`.
+  Without it, a repo from before that format gets its old ID, which GitHub is retiring
+  ([its guide](https://docs.github.com/en/graphql/guides/migrating-graphql-global-node-ids), read
+  2026-12-30), so one repo could have two, and the old one could one day read as a repo that's gone.
+  `check-handoffs` replaces a saved old one.
 - The host with the ID: an ID is unique only on its own server, and a project can be on any.
 - Looking on this PC first: in one dev-home, 30 handoffs had been created and 8 moved, so nothing
   found mostly means a new project, which now costs no network call and no list. The commits found

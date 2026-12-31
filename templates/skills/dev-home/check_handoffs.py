@@ -21,8 +21,9 @@ other is in the UNCHECKED line. FOLDER also names each other PC that uses the ha
 isn't listed again. OLD lists handoffs not updated in 60 days, the longest ago first, at most ten,
 and says how many more there are.
 
-First it saves the ID of each repo that has none beside its handoff, and commits and pushes that,
-with the sync's own lines, such as COMMITTED. It changes nothing else. It always exits 0:
+First it saves the ID of each repo that has none beside its handoff, or has it in GitHub's old
+format, and commits and pushes that, with the sync's own lines, such as COMMITTED. It changes
+nothing else. It always exits 0:
 everything it has to say is in its lines, and a PROBLEM line says why it stopped. It takes no
 --skill or --stamp, because the command's start-up has just checked the skill's stamp.
 
